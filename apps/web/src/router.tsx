@@ -12,6 +12,7 @@ import { OnboardingPage } from "./pages/OnboardingPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SharedViewPage } from "./pages/SharedViewPage";
 import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
 
 export const routes: RouteObject[] = [
@@ -20,6 +21,8 @@ export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  // Read-only coach view; open to anyone holding the link, no account needed.
+  { path: "/share/:token", element: <SharedViewPage /> },
   {
     element: <RequireAuth requireProfile={false} />,
     children: [{ path: "/onboarding", element: <OnboardingPage /> }],

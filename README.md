@@ -4,7 +4,7 @@ An athletic performance intelligence platform built to answer one question: **is
 
 Plyntiq lets athletes log strength and conditioning work and sprint and jump assessments. It then shows, with transparent and deterministic calculations, how changes in their training line up with changes in their measurable performance. An AI coach (planned for Milestone 4) explains those results using only verified numbers. It never claims that one change caused another.
 
-> **Status:** Milestone 2 (tracking) is done: workout, conditioning and sprint/jump logging with history, edit and delete, on top of the Milestone 1 foundation. See [docs/phase-2.md](docs/phase-2.md) and [docs/phase-1.md](docs/phase-1.md).
+> **Status:** Milestone 2 (tracking) is done: workout, conditioning and sprint/jump logging with history, edit and delete, on top of the Milestone 1 foundation. The 2026-12-21 product decisions add read-only coach share links, positions and sport test sets, and team tables for the v2 team plan. See [docs/decisions-2026-12-21.md](docs/decisions-2026-12-21.md), [docs/phase-2.md](docs/phase-2.md) and [docs/phase-1.md](docs/phase-1.md).
 
 ## Stack
 
@@ -78,3 +78,4 @@ See [docs/deployment.md](docs/deployment.md).
 - [Privacy and data handling](docs/privacy.md)
 - [Backlog and roadmap](docs/backlog.md)
 - [Phase 1 plan and status](docs/phase-1.md)
+- [2026-12-21 decisions: coach links, positions, teams](docs/decisions-2026-12-21.md)

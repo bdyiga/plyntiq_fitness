@@ -39,6 +39,9 @@ function toDto(row: typeof athleteProfiles.$inferSelect): AthleteProfileDto {
     primaryGoalId: row.primaryGoalId as AthleteProfileDto["primaryGoalId"],
     preferredWeightUnit: row.preferredWeightUnit as AthleteProfileDto["preferredWeightUnit"],
     preferredDistanceUnit: row.preferredDistanceUnit as AthleteProfileDto["preferredDistanceUnit"],
+    positionId: (row.positionId ?? null) as AthleteProfileDto["positionId"],
+    athleteStatus: (row.athleteStatus ?? null) as AthleteProfileDto["athleteStatus"],
+    competitionLevel: (row.competitionLevel ?? null) as AthleteProfileDto["competitionLevel"],
     onboardingCompletedAt: row.onboardingCompletedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

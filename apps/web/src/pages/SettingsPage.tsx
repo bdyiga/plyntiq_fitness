@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
+import { CoachSharing } from "../components/CoachSharing";
 import { Button, Card, Field, FormError } from "../components/ui";
 import { authClient } from "../lib/auth-client";
 import { useMe } from "../lib/use-me";
@@ -42,6 +43,7 @@ export function SettingsPage() {
           </Button>
         </div>
       </Card>
+      <CoachSharing />
       <Card>
         <h2 className="font-semibold">Your data</h2>
         <p className="mt-1 text-slate-600">Download everything Plyntiq stores about you as a JSON file.</p>

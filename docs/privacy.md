@@ -12,6 +12,10 @@
 
 Training records (custom exercises, workouts and sets, conditioning sessions, sprint and jump results with how and where they were measured, and free-text notes) are stored until the athlete deletes them or their account (M2). Later milestones add imports, and AI usage metadata (token counts only, no prompt text, 90 days).
 
+Optional profile fields (2026-12-21): position, whether the athlete is on a team or training for tryouts, and team level.
+
+**Coach share links:** the athlete chooses what each link shows and for how long (30–365 days), and can turn it off at any time. A coach sees only those records, never notes or email. We store a hash of the link, its label, scopes, expiry, and a view count with the last view time (no coach IP or identity). Team tables exist for the v2 team plan; a membership shares nothing until the athlete opts in.
+
 **Not collected:** date of birth, sex, body measurements, location or device sensors.
 
 ## Athlete rights

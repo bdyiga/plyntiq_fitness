@@ -157,3 +157,77 @@ export const ASSESSMENT_DEFINITIONS = [
 
 export type AssessmentDefinitionId = (typeof ASSESSMENT_DEFINITIONS)[number]["id"];
 export type AssessmentUnit = (typeof ASSESSMENT_DEFINITIONS)[number]["units"][number];
+
+/**
+ * Dec 21 decision: v1 users are college athletes, 18+, either on a team or
+ * training toward tryouts. Both fields are optional in the profile.
+ */
+export const ATHLETE_STATUSES = {
+  on_team: "On a team",
+  tryouts: "Training for tryouts",
+} as const;
+export type AthleteStatus = keyof typeof ATHLETE_STATUSES;
+
+export const COMPETITION_LEVELS = {
+  varsity: "Varsity",
+  club: "Club",
+  other: "Other",
+} as const;
+export type CompetitionLevel = keyof typeof COMPETITION_LEVELS;
+
+/**
+ * Positions per sport, seeded by migration (enforced by test). IDs are
+ * `<sport>.<position>` so the same name can exist in two sports. `group` is
+ * the coarse split benchmarks can use when a position has too little data.
+ * A new sport (e.g. football) is new rows here and in SPORT_ASSESSMENTS,
+ * not new code.
+ */
+export const SPORT_POSITIONS = [
+  { id: "rugby_union.prop", sportId: "rugby_union", name: "Prop", group: "forward" },
+  { id: "rugby_union.hooker", sportId: "rugby_union", name: "Hooker", group: "forward" },
+  { id: "rugby_union.lock", sportId: "rugby_union", name: "Lock", group: "forward" },
+  { id: "rugby_union.back_row", sportId: "rugby_union", name: "Back row (flanker, number 8)", group: "forward" },
+  { id: "rugby_union.scrum_half", sportId: "rugby_union", name: "Scrum-half", group: "back" },
+  { id: "rugby_union.fly_half", sportId: "rugby_union", name: "Fly-half", group: "back" },
+  { id: "rugby_union.centre", sportId: "rugby_union", name: "Centre", group: "back" },
+  { id: "rugby_union.back_three", sportId: "rugby_union", name: "Wing or fullback", group: "back" },
+  { id: "rugby_league.prop", sportId: "rugby_league", name: "Prop", group: "forward" },
+  { id: "rugby_league.hooker", sportId: "rugby_league", name: "Hooker", group: "forward" },
+  { id: "rugby_league.second_row", sportId: "rugby_league", name: "Second row", group: "forward" },
+  { id: "rugby_league.loose_forward", sportId: "rugby_league", name: "Loose forward", group: "forward" },
+  { id: "rugby_league.halves", sportId: "rugby_league", name: "Halfback or five-eighth", group: "back" },
+  { id: "rugby_league.centre", sportId: "rugby_league", name: "Centre", group: "back" },
+  { id: "rugby_league.back_three", sportId: "rugby_league", name: "Wing or fullback", group: "back" },
+  { id: "rugby_sevens.forward", sportId: "rugby_sevens", name: "Forward", group: "forward" },
+  { id: "rugby_sevens.back", sportId: "rugby_sevens", name: "Back", group: "back" },
+] as const satisfies readonly { id: string; sportId: SportId; name: string; group: string }[];
+
+export type SportPositionId = (typeof SPORT_POSITIONS)[number]["id"];
+
+/**
+ * The test set for each sport, in display order (seeded, enforced by test).
+ * The assessment definitions themselves are sport-independent.
+ */
+export const SPORT_ASSESSMENTS = {
+  rugby_union: ["sprint_20m", "vertical_jump"],
+  rugby_league: ["sprint_20m", "vertical_jump"],
+  rugby_sevens: ["sprint_20m", "vertical_jump"],
+  other: ["sprint_20m", "vertical_jump"],
+} as const satisfies Record<SportId, readonly AssessmentDefinitionId[]>;
+
+/** What an athlete can choose to show through a coach share link. */
+export const SHARE_SCOPES = {
+  profile: "Sport, position and goal",
+  workouts: "Strength workouts",
+  conditioning: "Conditioning sessions",
+  assessments: "Sprint and jump results",
+} as const;
+export type ShareScope = keyof typeof SHARE_SCOPES;
+
+/** How long a coach share link lasts. Links always expire; the athlete can turn one off sooner. */
+export const SHARE_LINK_DAYS = [30, 90, 180, 365] as const;
+export const MAX_ACTIVE_SHARE_LINKS = 5;
+
+/** v2 team plan roles. Stored now so the team plan needs no schema rebuild. */
+export const TEAM_ROLES = ["owner", "coach", "athlete"] as const;
+export type TeamRole = (typeof TEAM_ROLES)[number];

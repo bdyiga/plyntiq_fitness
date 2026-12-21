@@ -15,6 +15,9 @@ Monorepo, Worker and SPA on one origin, D1 and migrations, Better Auth, onboardi
 7. History lists and edit/delete
 8. Extend the export to include the new records
 
+## Dec 21 decisions ✅
+College athletes 18+ (on a team or aiming for tryouts); optional position, status and level in the profile; read-only coach share links; sport-agnostic test sets and positions (rugby seeded); `teams` and `team_memberships` tables for the v2 team plan; benchmark table ready for curated sources. See [decisions-2026-12-21.md](decisions-2026-12-21.md).
+
 ## M3: Analytics + translation (weeks 5–7)
 1. `packages/analytics`: volume, e1RM, PRs, frequency, consistency, percent change, sRPE (fixture-tested)
 2. Analytics endpoints
@@ -39,4 +42,4 @@ Email provider plus verification, production deployment, monitoring and alerts, 
 Playwright E2E (register → log → report → coach), performance pass, backup and restore drill, deploy automation (GitHub Actions → `wrangler deploy` on tag), release review.
 
 ## Deferred (not MVP)
-Forecasting/ML, RAG with Vectorize, MCP, Strava/Garmin/Apple Health, team and coach dashboards, flexible CSV column mapping (unless time allows in M3), 2FA.
+Forecasting/ML, RAG with Vectorize, MCP, Strava/Garmin/Apple Health, team plan v2 (coach roster dashboard, join codes; tables already exist), football test set, flexible CSV column mapping (unless time allows in M3), 2FA.

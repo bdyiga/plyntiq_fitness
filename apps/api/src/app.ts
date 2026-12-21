@@ -17,6 +17,7 @@ import { conditioningRoutes } from "./modules/conditioning/conditioning.routes";
 import { assessmentRoutes } from "./modules/assessments/assessments.routes";
 import { meRoutes } from "./modules/athletes/me.routes";
 import { catalogRoutes } from "./modules/catalog/catalog.routes";
+import { myShareRoutes, publicShareRoutes } from "./modules/sharing/share.routes";
 
 export function createApp(deps: AppDependencies = {}) {
   const app = new Hono<AppEnv>().basePath("/api");
@@ -48,8 +49,11 @@ export function createApp(deps: AppDependencies = {}) {
 
   app.use(originCheck);
   app.route("/catalog", catalogRoutes);
+  // Read-only coach links: no session, the token is the credential.
+  app.route("/share", publicShareRoutes);
 
   app.use(loadSession);
+  app.route("/me/shares", myShareRoutes);
   app.route("/me", meRoutes);
   app.route("/me/export", exportRoutes);
   app.route("/exercises", exerciseRoutes);

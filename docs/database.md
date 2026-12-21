@@ -60,6 +60,33 @@ Rules enforced in the API rather than the schema (they live in `packages/shared`
 - **`import_job_id` is not added yet.** M3 adds it with `import_jobs`; SQLite allows `ADD COLUMN … REFERENCES` when the default is NULL, so no table rebuild is needed.
 - **No time-zone handling.** Dates are stored as the athlete entered them; the API rejects dates after tomorrow in UTC, which allows "today" in every time zone.
 
+## Implemented (2026-12-21 decisions)
+
+Migration `0007`. See [decisions-2026-12-21.md](decisions-2026-12-21.md).
+
+```mermaid
+erDiagram
+  sports ||--o{ sport_positions : has
+  sports ||--o{ sport_assessments : "test set"
+  assessment_definitions ||--o{ sport_assessments : "used in"
+  sports ||--o{ position_benchmarks : ""
+  sport_positions ||--o{ position_benchmarks : ""
+  sport_positions ||--o{ athlete_profiles : "position_id"
+  users ||--o{ share_links : creates
+  teams ||--o{ team_memberships : has
+  users ||--o{ team_memberships : "member (v2)"
+```
+
+| Table | Key columns | Indexes / constraints |
+|---|---|---|
+| `sport_positions` | `id` (`<sport>.<position>`), `sport_id`, `name`, `position_group` (forward/back), `sort_order`, `is_active` | (`sport_id`, `sort_order`); seeded from `SPORT_POSITIONS` (tested) |
+| `sport_assessments` | `sport_id`, `definition_id`, `sort_order` | PK (`sport_id`, `definition_id`); seeded from `SPORT_ASSESSMENTS` (tested) |
+| `position_benchmarks` | `sport_id`, `definition_id`, `position_id NULL`, `position_group NULL`, `competition_level NULL`, `statistic`, `value_canonical`, `source_title`, `source_url`/`source_doi`, `sample_description`, `reviewed_at NULL` | CHECK a URL or DOI is present, value > 0; only reviewed rows are served; **not seeded** |
+| `athlete_profiles` (+) | `position_id NULL` → `sport_positions`, `athlete_status NULL` (on_team/tryouts), `competition_level NULL` (varsity/club/other) | index (`position_id`); position must belong to the primary sport (shared schema) |
+| `share_links` | `id`, `user_id` (cascade), `token_hash` (SHA-256, unique), `label`, `scopes` JSON, `expires_at`, `last_viewed_at`, `view_count`, timestamps | (`user_id`) |
+| `teams` (v2) | `id`, `name`, `sport_id`, `competition_level`, `institution_name NULL`, `created_by_user_id` (set null), `archived_at` | CHECK level |
+| `team_memberships` (v2) | `id`, `team_id` (cascade), `user_id` (cascade), `role` (owner/coach/athlete), `status` (invited/active/left), `shared_scopes` JSON default `[]`, `joined_at` | unique(`team_id`, `user_id`), (`user_id`); CHECK role, status |
+
 ## Planned (M3–M4)
 
 | Table | Key columns | Indexes / constraints |

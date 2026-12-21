@@ -1,8 +1,17 @@
-import { ATHLETIC_GOALS, DISTANCE_UNITS, SPORTS, upsertProfileSchema, WEIGHT_UNITS } from "@plyntiq/shared";
+import {
+  ATHLETE_STATUSES,
+  ATHLETIC_GOALS,
+  COMPETITION_LEVELS,
+  DISTANCE_UNITS,
+  SPORT_POSITIONS,
+  SPORTS,
+  upsertProfileSchema,
+  WEIGHT_UNITS,
+} from "@plyntiq/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { AuthShell, Button, FormError } from "../components/ui";
+import { AuthShell, Button, FormError, SelectField } from "../components/ui";
 import { api, queryKeys } from "../lib/api";
 import { useMe } from "../lib/use-me";
 
@@ -12,6 +21,8 @@ export function OnboardingPage() {
   const { data: me } = useMe();
   const [error, setError] = useState<string | null>(null);
   const profile = me?.profile;
+  const [sportId, setSportId] = useState<string | undefined>(profile?.primarySportId);
+  const positions = SPORT_POSITIONS.filter((p) => p.sportId === (sportId ?? profile?.primarySportId));
 
   const save = useMutation({
     mutationFn: api.saveProfile,
@@ -27,7 +38,8 @@ export function OnboardingPage() {
     const form = new FormData(e.currentTarget);
     const parsed = upsertProfileSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) {
-      setError("Please choose an option for every question.");
+      const positionIssue = parsed.error.issues.find((i) => i.path[0] === "positionId");
+      setError(positionIssue ? positionIssue.message : "Please answer every required question.");
       return;
     }
     setError(null);
@@ -38,7 +50,45 @@ export function OnboardingPage() {
     <AuthShell title="Set up your athlete profile">
       <form onSubmit={onSubmit} className="space-y-6">
         <FormError message={error} />
-        <Fieldset legend="Primary sport" name="primarySportId" options={SPORTS} defaultValue={profile?.primarySportId} />
+        <Fieldset
+          legend="Primary sport"
+          name="primarySportId"
+          options={SPORTS}
+          defaultValue={profile?.primarySportId}
+          onChange={setSportId}
+        />
+        {positions.length > 0 && (
+          <SelectField
+            // Remount when the sport changes so a position from the old sport is cleared.
+            key={sportId ?? profile?.primarySportId}
+            label="Position (optional)"
+            name="positionId"
+            defaultValue={profile?.positionId ?? ""}
+          >
+            <option value="">Not set</option>
+            {positions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        <SelectField label="Where are you right now? (optional)" name="athleteStatus" defaultValue={profile?.athleteStatus ?? ""}>
+          <option value="">Not set</option>
+          {Object.entries(ATHLETE_STATUSES).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label="Team level (optional)" name="competitionLevel" defaultValue={profile?.competitionLevel ?? ""}>
+          <option value="">Not set</option>
+          {Object.entries(COMPETITION_LEVELS).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
         <Fieldset
           legend="What do you most want to improve?"
           hint="Your goal shapes what we track. It isn't tied to your sport."
@@ -75,9 +125,10 @@ interface FieldsetProps {
   options: readonly { id: string; name: string }[];
   defaultValue?: string | undefined;
   inline?: boolean;
+  onChange?: (value: string) => void;
 }
 
-function Fieldset({ legend, hint, name, options, defaultValue, inline }: FieldsetProps) {
+function Fieldset({ legend, hint, name, options, defaultValue, inline, onChange }: FieldsetProps) {
   return (
     <fieldset>
       <legend className="text-sm font-medium text-slate-800">{legend}</legend>
@@ -85,7 +136,14 @@ function Fieldset({ legend, hint, name, options, defaultValue, inline }: Fieldse
       <div className={`mt-2 ${inline ? "flex gap-4" : "space-y-2"}`}>
         {options.map((o) => (
           <label key={o.id} className="flex items-center gap-2 text-sm">
-            <input type="radio" name={name} value={o.id} defaultChecked={o.id === defaultValue} className="h-4 w-4 accent-emerald-700" />
+            <input
+              type="radio"
+              name={name}
+              value={o.id}
+              defaultChecked={o.id === defaultValue}
+              onChange={onChange ? () => onChange(o.id) : undefined}
+              className="h-4 w-4 accent-emerald-700"
+            />
             {o.name}
           </label>
         ))}

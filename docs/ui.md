@@ -11,6 +11,20 @@ Follows the owner's *Final UI/UX, Visual Identity & Interactive Experience Speci
 - **Navigation:** sidebar on desktop (≥ 768 px), bottom tab bar on phones (Dashboard, Translate, Log, History, Settings), 44 px+ targets.
 - **Motion:** CSS only (no animation library): 150 ms button feedback, 220 ms theme fades, 400 ms chart draw, scroll reveals on the landing page. All of it is off under `prefers-reduced-motion`.
 
+## Buttons
+One component family in `apps/web/src/components/ui.tsx`, styled in `index.css` (`.sweep`):
+
+| Use | Component | Look |
+|---|---|---|
+| The main action on a screen | `<Button>` (variant `primary`, the default) | **Sweep pill**: outlined pill; on hover, keyboard focus or press a filled layer sweeps in from the left (`clip-path`, 450 ms) carrying its own copy of the label, so the words never disappear. Optional `arrow` nudges right. Press scales to 0.97 |
+| A main action that navigates | `<ButtonLink to=…>`, `<ButtonAnchor href=…>` | Same sweep pill on a link |
+| On a navy band | `variant="inverse"` | Sweep pill in the band's text colour |
+| Secondary and destructive | `variant="secondary"`, `variant="danger"`, `<SecondaryButton>` | Plain pills, no sweep |
+
+Props: `size` (`sm`, `md`, `lg`), `wide` (full width; on by default for `<Button>`), `arrow`. Colours come from `--p-sweep` and `--p-on-sweep` (navy and sand in light, light blue and dark navy in dark). The sweep copy and the arrow are `aria-hidden`, so screen readers read the label once. Touch screens get the sweep on press only; reduced motion turns the transitions off. Disabled buttons stay outlined at 55% opacity.
+
+To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`, then `<Button type="submit">Save</Button>` or `<ButtonLink to="/register" arrow>Start Tracking</ButtonLink>`.
+
 ## Screens
 | Screen | Route | Notes |
 |---|---|---|

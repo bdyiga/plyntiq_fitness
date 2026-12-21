@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { EmptyState, Skeleton } from "../components/ui";
+import { Button, EmptyState, Skeleton } from "../components/ui";
 import { answerQuestion, SUGGESTED_QUESTIONS, type CoachAnswer } from "../lib/coach";
 import { formatValue, shortDate } from "../lib/metrics";
 import { useMe } from "../lib/use-me";
@@ -80,13 +80,9 @@ export function CoachPage() {
                 placeholder="Ask about your strength, sprints, jumps or conditioning"
                 className="block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
               />
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                className="min-h-11 shrink-0 rounded-xl bg-accent px-5 font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-strong active:scale-[0.98] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
-              >
+              <Button type="submit" disabled={!draft.trim()} wide={false} className="shrink-0">
                 Ask
-              </button>
+              </Button>
             </form>
           </section>
         </>

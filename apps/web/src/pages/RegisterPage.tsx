@@ -63,7 +63,7 @@ export function RegisterPage() {
           label="I have read the privacy notice and agree to Plyntiq storing my training data to provide the service"
           error={fieldErrors.privacyAccepted}
         />
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting} arrow>
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>

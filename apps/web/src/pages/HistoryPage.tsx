@@ -7,8 +7,8 @@ import {
 } from "@plyntiq/shared";
 import { useInfiniteQuery, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
-import { Card, FormError, PageHeader, SecondaryButton } from "../components/ui";
+import { useSearchParams } from "react-router";
+import { ButtonLink, Card, FormError, PageHeader, SecondaryButton } from "../components/ui";
 import { api, queryKeys } from "../lib/api";
 import { formatDuration, formatNumber, formatTrainingDate, methodLabel } from "../lib/format";
 import { CONDITIONING_TYPE_LABELS } from "./ConditioningFormPage";
@@ -29,12 +29,9 @@ export function HistoryPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="History">
-        <Link
-          to={tab.logPath}
-          className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong"
-        >
+        <ButtonLink to={tab.logPath} size="sm">
           {tab.logLabel}
-        </Link>
+        </ButtonLink>
       </PageHeader>
       <div role="tablist" aria-label="Record type" className="flex gap-1 rounded-lg bg-surface-2 p-1">
         {TABS.map((t) => (
@@ -147,12 +144,9 @@ function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, nou
             <Card>
               {render(item)}
               <div className="mt-3 flex gap-2">
-                <Link
-                  to={editPath(item)}
-                  className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-2"
-                >
+                <ButtonLink to={editPath(item)} variant="secondary" size="sm">
                   Edit
-                </Link>
+                </ButtonLink>
                 <SecondaryButton
                   onClick={() => confirmDelete(item)}
                   disabled={del.isPending}

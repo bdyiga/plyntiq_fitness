@@ -25,9 +25,9 @@ export function ResetPasswordPage() {
   return (
     <AuthShell title="Choose a new password">
       {done ? (
-        <p className="text-slate-700">
+        <p className="text-ink-2">
           Your password has been changed and other sessions were signed out.{" "}
-          <Link to="/login" className="text-emerald-800 underline">
+          <Link to="/login" className="text-accent underline">
             Sign in
           </Link>
         </p>

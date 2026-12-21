@@ -76,16 +76,16 @@ export function CoachSharing() {
   return (
     <Card>
       <h2 className="font-semibold">Share with a coach</h2>
-      <p className="mt-1 text-slate-600">
+      <p className="mt-1 text-ink-2">
         Make a read-only link and choose what it shows. Your notes are never shared. You can turn a link off at any time.
       </p>
 
       {newLink && (
-        <div role="status" className="mt-4 space-y-2 rounded-lg bg-emerald-50 p-3 text-sm">
-          <p className="font-medium text-emerald-900">
+        <div role="status" className="mt-4 space-y-2 rounded-lg bg-highlight p-3 text-sm">
+          <p className="font-medium text-ink">
             Link for {newLink.label} is ready. Copy it now: for your security it won't be shown again.
           </p>
-          <input readOnly value={newLink.url} aria-label="Share link" className="w-full rounded border border-emerald-200 bg-white px-2 py-1" onFocus={(e) => e.currentTarget.select()} />
+          <input readOnly value={newLink.url} aria-label="Share link" className="w-full rounded border border-line bg-surface px-2 py-1" onFocus={(e) => e.currentTarget.select()} />
           <SecondaryButton onClick={() => copy(newLink.url)}>{copied ? "Copied" : "Copy link"}</SecondaryButton>
         </div>
       )}
@@ -94,11 +94,11 @@ export function CoachSharing() {
         <FormError message={error} />
         <Field label="Who is it for?" name="label" placeholder="e.g. Coach Ruiz" maxLength={60} required />
         <fieldset>
-          <legend className="text-sm font-medium text-slate-700">What it shows</legend>
+          <legend className="text-sm font-medium text-ink-2">What it shows</legend>
           <div className="mt-1 space-y-1">
             {SCOPE_IDS.map((id) => (
               <label key={id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="scopes" value={id} defaultChecked={id !== "workouts"} className="h-4 w-4 accent-emerald-700" />
+                <input type="checkbox" name="scopes" value={id} defaultChecked={id !== "workouts"} className="h-4 w-4 accent-accent" />
                 {SHARE_SCOPES[id]}
               </label>
             ))}
@@ -116,19 +116,19 @@ export function CoachSharing() {
         </Button>
       </form>
 
-      <h3 className="mt-6 text-sm font-semibold text-slate-800">Your links</h3>
+      <h3 className="mt-6 text-sm font-semibold text-ink">Your links</h3>
       {isLoading ? (
-        <p className="mt-2 text-sm text-slate-500">Loading…</p>
+        <p className="mt-2 text-sm text-ink-2">Loading…</p>
       ) : !shares?.length ? (
-        <p className="mt-2 text-sm text-slate-500">No active links.</p>
+        <p className="mt-2 text-sm text-ink-2">No active links.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-slate-200">
+        <ul className="mt-2 divide-y divide-line">
           {shares.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div className="text-sm">
                 <p className="font-medium">{s.label}</p>
-                <p className="text-slate-600">{s.scopes.map((id) => SHARE_SCOPES[id]).join(", ")}</p>
-                <p className="text-slate-500">
+                <p className="text-ink-2">{s.scopes.map((id) => SHARE_SCOPES[id]).join(", ")}</p>
+                <p className="text-ink-2">
                   Lasts until {formatDay(s.expiresAt)} · viewed {s.viewCount} {s.viewCount === 1 ? "time" : "times"}
                 </p>
               </div>

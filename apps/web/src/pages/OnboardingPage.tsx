@@ -131,8 +131,8 @@ interface FieldsetProps {
 function Fieldset({ legend, hint, name, options, defaultValue, inline, onChange }: FieldsetProps) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-slate-800">{legend}</legend>
-      {hint && <p className="text-sm text-slate-500">{hint}</p>}
+      <legend className="text-sm font-medium text-ink">{legend}</legend>
+      {hint && <p className="text-sm text-ink-2">{hint}</p>}
       <div className={`mt-2 ${inline ? "flex gap-4" : "space-y-2"}`}>
         {options.map((o) => (
           <label key={o.id} className="flex items-center gap-2 text-sm">
@@ -142,7 +142,7 @@ function Fieldset({ legend, hint, name, options, defaultValue, inline, onChange 
               value={o.id}
               defaultChecked={o.id === defaultValue}
               onChange={onChange ? () => onChange(o.id) : undefined}
-              className="h-4 w-4 accent-emerald-700"
+              className="h-4 w-4 accent-accent"
             />
             {o.name}
           </label>

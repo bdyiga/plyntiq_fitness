@@ -65,9 +65,9 @@ export function WorkoutLoggerPage() {
     enabled: !id,
   });
 
-  if (exercises.isPending || (id && existing.isPending)) return <p className="text-slate-500">Loading…</p>;
+  if (exercises.isPending || (id && existing.isPending)) return <p className="text-ink-2">Loading…</p>;
   if (exercises.isError || (id && existing.isError)) {
-    return <p className="text-red-700">{id ? "We couldn't find that workout." : "We couldn't load exercises."}</p>;
+    return <p className="text-danger">{id ? "We couldn't find that workout." : "We couldn't load exercises."}</p>;
   }
 
   return (
@@ -199,7 +199,7 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
 
       <Card>
         <h2 className="font-semibold">Sets</h2>
-        {errors.sets && <p className="mt-1 text-sm text-red-700">{errors.sets}</p>}
+        {errors.sets && <p className="mt-1 text-sm text-danger">{errors.sets}</p>}
         <ol className="mt-3 space-y-3">
           {sets.map((s, i) => (
             <SetRow
@@ -213,7 +213,7 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
             />
           ))}
         </ol>
-        {sets.length === 0 && <p className="mt-2 text-sm text-slate-500">No sets yet. Pick an exercise and add a set.</p>}
+        {sets.length === 0 && <p className="mt-2 text-sm text-ink-2">No sets yet. Pick an exercise and add a set.</p>}
 
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex-1">
@@ -262,10 +262,10 @@ function SetRow({ index, set, errors, onChange, onDuplicate, onRemove }: SetRowP
     .filter(Boolean)
     .join(" ");
   return (
-    <li className="rounded-lg border border-slate-200 p-3" aria-label={`${label}: ${set.exerciseName}`}>
+    <li className="rounded-lg border border-line p-3" aria-label={`${label}: ${set.exerciseName}`}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">
-          <span className="text-slate-500">{index + 1}.</span> {set.exerciseName}
+          <span className="text-ink-2">{index + 1}.</span> {set.exerciseName}
         </p>
         <div className="flex gap-2">
           <SecondaryButton onClick={onDuplicate} aria-label={`Copy ${label.toLowerCase()}`} className="px-2 py-1">
@@ -296,7 +296,7 @@ function SetRow({ index, set, errors, onChange, onDuplicate, onRemove }: SetRowP
           />
           <select
             aria-label={`${label} unit`}
-            className="mt-1 w-full rounded border border-slate-300 bg-white px-1 py-1 text-sm"
+            className="mt-1 w-full rounded border border-line-strong bg-surface px-1 py-1 text-sm"
             value={set.loadUnit}
             onChange={(e) => onChange({ loadUnit: e.target.value as WeightUnit })}
           >
@@ -317,7 +317,7 @@ function SetRow({ index, set, errors, onChange, onDuplicate, onRemove }: SetRowP
           onChange={(rpe) => onChange({ rpe })}
         />
       </div>
-      {rowErrors && <p className="mt-2 text-sm text-red-700">{rowErrors}</p>}
+      {rowErrors && <p className="mt-2 text-sm text-danger">{rowErrors}</p>}
     </li>
   );
 }
@@ -334,13 +334,13 @@ interface SmallInputProps {
 
 function SmallInput({ label, srPrefix, value, invalid, inputMode, placeholder, onChange }: SmallInputProps) {
   return (
-    <label className="block text-xs font-medium text-slate-600">
+    <label className="block text-xs font-medium text-ink-2">
       <span className="sr-only">{srPrefix} </span>
       {label}
       <input
         type="text"
         inputMode={inputMode}
-        className={`${inputClass} mt-0.5 px-2 py-1.5 ${invalid ? "border-red-600" : ""}`}
+        className={`${inputClass} mt-0.5 px-2 py-1.5 ${invalid ? "border-danger" : ""}`}
         aria-invalid={invalid || undefined}
         value={value}
         placeholder={placeholder}
@@ -412,8 +412,8 @@ function CustomExerciseForm({ onCreated }: { onCreated: (exercise: ExerciseDto) 
   // Not a nested <form>: the button submits through a click handler.
   return (
     <details className="mt-4 text-sm">
-      <summary className="cursor-pointer text-emerald-800 underline">Can't find it? Add your own exercise</summary>
-      <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
+      <summary className="cursor-pointer text-accent underline">Can't find it? Add your own exercise</summary>
+      <div className="mt-3 space-y-3 rounded-lg bg-bg p-3">
         <FormError message={error} />
         <Field label="Exercise name" name="customName" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         <SelectField label="Movement" name="customCategory" value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -428,7 +428,7 @@ function CustomExerciseForm({ onCreated }: { onCreated: (exercise: ExerciseDto) 
             type="checkbox"
             checked={isLowerBody}
             onChange={(e) => setIsLowerBody(e.target.checked)}
-            className="h-4 w-4 accent-emerald-700"
+            className="h-4 w-4 accent-accent"
           />
           Mainly works the lower body
         </label>

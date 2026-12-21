@@ -29,13 +29,13 @@ export function SharedViewPage() {
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-      <p className="text-lg font-bold tracking-tight text-emerald-800">Plyntiq</p>
+      <p className="text-lg font-bold tracking-tight text-accent">Plyntiq</p>
       {isLoading ? (
-        <p className="text-slate-600">Loading…</p>
+        <p className="text-ink-2">Loading…</p>
       ) : error || !data ? (
         <Card>
           <h1 className="text-xl font-semibold">This link isn't available</h1>
-          <p className="mt-2 text-slate-600">
+          <p className="mt-2 text-ink-2">
             {error instanceof ApiRequestError && error.status === 404
               ? "The athlete may have turned it off, or it has expired. Ask them for a new link."
               : "Something went wrong. Please try again later."}
@@ -57,7 +57,7 @@ function SharedView({ data }: { data: SharedViewDto }) {
     <>
       <header>
         <h1 className="text-2xl font-semibold">{data.athleteName}</h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-2">
           Shared with {data.label} · read-only · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
         </p>
       </header>
@@ -79,12 +79,12 @@ function SharedView({ data }: { data: SharedViewDto }) {
           {data.assessments.length === 0 ? (
             <Empty />
           ) : (
-            <ul className="divide-y divide-slate-200 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {data.assessments.map((a, i) => (
                 <li key={i} className="py-2">
                   <span className="font-medium">{name(ASSESSMENT_DEFINITIONS, a.definitionId)}</span>:{" "}
                   {formatNumber(a.value)} {a.unit} · {methodLabel(a.method)}
-                  <span className="block text-slate-500">{formatTrainingDate(a.assessedOn)}</span>
+                  <span className="block text-ink-2">{formatTrainingDate(a.assessedOn)}</span>
                 </li>
               ))}
             </ul>
@@ -97,11 +97,11 @@ function SharedView({ data }: { data: SharedViewDto }) {
           {data.workouts.length === 0 ? (
             <Empty />
           ) : (
-            <ul className="divide-y divide-slate-200 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {data.workouts.map((w, i) => (
                 <li key={i} className="py-2">
                   <p className="font-medium">{formatTrainingDate(w.workoutDate)}</p>
-                  <ul className="text-slate-700">
+                  <ul className="text-ink-2">
                     {w.sets.map((s, j) => (
                       <li key={j}>
                         {s.exerciseName}: {s.reps} × {formatNumber(s.loadValue)} {s.loadUnit}
@@ -121,13 +121,13 @@ function SharedView({ data }: { data: SharedViewDto }) {
           {data.conditioning.length === 0 ? (
             <Empty />
           ) : (
-            <ul className="divide-y divide-slate-200 text-sm">
+            <ul className="divide-y divide-line text-sm">
               {data.conditioning.map((s, i) => (
                 <li key={i} className="py-2">
                   <span className="font-medium">{CONDITIONING_TYPE_LABELS[s.type]}</span>: {formatDuration(s.durationS)}
                   {s.distanceValue != null && ` · ${formatNumber(s.distanceValue)} ${s.distanceUnit}`} · session RPE{" "}
                   {s.sessionRpe}
-                  <span className="block text-slate-500">{formatTrainingDate(s.sessionDate)}</span>
+                  <span className="block text-ink-2">{formatTrainingDate(s.sessionDate)}</span>
                 </li>
               ))}
             </ul>
@@ -135,7 +135,7 @@ function SharedView({ data }: { data: SharedViewDto }) {
         </Section>
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-2">
         Shows the most recent records the athlete chose to share. Their private notes are not included.
       </p>
     </>
@@ -154,12 +154,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Item({ label, value }: { label: string; value: string | null }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-ink-2">{label}</dt>
       <dd className="font-medium">{value ?? "Not set"}</dd>
     </div>
   );
 }
 
 function Empty() {
-  return <p className="text-sm text-slate-500">Nothing logged yet.</p>;
+  return <p className="text-sm text-ink-2">Nothing logged yet.</p>;
 }

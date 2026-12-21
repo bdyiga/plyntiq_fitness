@@ -48,8 +48,8 @@ export function ConditioningFormPage() {
     enabled: Boolean(id),
   });
 
-  if (id && existing.isPending) return <p className="text-slate-500">Loading…</p>;
-  if (id && existing.isError) return <p className="text-red-700">We couldn't find that session.</p>;
+  if (id && existing.isPending) return <p className="text-ink-2">Loading…</p>;
+  if (id && existing.isError) return <p className="text-danger">We couldn't find that session.</p>;
 
   return (
     <ConditioningForm

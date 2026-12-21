@@ -31,12 +31,12 @@ export function HistoryPage() {
       <PageHeader title="History">
         <Link
           to={tab.logPath}
-          className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+          className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-strong"
         >
           {tab.logLabel}
         </Link>
       </PageHeader>
-      <div role="tablist" aria-label="Record type" className="flex gap-1 rounded-lg bg-slate-100 p-1">
+      <div role="tablist" aria-label="Record type" className="flex gap-1 rounded-lg bg-surface-2 p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -45,7 +45,7 @@ export function HistoryPage() {
             aria-selected={t.id === tab.id}
             onClick={() => setParams({ tab: t.id }, { replace: true })}
             className={`flex-1 rounded-md px-2 py-1.5 text-sm font-medium ${
-              t.id === tab.id ? "bg-white shadow-sm" : "text-slate-600"
+              t.id === tab.id ? "bg-surface shadow-sm" : "text-ink-2"
             }`}
           >
             {t.label}
@@ -132,11 +132,11 @@ function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, nou
     if (window.confirm(`Delete this ${noun}? This cannot be undone.`)) del.mutate(item.id);
   }
 
-  if (list.isPending) return <p className="text-slate-500">Loading…</p>;
-  if (list.isError) return <p className="text-red-700">We couldn't load your history. Please refresh.</p>;
+  if (list.isPending) return <p className="text-ink-2">Loading…</p>;
+  if (list.isError) return <p className="text-danger">We couldn't load your history. Please refresh.</p>;
 
   const items = list.data.pages.flatMap((p) => p.items);
-  if (items.length === 0) return <p className="text-slate-500">{empty}</p>;
+  if (items.length === 0) return <p className="text-ink-2">{empty}</p>;
 
   return (
     <div className="space-y-3">
@@ -149,14 +149,14 @@ function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, nou
               <div className="mt-3 flex gap-2">
                 <Link
                   to={editPath(item)}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+                  className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-medium hover:bg-surface-2"
                 >
                   Edit
                 </Link>
                 <SecondaryButton
                   onClick={() => confirmDelete(item)}
                   disabled={del.isPending}
-                  className="py-1.5 text-red-800"
+                  className="py-1.5 text-danger"
                 >
                   Delete
                 </SecondaryButton>
@@ -185,7 +185,7 @@ function WorkoutSummary({ workout }: { workout: WorkoutDto }) {
   return (
     <div>
       <h2 className="font-semibold">{formatTrainingDate(workout.workoutDate)}</h2>
-      <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
+      <ul className="mt-1 space-y-0.5 text-sm text-ink-2">
         {groups.map((g, i) => {
           const best = g.sets.reduce((a, b) => (b.loadKg > a.loadKg ? b : a));
           return (
@@ -196,7 +196,7 @@ function WorkoutSummary({ workout }: { workout: WorkoutDto }) {
           );
         })}
       </ul>
-      {workout.notes && <p className="mt-1 text-sm text-slate-500">{workout.notes}</p>}
+      {workout.notes && <p className="mt-1 text-sm text-ink-2">{workout.notes}</p>}
     </div>
   );
 }
@@ -207,12 +207,12 @@ function ConditioningSummary({ session }: { session: ConditioningSessionDto }) {
       <h2 className="font-semibold">
         {formatTrainingDate(session.sessionDate)} · {CONDITIONING_TYPE_LABELS[session.type]}
       </h2>
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-ink-2">
         {formatDuration(session.durationS)}
         {session.distanceValue !== null && ` · ${formatNumber(session.distanceValue)} ${session.distanceUnit}`}
         {` · RPE ${session.sessionRpe}`}
       </p>
-      {session.notes && <p className="mt-1 text-sm text-slate-500">{session.notes}</p>}
+      {session.notes && <p className="mt-1 text-sm text-ink-2">{session.notes}</p>}
     </div>
   );
 }
@@ -224,13 +224,13 @@ function AssessmentSummary({ result }: { result: AssessmentResultDto }) {
       <h2 className="font-semibold">
         {formatTrainingDate(result.assessedOn)} · {definition?.name ?? result.definitionId}
       </h2>
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-ink-2">
         <span className="text-base font-semibold">
           {formatNumber(result.value)} {result.unit}
         </span>{" "}
         · {methodLabel(result.method)}
       </p>
-      {result.conditionsNote && <p className="mt-1 text-sm text-slate-500">{result.conditionsNote}</p>}
+      {result.conditionsNote && <p className="mt-1 text-sm text-ink-2">{result.conditionsNote}</p>}
     </div>
   );
 }

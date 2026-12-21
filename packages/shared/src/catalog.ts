@@ -231,3 +231,7 @@ export const MAX_ACTIVE_SHARE_LINKS = 5;
 /** v2 team plan roles. Stored now so the team plan needs no schema rebuild. */
 export const TEAM_ROLES = ["owner", "coach", "athlete"] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
+
+export const POSITIONS_BY_ID: Record<string, (typeof SPORT_POSITIONS)[number]> = Object.fromEntries(
+  SPORT_POSITIONS.map((p) => [p.id, p]),
+);

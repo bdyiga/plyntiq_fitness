@@ -110,7 +110,7 @@ export function OnboardingPage() {
           defaultValue={profile?.preferredDistanceUnit ?? "m"}
           inline
         />
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" disabled={save.isPending} arrow>
           {save.isPending ? "Saving…" : "Continue"}
         </Button>
       </form>

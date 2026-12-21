@@ -40,6 +40,8 @@
   --p-accent: #34485b;
   --p-accent-strong: #192838;
   --p-on-accent: #f7f3e9;
+  --p-sweep: #192838; /* sweep button outline and fill */
+  --p-on-sweep: #f7f3e9;
   --p-line: #c7d0d2;
   --p-line-strong: #7e8b91;
   --p-up: #34485b;
@@ -60,6 +62,8 @@
   --p-accent: #a9c5d6;
   --p-accent-strong: #c9dce7;
   --p-on-accent: #101a24;
+  --p-sweep: #a9c5d6;
+  --p-on-sweep: #101a24;
   --p-line: #344653;
   --p-line-strong: #5c7180;
   --p-up: #a9c5d6;
@@ -94,6 +98,88 @@ html.theme-ready .theme-fade {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Sweep pill: the main action button (docs/ui.md, "Buttons").
+   An outlined pill; on hover, keyboard focus or press a filled layer sweeps in
+   from the left carrying its own copy of the label, so the words never vanish. */
+.sweep {
+  --sweep-c: var(--p-sweep);
+  --sweep-t: var(--p-on-sweep);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1.5px solid var(--sweep-c);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--p-ink);
+  transition: transform 180ms ease;
+}
+.sweep:active:not([aria-disabled="true"]):not(:disabled) {
+  transform: scale(0.97);
+}
+.sweep:focus-visible {
+  outline: 2px solid var(--sweep-c);
+  outline-offset: 3px;
+}
+.sweep.sweep-inverse {
+  /* On a filled band (accent background): outline and fill take the band's text colour. */
+  --sweep-c: var(--p-on-accent);
+  --sweep-t: var(--p-accent);
+  color: var(--p-on-accent);
+}
+.sweep-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  padding: inherit;
+  background: var(--sweep-c);
+  color: var(--sweep-t);
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sweep-arrow {
+  display: inline-block;
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sweep:focus-visible .sweep-fill,
+.sweep:active .sweep-fill {
+  clip-path: inset(0 0 0 0);
+}
+.sweep:focus-visible .sweep-arrow {
+  transform: translateX(5px);
+}
+@media (hover: hover) {
+  .sweep:hover .sweep-fill {
+    clip-path: inset(0 0 0 0);
+  }
+  .sweep:hover .sweep-arrow {
+    transform: translateX(5px);
+  }
+}
+.sweep:disabled,
+.sweep[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sweep:disabled .sweep-fill,
+.sweep[aria-disabled="true"] .sweep-fill {
+  clip-path: inset(0 100% 0 0);
+}
+.sweep:disabled .sweep-arrow,
+.sweep[aria-disabled="true"] .sweep-arrow {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep,
+  .sweep-fill,
+  .sweep-arrow {
+    transition: none;
+  }
 }
 
 /* Scroll-story reveals (landing page). Hidden only when motion is allowed. */

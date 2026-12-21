@@ -1,10 +1,12 @@
 import type {
+  AnchorHTMLAttributes,
   ButtonHTMLAttributes,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { Link, type LinkProps } from "react-router";
 
 export const inputClass =
   "block w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-2/70 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
@@ -16,22 +18,99 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 const BUTTON_VARIANTS = {
-  primary: "bg-accent text-on-accent hover:bg-accent-strong",
-  secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-2",
-  danger: "bg-danger text-on-accent hover:bg-danger-strong",
+  primary: "sweep",
+  /** The sweep pill on a navy (accent) band. */
+  inverse: "sweep sweep-inverse",
+  secondary: "border border-line-strong bg-surface text-ink transition-colors duration-150 hover:bg-surface-2 active:scale-[0.98]",
+  danger: "bg-danger text-on-accent transition-colors duration-150 hover:bg-danger-strong active:scale-[0.98]",
 } as const;
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: keyof typeof BUTTON_VARIANTS;
+type ButtonVariant = keyof typeof BUTTON_VARIANTS;
+
+interface ButtonLookProps {
+  /** primary is the sweep pill; use it for the one main action on a screen. */
+  variant?: ButtonVariant;
+  /** Show the arrow that nudges right; for actions that move forward. */
+  arrow?: boolean;
+  /** md for forms and cards, lg for landing-page calls to action. */
+  size?: "sm" | "md" | "lg";
+  /** Stretch to the full width of the container. */
+  wide?: boolean;
 }
 
-/** Full-width action button. Feedback uses short colour and scale changes (100–180 ms). */
-export function Button({ className = "", variant = "primary", ...props }: ButtonProps) {
+const BUTTON_SIZES = {
+  sm: "min-h-10 gap-2 px-4 text-sm",
+  md: "min-h-11 gap-2.5 px-5",
+  lg: "min-h-13 gap-3 px-[26px] text-[15px]",
+} as const;
+
+const isSweep = (v: ButtonVariant) => v === "primary" || v === "inverse";
+
+export function buttonClass({ variant = "primary", size = "md", wide = false }: ButtonLookProps = {}) {
+  const base = `inline-flex items-center justify-center rounded-full font-bold disabled:opacity-60 ${isSweep(variant) ? "" : focusRing}`;
+  return `${base} ${BUTTON_SIZES[size]} ${BUTTON_VARIANTS[variant]} ${wide ? "w-full" : ""}`;
+}
+
+/**
+ * The label, plus for the sweep pill a second, hidden copy on the fill layer.
+ * Screen readers and tests see the label once; the copy is aria-hidden.
+ */
+function ButtonContent({ children, variant = "primary", arrow }: { children: ReactNode } & ButtonLookProps) {
+  const arrowEl = arrow ? (
+    <span className="sweep-arrow" aria-hidden="true">
+      →
+    </span>
+  ) : null;
+  if (!isSweep(variant)) return <>{children}{arrowEl}</>;
   return (
-    <button
-      className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 ${BUTTON_VARIANTS[variant]} ${focusRing} ${className}`}
-      {...props}
-    />
+    <>
+      <span>{children}</span>
+      {arrowEl}
+      <span className="sweep-fill" aria-hidden="true">
+        <span>{children}</span>
+        {arrow ? <span className="sweep-arrow">→</span> : null}
+      </span>
+    </>
+  );
+}
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, ButtonLookProps {}
+
+/**
+ * Action button. The primary variant is the sweep pill; it stretches to full
+ * width unless wide={false}, which suits forms on a phone.
+ */
+export function Button({ className = "", variant = "primary", arrow = false, size = "md", wide = true, children, ...props }: ButtonProps) {
+  return (
+    <button className={`${buttonClass({ variant, size, wide })} ${className}`} {...props}>
+      <ButtonContent variant={variant} arrow={arrow}>
+        {children}
+      </ButtonContent>
+    </button>
+  );
+}
+
+type ButtonLinkProps = Omit<LinkProps, "className"> & ButtonLookProps & { className?: string };
+
+/** The same button look on a link, for actions that navigate (Start tracking, Log a workout). */
+export function ButtonLink({ className = "", variant = "primary", arrow = false, size = "md", wide = false, children, ...props }: ButtonLinkProps) {
+  return (
+    <Link className={`${buttonClass({ variant, size, wide })} ${className}`} {...props}>
+      <ButtonContent variant={variant} arrow={arrow}>
+        {children}
+      </ButtonContent>
+    </Link>
+  );
+}
+
+/** For in-page anchors such as "#explore". */
+export function ButtonAnchor({ className = "", variant = "primary", arrow = false, size = "md", wide = false, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & ButtonLookProps) {
+  return (
+    <a className={`${buttonClass({ variant, size, wide })} ${className}`} {...props}>
+      <ButtonContent variant={variant} arrow={arrow}>
+        {children}
+      </ButtonContent>
+    </a>
   );
 }
 
@@ -112,7 +191,7 @@ export function SecondaryButton({ className = "", ...props }: ButtonHTMLAttribut
   return (
     <button
       type="button"
-      className={`inline-flex min-h-10 items-center justify-center rounded-xl border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-2 disabled:opacity-60 ${focusRing} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center rounded-full border border-line-strong bg-surface px-3.5 py-2 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-surface-2 disabled:opacity-60 ${focusRing} ${className}`}
       {...props}
     />
   );

@@ -37,7 +37,7 @@ export function LoginPage() {
         <FormError message={error} />
         <Field label="Email" name="email" type="email" autoComplete="email" required />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting} arrow>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>

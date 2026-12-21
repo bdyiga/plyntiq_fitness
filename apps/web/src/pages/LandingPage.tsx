@@ -3,12 +3,9 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TranslationExplorer } from "../components/TranslationExplorer";
-import { Wordmark } from "../components/ui";
+import { ButtonAnchor, ButtonLink, Wordmark } from "../components/ui";
 import { formatValue, metaFor, PERFORMANCE_METRICS, shortDate, TRAINING_METRICS } from "../lib/metrics";
 import { SAMPLE_ATHLETE } from "../lib/sample-athlete";
-
-const cta =
-  "inline-flex min-h-12 items-center justify-center rounded-xl px-6 font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 /** Adds .is-visible when an element scrolls into view (CSS keeps it static under reduced motion). */
 function useReveal() {
@@ -50,7 +47,7 @@ export function LandingPage() {
         <Wordmark />
         <nav aria-label="Account" className="flex items-center gap-2">
           <Link to="/login" className="min-h-11 content-center rounded-xl px-3 text-sm font-semibold text-ink-2 hover:text-ink">Sign in</Link>
-          <Link to="/register" className={`${cta} min-h-11 bg-accent px-4 text-sm text-on-accent hover:bg-accent-strong`}>Start Tracking</Link>
+          <ButtonLink to="/register" size="sm">Start Tracking</ButtonLink>
         </nav>
       </header>
 
@@ -67,8 +64,8 @@ export function LandingPage() {
             Discover how the work you put in translates into measurable athletic performance.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link to="/register" className={`${cta} bg-accent text-on-accent hover:bg-accent-strong`}>Start Tracking</Link>
-            <a href="#explore" className={`${cta} border border-line-strong bg-surface text-ink hover:bg-surface-2`}>Explore Plyntiq</a>
+            <ButtonLink to="/register" size="lg" arrow>Start Tracking</ButtonLink>
+            <ButtonAnchor href="#explore" variant="secondary" size="lg">Explore Plyntiq</ButtonAnchor>
           </div>
           <p className="mt-6 text-sm text-ink-2">Train Smarter. Perform Better.</p>
         </div>
@@ -108,7 +105,7 @@ export function LandingPage() {
               <p className="mt-2 text-xs text-ink-2">Calculated from the logs. It never claims one change caused another.</p>
             </Step>
             <Step n={6} title="Explore it yourself">
-              <a href="#explore" className={`${cta} bg-accent text-on-accent hover:bg-accent-strong`}>Try the explorer</a>
+              <ButtonAnchor href="#explore" size="lg" arrow>Try the explorer</ButtonAnchor>
             </Step>
           </ol>
         </div>
@@ -130,7 +127,7 @@ export function LandingPage() {
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Train Smarter. Perform Better.</h2>
             <p className="mt-2 opacity-90">For college athletes, 18 and over. A phone and a tape measure are enough to start.</p>
           </div>
-          <Link to="/register" className={`${cta} bg-bg text-ink hover:bg-surface`}>Start Tracking</Link>
+          <ButtonLink to="/register" variant="inverse" size="lg" arrow>Start Tracking</ButtonLink>
         </div>
       </section>
 

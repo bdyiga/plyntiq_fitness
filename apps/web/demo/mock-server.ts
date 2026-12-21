@@ -1,0 +1,493 @@
+/**
+ * Demo only: an in-browser stand-in for the Plyntiq API so the real React
+ * screens can be clicked through without a server. Data lives in this
+ * browser (localStorage) and is never sent anywhere. Validation reuses the
+ * app's own shared schemas, so the forms behave as they do for real.
+ */
+import {
+  ASSESSMENT_DEFINITIONS,
+  ATHLETIC_GOALS,
+  EXERCISES,
+  MAX_ACTIVE_SHARE_LINKS,
+  SPORT_ASSESSMENTS,
+  SPORT_POSITIONS,
+  SPORTS,
+  createAssessmentSchema,
+  createConditioningSchema,
+  createExerciseSchema,
+  createShareLinkSchema,
+  createWorkoutSchema,
+  toAssessmentCanonical,
+  toKg,
+  toMeters,
+  updateAssessmentSchema,
+  updateConditioningSchema,
+  updateShareLinkSchema,
+  updateWorkoutSchema,
+  upsertProfileSchema,
+  type AssessmentResultDto,
+  type AthleteProfileDto,
+  type ConditioningSessionDto,
+  type ExerciseDto,
+  type ShareLinkDto,
+  type WorkoutDto,
+} from "@plyntiq/shared";
+import type { z } from "zod";
+
+interface DemoUser {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  createdAt: string;
+  profile: AthleteProfileDto | null;
+  exercises: ExerciseDto[];
+  workouts: WorkoutDto[];
+  conditioning: ConditioningSessionDto[];
+  assessments: AssessmentResultDto[];
+  shares: (ShareLinkDto & { token: string })[];
+}
+
+interface Store {
+  users: DemoUser[];
+  sessionUserId: string | null;
+  lastShareToken: string | null;
+}
+
+const KEY = "plyntiq-demo-v1";
+const listeners = new Set<() => void>();
+let store: Store = load();
+
+function load(): Store {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw) as Store;
+  } catch {
+    /* storage unavailable: start fresh */
+  }
+  return { users: [], sessionUserId: null, lastShareToken: null };
+}
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(store));
+  } catch {
+    /* demo still works in memory */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function onChange(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+export const demoState = () => store;
+
+export function resetDemo() {
+  store = { users: [], sessionUserId: null, lastShareToken: null };
+  save();
+}
+
+const id = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+const me = () => store.users.find((u) => u.id === store.sessionUserId) ?? null;
+
+function token() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/* ---------- sample athlete ---------- */
+
+function daysAgo(n: number) {
+  const d = new Date(Date.now() - n * 86_400_000);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export function signInSampleAthlete() {
+  let u = store.users.find((x) => x.email === "jordan@example.com");
+  if (!u) {
+    u = newUser("Jordan Sample", "jordan@example.com", "sample-password-123");
+    u.profile = {
+      primarySportId: "rugby_union",
+      primaryGoalId: "acceleration",
+      preferredWeightUnit: "kg",
+      preferredDistanceUnit: "m",
+      positionId: "rugby_union.back_three",
+      athleteStatus: "on_team",
+      competitionLevel: "club",
+      onboardingCompletedAt: now(),
+      updatedAt: now(),
+    };
+    const squat = (days: number, kg: number) =>
+      addWorkout(u!, {
+        workoutDate: daysAgo(days),
+        notes: null,
+        sets: [
+          { exerciseId: "back_squat", reps: 5, loadValue: kg, loadUnit: "kg", rpe: 7 },
+          { exerciseId: "back_squat", reps: 5, loadValue: kg, loadUnit: "kg", rpe: 8 },
+          { exerciseId: "romanian_deadlift", reps: 8, loadValue: 80, loadUnit: "kg", rpe: null },
+        ],
+      });
+    [[49, 95], [35, 100], [21, 102.5], [7, 107.5]].forEach(([d, kg]) => squat(d!, kg!));
+    [[45, 3.28], [24, 3.21], [6, 3.16]].forEach(([d, s]) =>
+      addAssessment(u!, { definitionId: "sprint_20m", assessedOn: daysAgo(d!), value: s!, unit: "s", method: "timing_gates", surface: "grass", footwear: "boots", conditionsNote: null, notes: null }),
+    );
+    addAssessment(u, { definitionId: "vertical_jump", assessedOn: daysAgo(6), value: 58, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null });
+    addConditioning(u, { sessionDate: daysAgo(3), type: "intervals", durationS: 1500, distanceValue: 4.2, distanceUnit: "km", sessionRpe: 7, notes: null });
+    addConditioning(u, { sessionDate: daysAgo(10), type: "run", durationS: 1800, distanceValue: 5, distanceUnit: "km", sessionRpe: 5, notes: null });
+  }
+  store.sessionUserId = u.id;
+  save();
+}
+
+/* ---------- record helpers ---------- */
+
+function newUser(name: string, email: string, password: string): DemoUser {
+  const u: DemoUser = { id: id(), name, email, password, createdAt: now(), profile: null, exercises: [], workouts: [], conditioning: [], assessments: [], shares: [] };
+  store.users.push(u);
+  return u;
+}
+
+const allExercises = (u: DemoUser): ExerciseDto[] => [
+  ...EXERCISES.map((e) => ({ id: e.id, name: e.name, category: e.category, isLowerBody: e.isLowerBody, isCustom: false })),
+  ...u.exercises,
+];
+
+function buildSets(u: DemoUser, sets: z.infer<typeof createWorkoutSchema>["sets"]) {
+  const ex = allExercises(u);
+  return sets.map((s, setIndex) => {
+    const e = ex.find((x) => x.id === s.exerciseId);
+    if (!e) throw new Invalid([{ path: `sets.${setIndex}.exerciseId`, message: "Unknown exercise" }]);
+    return { id: id(), exerciseId: s.exerciseId, exerciseName: e.name, setIndex, reps: s.reps, loadValue: s.loadValue, loadUnit: s.loadUnit, loadKg: toKg(s.loadValue, s.loadUnit), rpe: s.rpe };
+  });
+}
+
+function addWorkout(u: DemoUser, input: z.infer<typeof createWorkoutSchema>) {
+  const w: WorkoutDto = { id: id(), workoutDate: input.workoutDate, notes: input.notes, sets: buildSets(u, input.sets), createdAt: now(), updatedAt: now() };
+  u.workouts.push(w);
+  return w;
+}
+
+function addConditioning(u: DemoUser, input: z.infer<typeof createConditioningSchema>) {
+  const s: ConditioningSessionDto = {
+    id: id(), ...input,
+    distanceM: input.distanceValue != null && input.distanceUnit ? toMeters(input.distanceValue, input.distanceUnit) : null,
+    createdAt: now(), updatedAt: now(),
+  } as ConditioningSessionDto;
+  u.conditioning.push(s);
+  return s;
+}
+
+function addAssessment(u: DemoUser, input: z.infer<typeof createAssessmentSchema>) {
+  const r = {
+    id: id(), ...input,
+    valueCanonical: toAssessmentCanonical(input.value, input.unit as "s" | "cm" | "in"),
+    createdAt: now(), updatedAt: now(),
+  } as AssessmentResultDto;
+  u.assessments.push(r);
+  return r;
+}
+
+/* ---------- http plumbing ---------- */
+
+class Invalid extends Error {
+  constructor(readonly issues: { path: string; message: string }[]) {
+    super("Request validation failed");
+  }
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const err = (status: number, code: string, message: string) => json({ error: { code, message } }, status);
+
+function parse<S extends z.ZodType>(schema: S, body: unknown): z.infer<S> {
+  const r = schema.safeParse(body);
+  if (!r.success) throw new Invalid(r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+  return r.data;
+}
+
+const byDateDesc = <T extends { createdAt: string }>(key: keyof T) => (a: T, b: T) =>
+  String(b[key]).localeCompare(String(a[key])) || b.createdAt.localeCompare(a.createdAt);
+
+function page<T>(items: T[], url: URL) {
+  const limit = Math.min(Number(url.searchParams.get("limit") ?? 20) || 20, 100);
+  const start = Number(url.searchParams.get("cursor") ?? 0) || 0;
+  const slice = items.slice(start, start + limit);
+  return { items: slice, nextCursor: start + limit < items.length ? String(start + limit) : null };
+}
+
+/* ---------- auth (stands in for Better Auth) ---------- */
+
+type AuthResult = Promise<{ data: unknown; error: { message: string; status: number } | null }>;
+const ok = async (data: unknown = {}) => ({ data, error: null });
+const fail = async (message: string, status = 400) => ({ data: null, error: { message, status } });
+
+export const demoAuth = {
+  signUp: {
+    email: async (b: { name: string; email: string; password: string; adultConfirmed?: boolean }): AuthResult => {
+      if (b.adultConfirmed !== true) return fail("You must be 18 or older to register");
+      if (store.users.some((u) => u.email.toLowerCase() === b.email.toLowerCase())) return fail("User already exists. Use another email.", 422);
+      const u = newUser(b.name, b.email, b.password);
+      store.sessionUserId = u.id;
+      save();
+      return ok({ user: { id: u.id } });
+    },
+  },
+  signIn: {
+    email: async (b: { email: string; password: string }): AuthResult => {
+      const u = store.users.find((x) => x.email.toLowerCase() === b.email.toLowerCase() && x.password === b.password);
+      if (!u) return fail("Invalid email or password", 401);
+      store.sessionUserId = u.id;
+      save();
+      return ok();
+    },
+  },
+  signOut: async (): AuthResult => {
+    store.sessionUserId = null;
+    save();
+    return ok();
+  },
+  deleteUser: async (b: { password: string }): AuthResult => {
+    const u = me();
+    if (!u || u.password !== b.password) return fail("Invalid password", 400);
+    store.users = store.users.filter((x) => x.id !== u.id);
+    store.sessionUserId = null;
+    save();
+    return ok();
+  },
+  requestPasswordReset: async (): AuthResult => ok(),
+  resetPassword: async (): AuthResult => fail("Password reset emails aren't sent in the demo."),
+};
+
+/* ---------- routes ---------- */
+
+async function route(method: string, url: URL, body: unknown): Promise<Response> {
+  const p = url.pathname.replace(/^.*?\/api/, "");
+  const seg = p.split("/").filter(Boolean);
+
+  // Public routes
+  if (method === "GET" && p === "/health") return json({ status: "ok" });
+  if (method === "GET" && p === "/catalog/sports") return json({ sports: SPORTS.map(({ id, name }) => ({ id, name })) });
+  if (method === "GET" && p === "/catalog/goals") return json({ goals: ATHLETIC_GOALS });
+  if (method === "GET" && seg[0] === "catalog" && seg[3] === "tests") {
+    const sportId = seg[2] as keyof typeof SPORT_ASSESSMENTS;
+    if (!SPORT_ASSESSMENTS[sportId]) return err(404, "not_found", "Sport not found");
+    return json({
+      sportId,
+      assessments: SPORT_ASSESSMENTS[sportId],
+      positions: SPORT_POSITIONS.filter((x) => x.sportId === sportId).map(({ id, name, group }) => ({ id, name, group })),
+      benchmarks: [],
+    });
+  }
+  if (method === "GET" && seg[0] === "share" && seg[1]) {
+    for (const u of store.users) {
+      const s = u.shares.find((x) => x.token === seg[1] && x.expiresAt > now());
+      if (!s) continue;
+      s.viewCount += 1;
+      s.lastViewedAt = now();
+      save();
+      const has = (k: string) => (s.scopes as string[]).includes(k);
+      return json({
+        athleteName: u.name,
+        label: s.label,
+        scopes: s.scopes,
+        expiresAt: s.expiresAt,
+        profile: has("profile") && u.profile
+          ? { primarySportId: u.profile.primarySportId, primaryGoalId: u.profile.primaryGoalId, positionId: u.profile.positionId, athleteStatus: u.profile.athleteStatus, competitionLevel: u.profile.competitionLevel }
+          : null,
+        workouts: has("workouts")
+          ? [...u.workouts].sort(byDateDesc("workoutDate")).slice(0, 50).map((w) => ({ workoutDate: w.workoutDate, sets: w.sets.map(({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe }) => ({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe })) }))
+          : null,
+        conditioning: has("conditioning")
+          ? [...u.conditioning].sort(byDateDesc("sessionDate")).slice(0, 100).map(({ sessionDate, type, durationS, distanceValue, distanceUnit, sessionRpe }) => ({ sessionDate, type, durationS, distanceValue, distanceUnit, sessionRpe }))
+          : null,
+        assessments: has("assessments")
+          ? [...u.assessments].sort(byDateDesc("assessedOn")).slice(0, 100).map(({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear }) => ({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear }))
+          : null,
+      });
+    }
+    return err(404, "not_found", "Share link not found");
+  }
+
+  const u = me();
+  if (!u) return err(401, "unauthenticated", "Sign in to continue");
+
+  // Me and profile
+  if (p === "/me" && method === "GET") return json({ user: { id: u.id, name: u.name, email: u.email, emailVerified: false, createdAt: u.createdAt }, profile: u.profile });
+  if (p === "/me/profile" && method === "PUT") {
+    const input = parse(upsertProfileSchema, body);
+    u.profile = { ...input, onboardingCompletedAt: u.profile?.onboardingCompletedAt ?? now(), updatedAt: now() } as AthleteProfileDto;
+    save();
+    return json({ profile: u.profile });
+  }
+  if (p === "/me/export") {
+    const { password: _pw, shares, ...rest } = u;
+    return json({ exportFormatVersion: 3, exportedAt: now(), ...rest, shareLinks: shares.map(({ token: _t, ...s }) => s) });
+  }
+
+  // Coach share links
+  if (seg[0] === "me" && seg[1] === "shares") {
+    const live = () => u.shares.filter((s) => s.expiresAt > now());
+    if (!seg[2] && method === "GET") return json({ shares: live().map(({ token: _t, ...s }) => s) });
+    if (!seg[2] && method === "POST") {
+      const input = parse(createShareLinkSchema, body);
+      u.shares = live();
+      if (u.shares.length >= MAX_ACTIVE_SHARE_LINKS) throw new Invalid([{ path: "", message: `You can have ${MAX_ACTIVE_SHARE_LINKS} share links at once. Turn one off first.` }]);
+      const t = token();
+      const s = { id: id(), token: t, label: input.label, scopes: input.scopes as ShareLinkDto["scopes"], createdAt: now(), expiresAt: new Date(Date.now() + input.expiresInDays * 86_400_000).toISOString(), lastViewedAt: null, viewCount: 0 };
+      u.shares.push(s);
+      store.lastShareToken = t;
+      save();
+      const { token: _t, ...share } = s;
+      return json({ share, path: `/share/${t}` }, 201);
+    }
+    const s = u.shares.find((x) => x.id === seg[2]);
+    if (!s) return err(404, "not_found", "Share link not found");
+    if (method === "PATCH") {
+      Object.assign(s, parse(updateShareLinkSchema, body));
+      save();
+      const { token: _t, ...share } = s;
+      return json({ share });
+    }
+    if (method === "DELETE") {
+      u.shares = u.shares.filter((x) => x !== s);
+      if (store.lastShareToken === s.token) store.lastShareToken = null;
+      save();
+      return json(null, 204);
+    }
+  }
+
+  // Exercises
+  if (seg[0] === "exercises") {
+    if (!seg[1] && method === "GET") return json({ exercises: allExercises(u).filter((e) => !("archived" in e)) });
+    if (!seg[1] && method === "POST") {
+      const input = parse(createExerciseSchema, body);
+      if (allExercises(u).some((e) => e.name.toLowerCase() === input.name.toLowerCase())) return err(409, "conflict", "You already have an exercise with that name");
+      const e = { id: id(), ...input, isCustom: true };
+      u.exercises.push(e);
+      save();
+      return json({ exercise: e }, 201);
+    }
+    if (seg[1] && method === "DELETE") {
+      const before = u.exercises.length;
+      u.exercises = u.exercises.filter((e) => e.id !== seg[1]);
+      save();
+      return before === u.exercises.length ? err(404, "not_found", "Exercise not found") : json({ result: "deleted" });
+    }
+  }
+
+  // Workouts
+  if (seg[0] === "workouts") {
+    if (!seg[1] && method === "GET") return json(page([...u.workouts].sort(byDateDesc("workoutDate")), url));
+    if (!seg[1] && method === "POST") {
+      const w = addWorkout(u, parse(createWorkoutSchema, body));
+      save();
+      return json({ workout: w }, 201);
+    }
+    const w = u.workouts.find((x) => x.id === seg[1]);
+    if (!w) return err(404, "not_found", "Workout not found");
+    if (method === "GET") return json({ workout: w });
+    if (method === "PATCH") {
+      const input = parse(updateWorkoutSchema, body);
+      if (input.workoutDate) w.workoutDate = input.workoutDate;
+      if (input.notes !== undefined) w.notes = input.notes;
+      if (input.sets) w.sets = buildSets(u, input.sets);
+      w.updatedAt = now();
+      save();
+      return json({ workout: w });
+    }
+    if (method === "DELETE") {
+      u.workouts = u.workouts.filter((x) => x !== w);
+      save();
+      return json(null, 204);
+    }
+  }
+
+  // Conditioning
+  if (seg[0] === "conditioning") {
+    if (!seg[1] && method === "GET") return json(page([...u.conditioning].sort(byDateDesc("sessionDate")), url));
+    if (!seg[1] && method === "POST") {
+      const s = addConditioning(u, parse(createConditioningSchema, body));
+      save();
+      return json({ session: s }, 201);
+    }
+    const s = u.conditioning.find((x) => x.id === seg[1]);
+    if (!s) return err(404, "not_found", "Session not found");
+    if (method === "GET") return json({ session: s });
+    if (method === "PATCH") {
+      Object.assign(s, parse(updateConditioningSchema, body), { updatedAt: now() });
+      s.distanceM = s.distanceValue != null && s.distanceUnit ? toMeters(s.distanceValue, s.distanceUnit) : null;
+      save();
+      return json({ session: s });
+    }
+    if (method === "DELETE") {
+      u.conditioning = u.conditioning.filter((x) => x !== s);
+      save();
+      return json(null, 204);
+    }
+  }
+
+  // Assessments
+  if (seg[0] === "assessments") {
+    if (seg[1] === "definitions") {
+      return json({
+        definitions: ASSESSMENT_DEFINITIONS.map((d) => ({ id: d.id, name: d.name, quality: d.quality, canonicalUnit: d.units[0], units: d.units, betterDirection: d.betterDirection, allowedMethods: d.methods })),
+      });
+    }
+    if (!seg[1] && method === "GET") {
+      const def = url.searchParams.get("definitionId");
+      return json(page([...u.assessments].filter((a) => !def || a.definitionId === def).sort(byDateDesc("assessedOn")), url));
+    }
+    if (!seg[1] && method === "POST") {
+      const r = addAssessment(u, parse(createAssessmentSchema, body));
+      save();
+      return json({ result: r }, 201);
+    }
+    const r = u.assessments.find((x) => x.id === seg[1]);
+    if (!r) return err(404, "not_found", "Assessment result not found");
+    if (method === "GET") return json({ result: r });
+    if (method === "PATCH") {
+      const patch = parse(updateAssessmentSchema, body);
+      const merged = parse(createAssessmentSchema, { ...r, ...patch, id: undefined, createdAt: undefined, updatedAt: undefined, valueCanonical: undefined });
+      Object.assign(r, merged, { valueCanonical: toAssessmentCanonical(merged.value, merged.unit as "s" | "cm" | "in"), updatedAt: now() });
+      save();
+      return json({ result: r });
+    }
+    if (method === "DELETE") {
+      u.assessments = u.assessments.filter((x) => x !== r);
+      save();
+      return json(null, 204);
+    }
+  }
+
+  return err(404, "not_found", "Route not found");
+}
+
+/** Replace fetch for /api/* calls; everything else goes through untouched. */
+export function installMockFetch() {
+  const real = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(raw, "https://demo.plyntiq.invalid");
+    if (!url.pathname.includes("/api/")) return real(input, init);
+    const method = (init?.method ?? "GET").toUpperCase();
+    let body: unknown;
+    try {
+      body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    } catch {
+      return err(400, "validation_failed", "Body must be valid JSON");
+    }
+    await new Promise((r) => setTimeout(r, 120)); // feel like a network call
+    try {
+      return await route(method, url, body);
+    } catch (e) {
+      if (e instanceof Invalid) return json({ error: { code: "validation_failed", message: e.message, issues: e.issues } }, 400);
+      console.error(e);
+      return err(500, "internal_error", "Something went wrong");
+    }
+  };
+}

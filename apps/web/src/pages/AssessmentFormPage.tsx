@@ -46,8 +46,8 @@ export function AssessmentFormPage() {
   });
 
   if (id) {
-    if (existing.isPending) return <p className="text-slate-500">Loading…</p>;
-    if (existing.isError) return <p className="text-red-700">We couldn't find that result.</p>;
+    if (existing.isPending) return <p className="text-ink-2">Loading…</p>;
+    if (existing.isError) return <p className="text-danger">We couldn't find that result.</p>;
     return <AssessmentForm key={existing.data.id} existing={existing.data} definitionId={existing.data.definitionId} weightUnit={weightUnit} />;
   }
 
@@ -63,7 +63,7 @@ export function AssessmentFormPage() {
             aria-checked={d.id === definitionId}
             onClick={() => setParams({ test: d.id }, { replace: true })}
             className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium ${
-              d.id === definitionId ? "border-emerald-700 bg-emerald-50 text-emerald-900" : "border-slate-300 bg-white"
+              d.id === definitionId ? "border-accent bg-highlight text-ink" : "border-line-strong bg-surface"
             }`}
           >
             {d.name}
@@ -71,7 +71,7 @@ export function AssessmentFormPage() {
         ))}
       </div>
       {previous.isPending ? (
-        <p className="text-slate-500">Loading…</p>
+        <p className="text-ink-2">Loading…</p>
       ) : (
         <AssessmentForm
           key={definitionId}

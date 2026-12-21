@@ -67,9 +67,9 @@ export function RegisterPage() {
           {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
-      <p className="mt-4 text-center text-sm text-slate-600">
+      <p className="mt-4 text-center text-sm text-ink-2">
         Already registered?{" "}
-        <Link to="/login" className="font-medium text-emerald-800 underline">
+        <Link to="/login" className="font-medium text-accent underline">
           Sign in
         </Link>
       </p>
@@ -80,11 +80,11 @@ export function RegisterPage() {
 function Checkbox({ name, label, error }: { name: string; label: string; error?: string | undefined }) {
   return (
     <div>
-      <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input type="checkbox" name={name} className="mt-0.5 h-4 w-4 accent-emerald-700" aria-invalid={error ? true : undefined} />
+      <label className="flex items-start gap-2 text-sm text-ink-2">
+        <input type="checkbox" name={name} className="mt-0.5 h-4 w-4 accent-accent" aria-invalid={error ? true : undefined} />
         <span>{label}</span>
       </label>
-      {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 }

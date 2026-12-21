@@ -53,6 +53,19 @@ Validation highlights: reps are whole numbers from 1 to 100; set RPE is 1–10 i
 
 **Pagination:** list endpoints take `?limit` (1–100, default 20) and `?cursor`, and return `{ items, nextCursor }`. Pass `nextCursor` back until it is `null`. The cursor is an opaque keyset position (date, created time, ID) that carries no ownership, so a cursor from another account returns nothing extra.
 
+## Implemented (2026-12-21 decisions)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/catalog/sports/:sportId/tests` | – | `SportTestsDto`: `{ sportId, assessments: definitionId[], positions, benchmarks }` (only reviewed benchmarks; empty today) |
+| PUT | `/me/profile` | ✓ | now also accepts optional `positionId` (must belong to `primarySportId`), `athleteStatus` (`on_team`/`tryouts`) and `competitionLevel` (`varsity`/`club`/`other`); missing, null or `""` mean not set |
+| GET | `/me/shares` | ✓ | `{ shares: ShareLinkDto[] }`, unexpired only, never with tokens |
+| POST | `/me/shares` | ✓ | `{ label, scopes: ("profile"\|"workouts"\|"conditioning"\|"assessments")[], expiresInDays: 30\|90\|180\|365 }` → 201 `{ share, path }`; `path` (`/share/<token>`) is returned only here. 400 past 5 active links |
+| PATCH | `/me/shares/:id` | ✓ | `{ label?, scopes? }` → `{ share }` |
+| DELETE | `/me/shares/:id` | ✓ | 204; the link stops working at once |
+| GET | `/share/:token` | token | `SharedViewDto`: athlete name, label, and only the chosen scopes; no notes, record IDs or email. Same 404 for unknown, malformed, expired and turned-off links. `X-Robots-Tag: noindex` |
+| GET | `/me/export` | ✓ | `exportFormatVersion` 3 adds `shareLinks` (no tokens or hashes) and `teamMemberships` |
+
 ## Planned
 
 | Milestone | Endpoints |

@@ -4,11 +4,15 @@ import type {
   AssessmentMethod,
   AssessmentSurface,
   AssessmentUnit,
+  AthleteStatus,
   AthleticGoalId,
+  CompetitionLevel,
   ConditioningType,
   DistanceUnit,
   ExerciseCategory,
+  ShareScope,
   SportId,
+  SportPositionId,
   WeightUnit,
 } from "./catalog";
 
@@ -26,6 +30,9 @@ export interface AthleteProfileDto {
   primaryGoalId: AthleticGoalId;
   preferredWeightUnit: WeightUnit;
   preferredDistanceUnit: DistanceUnit;
+  positionId: SportPositionId | null;
+  athleteStatus: AthleteStatus | null;
+  competitionLevel: CompetitionLevel | null;
   onboardingCompletedAt: string;
   updatedAt: string;
 }
@@ -112,4 +119,87 @@ export interface AssessmentResultDto {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A sport's test set, positions and any reviewed benchmarks. */
+export interface SportTestsDto {
+  sportId: SportId;
+  assessments: AssessmentDefinitionId[];
+  positions: { id: SportPositionId; name: string; group: string }[];
+  /** Only reviewed, sourced benchmarks are returned; empty until some are curated. */
+  benchmarks: PositionBenchmarkDto[];
+}
+
+export interface PositionBenchmarkDto {
+  id: string;
+  definitionId: AssessmentDefinitionId;
+  /** Null when the benchmark covers every position in the sport. */
+  positionId: SportPositionId | null;
+  positionGroup: string | null;
+  competitionLevel: CompetitionLevel | null;
+  statistic: string;
+  valueCanonical: number;
+  sourceTitle: string;
+  sourceUrl: string | null;
+  sourceDoi: string | null;
+}
+
+/** An athlete's view of one of their coach share links. The token is shown only once, at creation. */
+export interface ShareLinkDto {
+  id: string;
+  label: string;
+  scopes: ShareScope[];
+  createdAt: string;
+  expiresAt: string;
+  lastViewedAt: string | null;
+  viewCount: number;
+}
+
+export interface CreatedShareLinkDto {
+  share: ShareLinkDto;
+  /** Path of the read-only page, `/share/<token>`. Returned once; only a hash is stored. */
+  path: string;
+}
+
+/** What a coach sees. Free-text notes and record IDs are never included. */
+export interface SharedViewDto {
+  athleteName: string;
+  label: string;
+  scopes: ShareScope[];
+  expiresAt: string;
+  profile: {
+    primarySportId: SportId;
+    primaryGoalId: AthleticGoalId;
+    positionId: SportPositionId | null;
+    athleteStatus: AthleteStatus | null;
+    competitionLevel: CompetitionLevel | null;
+  } | null;
+  workouts:
+    | {
+        workoutDate: string;
+        sets: { exerciseName: string; reps: number; loadValue: number; loadUnit: WeightUnit; loadKg: number; rpe: number | null }[];
+      }[]
+    | null;
+  conditioning:
+    | {
+        sessionDate: string;
+        type: ConditioningType;
+        durationS: number;
+        distanceValue: number | null;
+        distanceUnit: DistanceUnit | null;
+        sessionRpe: number;
+      }[]
+    | null;
+  assessments:
+    | {
+        definitionId: AssessmentDefinitionId;
+        assessedOn: string;
+        value: number;
+        unit: AssessmentUnit;
+        valueCanonical: number;
+        method: AssessmentMethod;
+        surface: AssessmentSurface | null;
+        footwear: AssessmentFootwear | null;
+      }[]
+    | null;
 }

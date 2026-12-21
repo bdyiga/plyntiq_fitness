@@ -4,3 +4,6 @@ export * from "./exercises";
 export * from "./workouts";
 export * from "./conditioning";
 export * from "./assessments";
+export * from "./sport-tests";
+export * from "./teams";
+export * from "./sharing";

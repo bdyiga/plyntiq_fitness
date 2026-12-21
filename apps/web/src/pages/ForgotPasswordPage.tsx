@@ -20,7 +20,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell title="Reset your password">
       {sent ? (
-        <p className="text-slate-700">If an account exists for that email, we've sent a reset link. It expires in 30 minutes.</p>
+        <p className="text-ink-2">If an account exists for that email, we've sent a reset link. It expires in 30 minutes.</p>
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <Field label="Email" name="email" type="email" autoComplete="email" required />
@@ -28,7 +28,7 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="text-emerald-800 underline">
+        <Link to="/login" className="text-accent underline">
           Back to sign in
         </Link>
       </p>

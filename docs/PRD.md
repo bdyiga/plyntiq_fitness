@@ -7,9 +7,10 @@ Athletes spend hours on gym and conditioning work outside their sport but have n
 "Is the training I do outside my sport actually making me a better athlete?"
 
 ## Users
-- **Launch:** individual adult rugby athletes, recreational to semi-pro, training without a dedicated S&C coach.
+- **Launch:** individual college athletes, 18+, starting with varsity and club rugby: athletes on a team working on their game, and athletes training toward tryouts (decided 2026-12-21; see [decisions-2026-12-21.md](decisions-2026-12-21.md)). Athletes can share a read-only view with a coach.
+- **v2:** a team plan for varsity and club teams (coach roster, join codes), then football. The athlete owns their data and chooses what any coach sees.
 - **Later:** athletes in other sports. The product is **goal-driven, not sport-driven**: "Improve acceleration" uses the same analytics for every sport.
-- **Out of scope:** minors, teams and coaches, clinical or injury use.
+- **Out of scope:** minors, team accounts and coach dashboards in v1 (read-only share links only), clinical or injury use.
 
 ## Differentiators (what we invest in)
 1. **Performance Translation report:** training progression shown next to assessment progression over aligned periods, with data-quality flags.

@@ -4,10 +4,15 @@ import {
   ASSESSMENT_FOOTWEAR,
   ASSESSMENT_METHODS,
   ASSESSMENT_SURFACES,
+  ATHLETE_STATUSES,
   ATHLETIC_GOALS,
+  COMPETITION_LEVELS,
   CONDITIONING_TYPES,
   DISTANCE_UNITS,
   EXERCISE_CATEGORIES,
+  SHARE_LINK_DAYS,
+  SHARE_SCOPES,
+  SPORT_POSITIONS,
   SPORTS,
   WEIGHT_UNITS,
 } from "./catalog";
@@ -29,14 +34,29 @@ export const PASSWORD_MAX_LENGTH = 128;
  * `.strict()` rejects unknown keys, so a client cannot smuggle `userId` or
  * other ownership fields into a write.
  */
+const positionIds = SPORT_POSITIONS.map((p) => p.id) as [string, ...string[]];
+
+/** Optional choice: missing, null or "" (an unselected form field) all mean "not set". */
+function optionalChoice<T extends [string, ...string[]]>(values: T) {
+  return z.preprocess((v) => (v === "" ? null : v), z.enum(values).nullish()).transform((v) => v ?? null);
+}
+
 export const upsertProfileSchema = z
   .object({
     primarySportId: z.enum(sportIds),
     primaryGoalId: z.enum(goalIds),
     preferredWeightUnit: z.enum(WEIGHT_UNITS),
     preferredDistanceUnit: z.enum(DISTANCE_UNITS),
+    // Dec 21: college athletes on a team or training toward tryouts. All optional.
+    positionId: optionalChoice(positionIds),
+    athleteStatus: optionalChoice(Object.keys(ATHLETE_STATUSES) as [string, ...string[]]),
+    competitionLevel: optionalChoice(Object.keys(COMPETITION_LEVELS) as [string, ...string[]]),
   })
-  .strict();
+  .strict()
+  .refine(
+    (v) => v.positionId === null || SPORT_POSITIONS.some((p) => p.id === v.positionId && p.sportId === v.primarySportId),
+    { message: "Choose a position from your sport", path: ["positionId"] },
+  );
 
 export type UpsertProfileInput = z.infer<typeof upsertProfileSchema>;
 
@@ -238,3 +258,42 @@ export const updateAssessmentSchema = assessmentShape
 
 export type CreateAssessmentInput = z.infer<typeof createAssessmentSchema>;
 export type UpdateAssessmentInput = z.infer<typeof updateAssessmentSchema>;
+
+const shareScopeIds = Object.keys(SHARE_SCOPES) as [string, ...string[]];
+
+const shareLabel = z
+  .string()
+  .transform((s) => s.trim().replace(/\s+/g, " "))
+  .pipe(z.string().min(1, "Name who the link is for").max(60, "Use 60 characters or fewer"));
+
+const shareScopes = z
+  .array(z.enum(shareScopeIds))
+  .min(1, "Choose at least one thing to share")
+  .max(shareScopeIds.length)
+  .refine((a) => new Set(a).size === a.length, "Each item once")
+  .transform((a) => [...a].sort());
+
+/**
+ * A read-only coach share link. The athlete chooses what it shows and how
+ * long it lasts, and can turn it off at any time.
+ */
+export const createShareLinkSchema = z
+  .object({
+    label: shareLabel,
+    scopes: shareScopes,
+    expiresInDays: z
+      .number()
+      .refine((n) => (SHARE_LINK_DAYS as readonly number[]).includes(n), `Choose ${SHARE_LINK_DAYS.join(", ")} days`),
+  })
+  .strict();
+
+export const updateShareLinkSchema = z
+  .object({ label: shareLabel.optional(), scopes: shareScopes.optional() })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update");
+
+export type CreateShareLinkInput = z.infer<typeof createShareLinkSchema>;
+export type UpdateShareLinkInput = z.infer<typeof updateShareLinkSchema>;
+
+/** 32 random bytes, base64url: 43 characters. */
+export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);

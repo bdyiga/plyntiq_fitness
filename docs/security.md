@@ -23,6 +23,7 @@ Browser ↔ Worker (untrusted input) · Worker ↔ D1 · Worker ↔ AI provider 
 | Prompt injection via notes or imports | Notes never go into system instructions; tool outputs are delimited as data; model can only call allow-listed, user-scoped tools; output validated against tool numbers | M4 |
 | AI data leakage | Minimum fields sent to the model; no email or name; no cross-user context; usage logged without prompt text | M4 |
 | AI cost abuse | Per-user daily request and token caps; global budget alarm | M4 |
+| Coach share link leak or guessing | 256-bit random token; only its SHA-256 stored; links always expire (≤ 365 days); athlete can turn off instantly; same 404 for every invalid link; `noindex`, `no-referrer`, `no-store`; scopes chosen by the athlete; notes, IDs and email never shared | ✅ tested (no dedicated rate limit yet) |
 | Account takeover through reset | 30-minute single-use tokens; all sessions revoked on reset | ✅ tested |
 
 ## Pre-beta checklist
@@ -33,6 +34,8 @@ Browser ↔ Worker (untrusted input) · Worker ↔ D1 · Worker ↔ AI provider 
 - [ ] Production `BETTER_AUTH_SECRET` set; `APP_ORIGIN` and `BETTER_AUTH_URL` set to the production domain
 - [ ] Workers Paid plan (scrypt CPU, [ADR 0003](adr/0003-password-hashing-cpu.md))
 - [x] Cross-account tests for exercises, workouts, conditioning and assessments (M2): GET/PATCH/DELETE on foreign IDs → 404, foreign exercise in a set → 400, foreign cursor → no rows, cascade on account deletion
+- [x] Share links: cross-account change/delete → 404, expiry, turn-off, scope filtering, no notes or email, cascade on deletion (2026-12-21)
+- [ ] Rate limit on `GET /api/share/:token` (Cloudflare rate limiting binding)
 - [ ] Cross-account tests for imports (M3)
 - [ ] Upload fuzzing and formula-injection tests
 - [ ] AI prompt-injection and leakage evaluation suite passing

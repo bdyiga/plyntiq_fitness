@@ -1,0 +1,19 @@
+{
+  "name": "@plyntiq/analytics",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plyntiq/shared": "*"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vitest": "~4.1.12"
+  }
+}

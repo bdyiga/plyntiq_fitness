@@ -5,13 +5,19 @@ import type {
   ConditioningSessionDto,
   CreateAssessmentInput,
   CreateConditioningInput,
+  CreatedShareLinkDto,
   CreateExerciseInput,
+  CreateShareLinkInput,
   CreateWorkoutInput,
   ExerciseDto,
   MeDto,
   Page,
+  SharedViewDto,
+  ShareLinkDto,
+  SportTestsDto,
   UpdateAssessmentInput,
   UpdateConditioningInput,
+  UpdateShareLinkInput,
   UpdateWorkoutInput,
   UpsertProfileInput,
   WorkoutDto,
@@ -109,6 +115,18 @@ export const api = {
     ),
   deleteAssessment: (id: string) =>
     request<void>(`/api/assessments/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  sportTests: (sportId: string) => request<SportTestsDto>(`/api/catalog/sports/${encodeURIComponent(sportId)}/tests`),
+
+  shareLinks: () => request<{ shares: ShareLinkDto[] }>("/api/me/shares").then((r) => r.shares),
+  createShareLink: (input: CreateShareLinkInput) => request<CreatedShareLinkDto>("/api/me/shares", json("POST", input)),
+  updateShareLink: (id: string, input: UpdateShareLinkInput) =>
+    request<{ share: ShareLinkDto }>(`/api/me/shares/${encodeURIComponent(id)}`, json("PATCH", input)).then(
+      (r) => r.share,
+    ),
+  deleteShareLink: (id: string) => request<void>(`/api/me/shares/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  /** The read-only coach view; no session needed. */
+  sharedView: (token: string) => request<SharedViewDto>(`/api/share/${encodeURIComponent(token)}`),
 };
 
 export const queryKeys = {
@@ -121,4 +139,7 @@ export const queryKeys = {
   assessmentDefinitions: ["assessment-definitions"] as const,
   assessments: ["assessments"] as const,
   assessment: (id: string) => ["assessments", id] as const,
+  sportTests: (sportId: string) => ["sport-tests", sportId] as const,
+  shareLinks: ["share-links"] as const,
+  sharedView: (token: string) => ["shared-view", token] as const,
 };

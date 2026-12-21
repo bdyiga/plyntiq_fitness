@@ -1,1 +1,134 @@
 @import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+/*
+ * Plyntiq design tokens: Sand & Midnight Navy (UI/UX spec v1.0, section 3).
+ * Components use the semantic names (bg, surface, ink, accent, line…), never
+ * raw colours, so light and dark are two token sets rather than an inversion.
+ * Deviation from the spec: light secondary text is #5F6C75 instead of #66747D,
+ * which measured 4.35:1 on the sand background, below WCAG AA (4.5:1).
+ */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: var(--p-bg);
+  --color-surface: var(--p-surface);
+  --color-surface-2: var(--p-surface-2);
+  --color-ink: var(--p-ink);
+  --color-ink-2: var(--p-ink-2);
+  --color-accent: var(--p-accent);
+  --color-accent-strong: var(--p-accent-strong);
+  --color-on-accent: var(--p-on-accent);
+  --color-line: var(--p-line);
+  --color-line-strong: var(--p-line-strong);
+  --color-up: var(--p-up);
+  --color-down: var(--p-down);
+  --color-danger: var(--p-danger);
+  --color-danger-strong: var(--p-danger-strong);
+  --color-danger-soft: var(--p-danger-soft);
+  --color-highlight: var(--p-highlight);
+}
+
+:root {
+  color-scheme: light;
+  --p-bg: #f7f3e9;
+  --p-surface: #ffffff;
+  --p-surface-2: #e3e5e0;
+  --p-ink: #192838;
+  --p-ink-2: #5f6c75;
+  --p-accent: #34485b;
+  --p-accent-strong: #192838;
+  --p-on-accent: #f7f3e9;
+  --p-line: #c7d0d2;
+  --p-line-strong: #7e8b91;
+  --p-up: #34485b;
+  --p-down: #8a4b1f;
+  --p-danger: #a3261b;
+  --p-danger-strong: #821d14;
+  --p-danger-soft: #f8e3df;
+  --p-highlight: #eadfc4;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --p-bg: #101a24;
+  --p-surface: #1b2935;
+  --p-surface-2: #263744;
+  --p-ink: #f5f1e8;
+  --p-ink-2: #a8b6bf;
+  --p-accent: #a9c5d6;
+  --p-accent-strong: #c9dce7;
+  --p-on-accent: #101a24;
+  --p-line: #344653;
+  --p-line-strong: #5c7180;
+  --p-up: #a9c5d6;
+  --p-down: #e0b48a;
+  --p-danger: #f1a296;
+  --p-danger-strong: #f7c1b8;
+  --p-danger-soft: #3a2224;
+  --p-highlight: #2f3f35;
+}
+
+html {
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-feature-settings: "cv11";
+}
+
+body {
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Theme changes fade; set only after first paint so loading never animates. */
+html.theme-ready body,
+html.theme-ready .theme-fade {
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scroll-story reveals (landing page). Hidden only when motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 420ms ease,
+      transform 420ms ease;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Native selects get one chevron in both themes instead of the platform's. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%235f6c75' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+  padding-right: 2.5rem;
+}
+[data-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%23a8b6bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}

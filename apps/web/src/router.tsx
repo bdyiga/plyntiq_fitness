@@ -3,23 +3,32 @@ import { AppLayout } from "./components/AppLayout";
 import { RequireAuth } from "./components/RequireAuth";
 import { AssessmentFormPage } from "./pages/AssessmentFormPage";
 import { ConditioningFormPage } from "./pages/ConditioningFormPage";
-import { DashboardPage } from "./pages/DashboardPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { HistoryPage } from "./pages/HistoryPage";
-import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { LogPage } from "./pages/LogPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SharedViewPage } from "./pages/SharedViewPage";
 import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
 
+// Chart-heavy screens load on demand, so sign-in and logging stay small and fast.
+const landing = () => import("./pages/LandingPage").then((m) => ({ Component: m.LandingPage }));
+const dashboard = () => import("./pages/DashboardPage").then((m) => ({ Component: m.DashboardPage }));
+const coach = () => import("./pages/CoachPage").then((m) => ({ Component: m.CoachPage }));
+const importPage = () => import("./pages/ImportPage").then((m) => ({ Component: m.ImportPage }));
+const performance = () => import("./pages/PerformancePage").then((m) => ({ Component: m.PerformancePage }));
+
 export const routes: RouteObject[] = [
-  { path: "/", element: <LandingPage /> },
+  { path: "/", lazy: landing },
   { path: "/register", element: <RegisterPage /> },
   { path: "/login", element: <LoginPage /> },
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
+  // Read-only coach view; open to anyone holding the link, no account needed.
+  { path: "/share/:token", element: <SharedViewPage /> },
   {
     element: <RequireAuth requireProfile={false} />,
     children: [{ path: "/onboarding", element: <OnboardingPage /> }],
@@ -30,7 +39,11 @@ export const routes: RouteObject[] = [
       {
         element: <AppLayout />,
         children: [
-          { path: "/dashboard", element: <DashboardPage /> },
+          { path: "/dashboard", lazy: dashboard },
+          { path: "/performance", lazy: performance },
+          { path: "/coach", lazy: coach },
+          { path: "/import", lazy: importPage },
+          { path: "/log", element: <LogPage /> },
           { path: "/workouts/new", element: <WorkoutLoggerPage /> },
           { path: "/workouts/:id/edit", element: <WorkoutLoggerPage /> },
           { path: "/conditioning/new", element: <ConditioningFormPage /> },

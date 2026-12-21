@@ -17,6 +17,8 @@ import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
 // Chart-heavy screens load on demand, so sign-in and logging stay small and fast.
 const landing = () => import("./pages/LandingPage").then((m) => ({ Component: m.LandingPage }));
 const dashboard = () => import("./pages/DashboardPage").then((m) => ({ Component: m.DashboardPage }));
+const coach = () => import("./pages/CoachPage").then((m) => ({ Component: m.CoachPage }));
+const importPage = () => import("./pages/ImportPage").then((m) => ({ Component: m.ImportPage }));
 const performance = () => import("./pages/PerformancePage").then((m) => ({ Component: m.PerformancePage }));
 
 export const routes: RouteObject[] = [
@@ -39,6 +41,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/dashboard", lazy: dashboard },
           { path: "/performance", lazy: performance },
+          { path: "/coach", lazy: coach },
+          { path: "/import", lazy: importPage },
           { path: "/log", element: <LogPage /> },
           { path: "/workouts/new", element: <WorkoutLoggerPage /> },
           { path: "/workouts/:id/edit", element: <WorkoutLoggerPage /> },

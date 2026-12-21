@@ -17,7 +17,7 @@ export function LogPage() {
           <li key={i.to}>
             <Link
               to={i.to}
-              className="flex min-h-32 flex-col justify-between rounded-2xl bg-accent p-5 text-on-accent transition-transform duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+              className="flex flex-col gap-1.5 rounded-2xl bg-accent p-5 sm:min-h-32 sm:justify-between text-on-accent transition-transform duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
             >
               <span className="text-xl font-bold">{i.title}</span>
               <span className="text-sm opacity-90">{i.text}</span>
@@ -25,6 +25,16 @@ export function LogPage() {
           </li>
         ))}
       </ul>
+      <Link
+        to="/import"
+        className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span>
+          <span className="block font-semibold">Import past records</span>
+          <span className="block text-sm text-ink-2">Bring in history from a spreadsheet (CSV).</span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
     </div>
   );
 }

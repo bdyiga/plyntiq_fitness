@@ -28,6 +28,14 @@
   --color-danger-strong: var(--p-danger-strong);
   --color-danger-soft: var(--p-danger-soft);
   --color-highlight: var(--p-highlight);
+  /* Night blueprint landing (docs/ui.md, Landing): navy panels that stay navy in both themes. */
+  --color-night: var(--p-night);
+  --color-night-ink: var(--p-night-ink);
+  --color-night-ink-2: var(--p-night-ink-2);
+  --color-night-line: var(--p-night-line);
+  --color-sand: var(--p-sand);
+  --color-on-sand: var(--p-on-sand);
+  --color-on-sand-2: var(--p-on-sand-2);
 }
 
 :root {
@@ -50,6 +58,17 @@
   --p-danger-strong: #821d14;
   --p-danger-soft: #f8e3df;
   --p-highlight: #eadfc4;
+  --p-night: #192838;
+  --p-night-ink: #f5f1e8;
+  --p-night-ink-2: #c9d4db;
+  --p-night-line: #a9c5d6;
+  --p-sand: #eadfc4;
+  --p-on-sand: #192838;
+  --p-on-sand-2: #34485b;
+  --p-grid: rgb(52 72 91 / 0.09);
+  --p-lane: #e3e5e0;
+  --p-runner: #192838;
+  --p-ghost: #7e8b91;
 }
 
 :root[data-theme="dark"] {
@@ -72,6 +91,17 @@
   --p-danger-strong: #f7c1b8;
   --p-danger-soft: #3a2224;
   --p-highlight: #2f3f35;
+  --p-night: #0b131b;
+  --p-night-ink: #f5f1e8;
+  --p-night-ink-2: #a8b6bf;
+  --p-night-line: #a9c5d6;
+  --p-sand: #eadfc4;
+  --p-on-sand: #192838;
+  --p-on-sand-2: #34485b;
+  --p-grid: rgb(169 197 214 / 0.09);
+  --p-lane: #1b2935;
+  --p-runner: #eadfc4;
+  --p-ghost: #5c7180;
 }
 
 html {
@@ -128,6 +158,12 @@ html.theme-ready .theme-fade {
   --sweep-t: var(--p-accent);
   color: var(--p-on-accent);
 }
+.sweep.sweep-night {
+  /* On a night panel (navy in both themes): sand outline and fill, navy label on the fill. */
+  --sweep-c: var(--p-sand);
+  --sweep-t: var(--p-on-sand);
+  color: var(--p-night-ink);
+}
 .sweep-fill {
   position: absolute;
   inset: 0;
@@ -179,6 +215,37 @@ html.theme-ready .theme-fade {
   .sweep-fill,
   .sweep-arrow {
     transition: none;
+  }
+}
+
+/* Night blueprint landing: a faint grid on navy, graph paper elsewhere. */
+.night-grid,
+.paper-grid {
+  background-size: 32px 32px;
+}
+.night-grid {
+  background-image:
+    linear-gradient(rgb(169 197 214 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(169 197 214 / 0.07) 1px, transparent 1px);
+}
+.paper-grid {
+  background-image:
+    linear-gradient(var(--p-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--p-grid) 1px, transparent 1px);
+}
+@keyframes pq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.float-in {
+  animation: pq-rise 800ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-in,
+  .race-bar {
+    animation: none !important;
   }
 }
 

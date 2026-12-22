@@ -17,6 +17,21 @@ describe("landing page", () => {
     expect(screen.getByRole("link", { name: "Explore Plyntiq" })).toHaveAttribute("href", "#explore");
   });
 
+  it("races the first sprint against the latest and links the two charts by week", async () => {
+    renderRoute("/");
+    expect(await screen.findByRole("img", { name: "Latest 20 m sprint 3.14 s against the first, 3.27 s" })).toBeInTheDocument();
+    expect(screen.getByText(/Latest wins by/)).toHaveTextContent("Latest wins by 0.13 s");
+
+    const linked = screen.getByRole("region", { name: "Point at a week. Both charts answer." });
+    const readout = within(linked).getByText(/^Week \d+:/);
+    expect(readout).toHaveTextContent("Week 12:");
+    expect(readout).toHaveTextContent("20 m 3.14 s");
+    fireEvent.click(within(linked).getByRole("button", { name: "Week 1" }));
+    expect(within(linked).getByRole("button", { name: "Week 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(readout).toHaveTextContent("Week 1:");
+    expect(readout).toHaveTextContent("20 m 3.27 s");
+  });
+
   it("runs the explorer on fictional data with a non-causal insight and no record links", async () => {
     renderRoute("/");
     const explore = await screen.findByRole("region", { name: "How is the training translating into performance?" });

@@ -21,6 +21,8 @@ const BUTTON_VARIANTS = {
   primary: "sweep",
   /** The sweep pill on a navy (accent) band. */
   inverse: "sweep sweep-inverse",
+  /** The sweep pill on a night panel (navy in both themes), as on the landing page. */
+  night: "sweep sweep-night",
   secondary: "border border-line-strong bg-surface text-ink transition-colors duration-150 hover:bg-surface-2 active:scale-[0.98]",
   danger: "bg-danger text-on-accent transition-colors duration-150 hover:bg-danger-strong active:scale-[0.98]",
 } as const;
@@ -44,7 +46,7 @@ const BUTTON_SIZES = {
   lg: "min-h-13 gap-3 px-[26px] text-[15px]",
 } as const;
 
-const isSweep = (v: ButtonVariant) => v === "primary" || v === "inverse";
+const isSweep = (v: ButtonVariant) => v === "primary" || v === "inverse" || v === "night";
 
 export function buttonClass({ variant = "primary", size = "md", wide = false }: ButtonLookProps = {}) {
   const base = `inline-flex items-center justify-center rounded-full font-bold disabled:opacity-60 ${isSweep(variant) ? "" : focusRing}`;
@@ -164,13 +166,14 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
 }
 
 /** Original Plyntiq mark: a rising stride line inside a rounded square. */
-export function Wordmark({ className = "" }: { className?: string }) {
+export function Wordmark({ className = "", tone = "default" }: { className?: string; tone?: "default" | "night" }) {
+  const night = tone === "night";
   return (
-    <span className={`flex items-center gap-2 text-ink ${className}`}>
+    <span className={`flex items-center gap-2 ${night ? "text-night-ink" : "text-ink"} ${className}`}>
       <svg viewBox="0 0 32 32" aria-hidden="true" className="h-7 w-7">
-        <rect width="32" height="32" rx="9" className="fill-accent" />
-        <path d="M7 22 L13 16 L17 19 L25 9" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="stroke-on-accent" />
-        <circle cx="25" cy="9" r="2.2" className="fill-on-accent" />
+        <rect width="32" height="32" rx="9" className={night ? "fill-sand" : "fill-accent"} />
+        <path d="M7 22 L13 16 L17 19 L25 9" fill="none" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className={night ? "stroke-on-sand" : "stroke-on-accent"} />
+        <circle cx="25" cy="9" r="2.2" className={night ? "fill-on-sand" : "fill-on-accent"} />
       </svg>
       <span className="text-lg font-extrabold tracking-[0.14em]">PLYNTIQ</span>
     </span>

@@ -17,11 +17,14 @@ export interface ReadinessBenchmark {
   positionId: string | null;
   positionGroup: string | null;
   competitionLevel: string | null;
+  /** male | female; null when the study doesn't say. */
+  sex: string | null;
   statistic: string;
   valueCanonical: number;
   sourceTitle: string;
   sourceUrl: string | null;
   sourceDoi: string | null;
+  sampleDescription?: string | null;
 }
 
 export interface ReadinessTestDef {
@@ -47,6 +50,8 @@ export interface ReadinessInput {
   positionId: string | null;
   positionGroup: string | null;
   competitionLevel: string | null;
+  /** Which benchmarks to compare with (male | female); null until the athlete chooses. */
+  sex: string | null;
   /** YYYY-MM-DD; tests older than STALE_DAYS before this are flagged. */
   today: string;
 }
@@ -54,11 +59,13 @@ export interface ReadinessInput {
 /** How closely a benchmark fits the athlete. */
 export type BenchmarkScope = "position" | "group" | "sport";
 
+/** same: the athlete's own level; any: the benchmark covers every level; other: players at a different level. */
+export type LevelFit = "same" | "any" | "other";
+
 export interface BenchmarkMatch {
   benchmark: ReadinessBenchmark;
   scope: BenchmarkScope;
-  /** True when the benchmark is for the athlete's own level, false when it covers any level. */
-  levelMatched: boolean;
+  level: LevelFit;
 }
 
 export type TestStatus = "scored" | "needs_tests" | "no_benchmark";
@@ -90,7 +97,7 @@ export interface TestReadiness {
   flags: ReadinessFlag[];
 }
 
-export type ReadinessStatus = "ready" | "needs_tests" | "no_benchmarks";
+export type ReadinessStatus = "ready" | "needs_tests" | "no_benchmarks" | "choose_benchmarks";
 
 export interface ReadinessReport {
   status: ReadinessStatus;
@@ -120,19 +127,31 @@ const statRank = (s: string) => {
   return i === -1 ? STATISTIC_PREFERENCE.length : i;
 };
 
+export interface AthleteFit {
+  positionId: string | null;
+  positionGroup: string | null;
+  competitionLevel: string | null;
+  sex: string | null;
+}
+
 /**
- * The best-fitting benchmark for one test: own position beats position group,
- * which beats the whole sport; own level beats "any level". A benchmark for a
- * different position, group or level never applies.
+ * The best-fitting benchmark for one test. Position always comes first: own
+ * position beats position group, which beats the whole sport, and another
+ * position's or group's numbers never apply. Within that, the athlete's own
+ * level beats "any level", which beats players at another level (most
+ * published data is from professional or international players, so a club
+ * athlete may only have those). Men's and women's benchmarks are used only for
+ * an athlete who chose them; rows whose sex the study didn't state are never used.
  */
 export function matchBenchmark(
   benchmarks: readonly ReadinessBenchmark[],
   definitionId: string,
-  athlete: { positionId: string | null; positionGroup: string | null; competitionLevel: string | null },
+  athlete: AthleteFit,
 ): BenchmarkMatch | null {
   let best: { m: BenchmarkMatch; rank: number; stat: number } | null = null;
   for (const b of benchmarks) {
     if (b.definitionId !== definitionId || !(b.valueCanonical > 0)) continue;
+    if (b.sex === null || b.sex !== athlete.sex) continue;
     let scope: BenchmarkScope;
     if (b.positionId !== null) {
       if (!athlete.positionId || b.positionId !== athlete.positionId) continue;
@@ -143,12 +162,12 @@ export function matchBenchmark(
     } else {
       scope = "sport";
     }
-    if (b.competitionLevel !== null && b.competitionLevel !== athlete.competitionLevel) continue;
-    const levelMatched = b.competitionLevel !== null;
-    const rank = (scope === "position" ? 4 : scope === "group" ? 2 : 0) + (levelMatched ? 1 : 0);
+    const level: LevelFit =
+      b.competitionLevel === null ? "any" : b.competitionLevel === athlete.competitionLevel ? "same" : "other";
+    const rank = (scope === "position" ? 2 : scope === "group" ? 1 : 0) * 3 + (level === "same" ? 2 : level === "any" ? 1 : 0);
     const stat = statRank(b.statistic);
     if (!best || rank > best.rank || (rank === best.rank && (stat < best.stat || (stat === best.stat && b.id < best.m.benchmark.id)))) {
-      best = { m: { benchmark: b, scope, levelMatched }, rank, stat };
+      best = { m: { benchmark: b, scope, level }, rank, stat };
     }
   }
   return best?.m ?? null;
@@ -214,7 +233,12 @@ export function testScore(current: number, target: number, better: Better): numb
 }
 
 export function computeReadiness(input: ReadinessInput): ReadinessReport {
-  const athlete = { positionId: input.positionId, positionGroup: input.positionGroup, competitionLevel: input.competitionLevel };
+  const athlete: AthleteFit = {
+    positionId: input.positionId,
+    positionGroup: input.positionGroup,
+    competitionLevel: input.competitionLevel,
+    sex: input.sex,
+  };
   const todayT = dayTime(input.today);
 
   const tests: TestReadiness[] = input.tests.map((test) => {
@@ -230,7 +254,12 @@ export function computeReadiness(input: ReadinessInput): ReadinessReport {
     if (lvl.to && (todayT - dayTime(lvl.to)) / DAY_MS > STALE_DAYS) {
       flags.push({ code: "old_tests", message: `Your latest ${test.name} test is more than ${Math.round(STALE_DAYS / 30)} months old.` });
     }
-    if (match && (match.scope === "sport" || !match.levelMatched) && (athlete.positionId || athlete.competitionLevel)) {
+    if (match && match.level === "other") {
+      flags.push({
+        code: "broad_benchmark",
+        message: `No ${test.name} benchmark for your level yet, so this compares you with players at another level.`,
+      });
+    } else if (match && (match.scope === "sport" || match.level === "any") && (athlete.positionId || athlete.competitionLevel)) {
       flags.push({
         code: "broad_benchmark",
         message: `No ${test.name} benchmark for your exact position and level yet, so this uses a broader one.`,
@@ -270,7 +299,12 @@ export function computeReadiness(input: ReadinessInput): ReadinessReport {
   let summary: string;
   let nextStep: string;
 
-  if (benchmarked.length === 0) {
+  const sexSpecificExists = input.benchmarks.some((b) => b.sex !== null && input.tests.some((t) => t.id === b.definitionId));
+  if (benchmarked.length === 0 && input.sex === null && sexSpecificExists) {
+    status = "choose_benchmarks";
+    summary = "Studies report men and women separately. Choose which benchmarks to compare with to get a score.";
+    nextStep = "Choose men's or women's benchmarks in your profile.";
+  } else if (benchmarked.length === 0) {
     status = "no_benchmarks";
     summary = input.positionId
       ? "There are no reviewed benchmarks for your position yet, so there's no readiness score to show."

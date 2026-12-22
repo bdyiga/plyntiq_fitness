@@ -57,6 +57,13 @@
       "when": 1797866135117,
       "tag": "0007_positions_teams_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797980835237,
+      "tag": "0008_benchmark_sex",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,7 @@ const SHARE = { label: "Coach Ruiz", scopes: ["assessments", "profile"], expires
 async function setUpAthlete(client: TestClient) {
   const athlete = await registerUser(client);
   const { cookie } = athlete;
-  await send(client, cookie, "PUT", "/api/me/profile", { ...VALID_PROFILE, positionId: "rugby_union.centre", athleteStatus: "on_team", competitionLevel: "club" });
+  await send(client, cookie, "PUT", "/api/me/profile", { ...VALID_PROFILE, positionId: "rugby_union.centre", athleteStatus: "on_team", competitionLevel: "club", benchmarkSex: "female" });
   await send(client, cookie, "POST", "/api/workouts", {
     workoutDate: "2026-12-01",
     notes: "private workout note",
@@ -93,6 +93,7 @@ describe("coach share links", () => {
       positionId: "rugby_union.centre",
       athleteStatus: "on_team",
       competitionLevel: "club",
+      benchmarkSex: "female",
     });
     expect(shared.assessments).toEqual([
       expect.objectContaining({ definitionId: "sprint_20m", value: 3.05, method: "timing_gates" }),

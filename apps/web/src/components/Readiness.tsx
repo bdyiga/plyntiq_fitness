@@ -1,7 +1,7 @@
 import { MIN_TESTS, type ReadinessReport, type TestReadiness } from "@plyntiq/analytics";
 import { ASSESSMENT_METHODS, type AssessmentMethod } from "@plyntiq/shared";
 import { Link } from "react-router";
-import { formatMeasure, percent, SCOPE_LABEL } from "../lib/readiness";
+import { formatMeasure, LEVEL_LABEL, percent, SCOPE_LABEL } from "../lib/readiness";
 import { ButtonLink, Flag } from "./ui";
 
 /** Drawn ring that fills to the score. Decorative: the number is always shown as text beside or inside it. */
@@ -53,7 +53,11 @@ export function ReadinessCard({ report, target }: { report: ReadinessReport; tar
             </p>
           ) : (
             <p className="mt-1 text-xl font-extrabold tracking-[-0.02em] sm:text-2xl">
-              {report.status === "no_benchmarks" ? "No benchmark for your position yet" : "Almost there: a few more tests"}
+              {report.status === "no_benchmarks"
+                ? "No benchmark for your position yet"
+                : report.status === "choose_benchmarks"
+                  ? "Choose your benchmarks to get a score"
+                  : "Almost there: a few more tests"}
             </p>
           )}
           {target.position && <p className="mt-1 text-sm text-night-ink-2">Position: {target.position}</p>}
@@ -149,9 +153,12 @@ function TestRow({ t, coachView }: { t: TestReadiness; coachView: boolean }) {
             </p>
           )}
           <p className="mt-1 text-xs text-ink-2">
-            Benchmark for {SCOPE_LABEL[t.match!.scope]}, {t.match!.levelMatched ? "same level" : "any level"} ({t.match!.benchmark.statistic}):{" "}
+            Benchmark for {SCOPE_LABEL[t.match!.scope]}, {LEVEL_LABEL[t.match!.level]} ({t.match!.benchmark.statistic}):{" "}
             <Source b={t.match!.benchmark} />
           </p>
+          {t.match!.benchmark.sampleDescription && (
+            <p className="mt-1 text-xs text-ink-2">Who was tested: {t.match!.benchmark.sampleDescription}</p>
+          )}
         </>
       )}
       {t.flags.length > 0 && (
@@ -219,7 +226,8 @@ export function ReadinessMethod() {
         <li>Each test compares the middle of your last {MIN_TESTS} results, all measured the same way, with a benchmark from a published study.</li>
         <li>A time scores benchmark ÷ yours; a jump scores yours ÷ benchmark. Meeting the benchmark scores 100%.</li>
         <li>The score is the average across the tests that have a benchmark. It appears once each of those tests has {MIN_TESTS} results.</li>
-        <li>Benchmarks for your own position and level are used first, then your position group, then the whole sport. Another position's numbers are never used.</li>
+        <li>Benchmarks for your own position are used first, then your position group, then the whole sport. Another position's numbers are never used. Within that, your own level comes first; when no study has players at your level, players at another level are used and the test says so.</li>
+        <li>Studies report men and women separately, so a score needs you to choose men's or women's benchmarks in your profile.</li>
         <li>Benchmarks describe groups of players in a study, not a selection cut-off. Coaches pick on much more than tests.</li>
         <li>This is calculated from your logs, not AI.</li>
       </ul>

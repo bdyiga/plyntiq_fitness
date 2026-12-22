@@ -2,6 +2,7 @@ import {
   ASSESSMENT_DEFINITIONS,
   ATHLETE_STATUSES,
   ATHLETIC_GOALS,
+  BENCHMARK_SEXES,
   COMPETITION_LEVELS,
   SPORT_POSITIONS,
   SPORTS,
@@ -72,6 +73,7 @@ function SharedView({ data }: { data: SharedViewDto }) {
             <Item label="Goal" value={name(ATHLETIC_GOALS, p.primaryGoalId)} />
             <Item label="Status" value={p.athleteStatus ? ATHLETE_STATUSES[p.athleteStatus] : null} />
             <Item label="Level" value={p.competitionLevel ? COMPETITION_LEVELS[p.competitionLevel] : null} />
+            <Item label="Compared with" value={p.benchmarkSex ? BENCHMARK_SEXES[p.benchmarkSex] : null} />
           </dl>
         </Section>
       )}

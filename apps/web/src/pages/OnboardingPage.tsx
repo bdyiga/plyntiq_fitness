@@ -1,6 +1,7 @@
 import {
   ATHLETE_STATUSES,
   ATHLETIC_GOALS,
+  BENCHMARK_SEXES,
   COMPETITION_LEVELS,
   DISTANCE_UNITS,
   SPORT_POSITIONS,
@@ -89,6 +90,24 @@ export function OnboardingPage() {
             </option>
           ))}
         </SelectField>
+        <div className="space-y-1">
+          <SelectField
+            label="Compare my tests with (optional)"
+            name="benchmarkSex"
+            defaultValue={profile?.benchmarkSex ?? ""}
+            aria-describedby="benchmark-sex-hint"
+          >
+            <option value="">Not set</option>
+            {Object.entries(BENCHMARK_SEXES).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+          <p id="benchmark-sex-hint" className="text-sm text-ink-2">
+            Studies report men and women separately. This only picks which published numbers your readiness score uses.
+          </p>
+        </div>
         <Fieldset
           legend="What do you most want to improve?"
           hint="Your goal shapes what we track. It isn't tied to your sport."

@@ -42,6 +42,7 @@ function toDto(row: typeof athleteProfiles.$inferSelect): AthleteProfileDto {
     positionId: (row.positionId ?? null) as AthleteProfileDto["positionId"],
     athleteStatus: (row.athleteStatus ?? null) as AthleteProfileDto["athleteStatus"],
     competitionLevel: (row.competitionLevel ?? null) as AthleteProfileDto["competitionLevel"],
+    benchmarkSex: (row.benchmarkSex ?? null) as AthleteProfileDto["benchmarkSex"],
     onboardingCompletedAt: row.onboardingCompletedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

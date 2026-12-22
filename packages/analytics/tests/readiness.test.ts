@@ -17,6 +17,7 @@ const bm = (over: Partial<ReadinessBenchmark>): ReadinessBenchmark => ({
   positionId: null,
   positionGroup: null,
   competitionLevel: null,
+  sex: "male",
   statistic: "mean",
   valueCanonical: 3.0,
   sourceTitle: "Sample benchmark (test data)",
@@ -37,7 +38,7 @@ const TESTS = [
   { id: "vertical_jump", name: "vertical jump", better: "higher" as const, unit: "cm" },
 ];
 
-const athlete = { positionId: "rugby_union.back_three", positionGroup: "back", competitionLevel: "club" };
+const athlete = { positionId: "rugby_union.back_three", positionGroup: "back", competitionLevel: "club", sex: "male" };
 
 const input = (over: Partial<ReadinessInput>): ReadinessInput => ({
   tests: TESTS,
@@ -77,16 +78,32 @@ describe("matchBenchmark", () => {
     expect(matchBenchmark(rows, "sprint_20m", { ...athlete, competitionLevel: "varsity" })?.benchmark.id).toBe("pos-varsity");
   });
 
-  it("never uses another position or level", () => {
+  it("never uses another position", () => {
     const m = matchBenchmark(rows.filter((r) => !r.id.startsWith("pos")), "sprint_20m", athlete);
     expect(m?.benchmark.id).toBe("group-club");
     expect(m?.scope).toBe("group");
     expect(matchBenchmark([rows[5]!], "sprint_20m", athlete)).toBeNull();
-    expect(matchBenchmark([bm({ competitionLevel: "varsity" })], "sprint_20m", athlete)).toBeNull();
+  });
+
+  it("falls back to players at another level, after any-level rows, and says so", () => {
+    expect(matchBenchmark([bm({ id: "other", competitionLevel: "other" }), bm({ id: "any" })], "sprint_20m", athlete)?.benchmark.id).toBe("any");
+    const m = matchBenchmark([bm({ id: "other", positionGroup: "back", competitionLevel: "other" }), bm({ id: "sport-club", competitionLevel: "club" })], "sprint_20m", athlete);
+    // Position fit comes before level fit.
+    expect(m?.benchmark.id).toBe("other");
+    expect(m?.level).toBe("other");
+  });
+
+  it("uses men's or women's benchmarks only for an athlete who chose them", () => {
+    const women = bm({ id: "w", sex: "female" });
+    expect(matchBenchmark([women], "sprint_20m", athlete)).toBeNull();
+    expect(matchBenchmark([women], "sprint_20m", { ...athlete, sex: "female" })?.benchmark.id).toBe("w");
+    expect(matchBenchmark([bm({})], "sprint_20m", { ...athlete, sex: null })).toBeNull();
+    // A study that doesn't state sex is never scored.
+    expect(matchBenchmark([bm({ sex: null })], "sprint_20m", athlete)).toBeNull();
   });
 
   it("falls back to the whole sport when the athlete has no position", () => {
-    const m = matchBenchmark(rows, "sprint_20m", { positionId: null, positionGroup: null, competitionLevel: null });
+    const m = matchBenchmark(rows, "sprint_20m", { positionId: null, positionGroup: null, competitionLevel: null, sex: "male" });
     expect(m?.benchmark.id).toBe("sport");
     expect(m?.scope).toBe("sport");
   });
@@ -129,6 +146,13 @@ describe("computeReadiness", () => {
     expect(r.score).toBeNull();
     expect(r.tests.every((t) => t.status === "no_benchmark")).toBe(true);
     expect(r.summary).toMatch(/no reviewed benchmarks for your position/);
+  });
+
+  it("asks the athlete to choose men's or women's benchmarks first", () => {
+    const r = computeReadiness(input({ sex: null, results: threeSprints, benchmarks: [bm({})] }));
+    expect(r.status).toBe("choose_benchmarks");
+    expect(r.score).toBeNull();
+    expect(r.nextStep).toBe("Choose men's or women's benchmarks in your profile.");
   });
 
   it("waits for 3 same-method tests before scoring", () => {

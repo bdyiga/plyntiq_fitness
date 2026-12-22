@@ -35,11 +35,13 @@ const bench = (over: Partial<PositionBenchmarkDto>): PositionBenchmarkDto => ({
   positionId: null,
   positionGroup: "back",
   competitionLevel: "club",
+  sex: "male",
   statistic: "mean",
   valueCanonical: 3.0,
   sourceTitle: "Sample study (test data)",
   sourceUrl: "https://example.org/sample-study",
   sourceDoi: null,
+  sampleDescription: "Club backs, n = 20 (test data)",
   ...over,
 });
 
@@ -52,7 +54,7 @@ const tests = (benchmarks: PositionBenchmarkDto[]): SportTestsDto => ({
 
 const PROFILE_ME: MeDto = {
   ...ME,
-  profile: { ...ME.profile!, positionId: "rugby_union.centre", athleteStatus: "tryouts", competitionLevel: "club" },
+  profile: { ...ME.profile!, positionId: "rugby_union.centre", athleteStatus: "tryouts", competitionLevel: "club", benchmarkSex: "male" },
 };
 
 const RESULTS = [
@@ -94,6 +96,13 @@ describe("selection readiness page", () => {
     expect(screen.getAllByText("No benchmark")).toHaveLength(2);
   });
 
+  it("asks the athlete to choose men's or women's benchmarks", async () => {
+    mockApi(routes([bench({})], { ...PROFILE_ME, profile: { ...PROFILE_ME.profile!, benchmarkSex: null } }));
+    renderRoute("/readiness");
+    expect(await screen.findByText("Choose your benchmarks to get a score")).toBeInTheDocument();
+    expect(screen.queryByText(/% ready/)).not.toBeInTheDocument();
+  });
+
   it("waits for three tests measured the same way", async () => {
     mockApi({ ...routes([bench({})]), "GET /api/assessments": { items: RESULTS.slice(1, 3), nextCursor: null } });
     renderRoute("/readiness");
@@ -117,7 +126,7 @@ describe("readiness on the coach link", () => {
     scopes,
     expiresAt: "2027-06-19T10:00:00Z",
     profile: scopes.includes("profile")
-      ? { primarySportId: "rugby_union", primaryGoalId: "acceleration", positionId: "rugby_union.centre", athleteStatus: "on_team", competitionLevel: "club" }
+      ? { primarySportId: "rugby_union", primaryGoalId: "acceleration", positionId: "rugby_union.centre", athleteStatus: "on_team", competitionLevel: "club", benchmarkSex: "male" }
       : null,
     workouts: null,
     conditioning: null,

@@ -6,6 +6,7 @@ import {
   SPORTS,
   type AssessmentMethod,
   type AthleteStatus,
+  type BenchmarkSex,
   type CompetitionLevel,
   type SportId,
   type SportPositionId,
@@ -20,6 +21,7 @@ export interface ReadinessProfile {
   positionId: SportPositionId | null;
   athleteStatus: AthleteStatus | null;
   competitionLevel: CompetitionLevel | null;
+  benchmarkSex: BenchmarkSex | null;
 }
 
 /** The sport's test set, positions and reviewed benchmarks. The catalog route is public, so coach links can use it. */
@@ -50,6 +52,7 @@ export function buildReadiness(
     positionId: position?.id ?? null,
     positionGroup: position?.group ?? null,
     competitionLevel: profile.competitionLevel,
+    sex: profile.benchmarkSex,
     today,
   });
 }
@@ -75,6 +78,12 @@ export const percent = (score: number) => Math.round(score);
 export function formatMeasure(value: number, unit: string) {
   return `${round(value, unit === "s" ? 2 : 1)} ${unit}`;
 }
+
+export const LEVEL_LABEL = {
+  same: "your level",
+  any: "any level",
+  other: "another level",
+} as const;
 
 export const SCOPE_LABEL = {
   position: "your position",

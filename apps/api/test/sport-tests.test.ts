@@ -1,4 +1,4 @@
-import { SPORT_ASSESSMENTS, SPORT_POSITIONS, SPORTS, type SportTestsDto } from "@plyntiq/shared";
+import { APPROVED_BENCHMARKS, ASSESSMENT_DEFINITIONS, SPORT_ASSESSMENTS, SPORT_POSITIONS, SPORTS, type SportTestsDto } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { countRows, createTestClient, deleteAccount, registerUser, send, VALID_PROFILE } from "./helpers";
@@ -14,8 +14,43 @@ describe("sport test sets and positions", () => {
       expect(body.positions, sport.id).toEqual(
         SPORT_POSITIONS.filter((p) => p.sportId === sport.id).map((p) => ({ id: p.id, name: p.name, group: p.group })),
       );
-      expect(body.benchmarks).toEqual([]);
+      // Only rugby union and league have reviewed benchmarks so far (the 8 studies approved Dec 22).
+      if (sport.id === "rugby_sevens" || sport.id === "other") expect(body.benchmarks).toEqual([]);
     }
+  });
+
+  it("serves the approved benchmarks, each sourced, reviewed and in range", async () => {
+    const rows = await env.DB.prepare("SELECT * FROM position_benchmarks").all<Record<string, string | number | null>>();
+    expect(rows.results).toHaveLength(40);
+    const studies = new Set(rows.results.map((r) => String(r.id).replace(/-\d+(-.*)?$/, "")));
+    expect([...studies].sort()).toEqual(
+      ["darralljones2016", "mcmahon2022", "sato2023", "scantlebury2022", "smart2013", "woodhouse2022", "yao2024", "zabaloy2021"],
+    );
+    for (const r of rows.results) {
+      expect(r.reviewed_at, String(r.id)).not.toBeNull();
+      expect(r.source_url ?? r.source_doi, String(r.id)).toBeTruthy();
+      expect(r.sample_description, String(r.id)).toBeTruthy();
+      expect([null, "male", "female"]).toContain(r.sex);
+      const def = ASSESSMENT_DEFINITIONS.find((d) => d.id === r.definition_id)!;
+      expect(Number(r.value_canonical)).toBeGreaterThanOrEqual(def.min);
+      expect(Number(r.value_canonical)).toBeLessThanOrEqual(def.max);
+      if (r.position_id) expect(SPORT_POSITIONS.find((p) => p.id === r.position_id)?.sportId, String(r.id)).toBe(r.sport_id);
+    }
+    // The shared copy (used by the demo) matches the seed exactly.
+    const seeded = rows.results.map((r) => ({
+      id: r.id, sportId: r.sport_id, definitionId: r.definition_id, positionId: r.position_id, positionGroup: r.position_group,
+      competitionLevel: r.competition_level, sex: r.sex, statistic: r.statistic, valueCanonical: r.value_canonical,
+      sourceTitle: r.source_title, sourceUrl: r.source_url, sourceDoi: r.source_doi, sampleDescription: r.sample_description,
+    }));
+    const byId = (a: { id: unknown }, b: { id: unknown }) => String(a.id).localeCompare(String(b.id));
+    expect(seeded.sort(byId)).toEqual([...APPROVED_BENCHMARKS].sort(byId));
+    // Sato 2023 doesn't state sex, so its rows are kept but never scored.
+    expect(rows.results.filter((r) => r.sex === null).map((r) => String(r.id).split("-")[0])).toEqual(["sato2023", "sato2023"]);
+
+    const body = (await (await createTestClient().request("/api/catalog/sports/rugby_union/tests")).json()) as SportTestsDto;
+    const wing = body.benchmarks.find((b) => b.id === "smart2013-030")!;
+    expect(wing).toMatchObject({ positionId: "rugby_union.back_three", sex: "male", valueCanonical: 2.89, statistic: "mean" });
+    expect(wing.sampleDescription).toMatch(/Outside backs, n = 172/);
   });
 
   it("returns 404 for an unknown sport", async () => {

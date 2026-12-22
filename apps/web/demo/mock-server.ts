@@ -5,6 +5,7 @@
  * app's own shared schemas, so the forms behave as they do for real.
  */
 import {
+  APPROVED_BENCHMARKS,
   ASSESSMENT_DEFINITIONS,
   ATHLETIC_GOALS,
   EXERCISES,
@@ -148,6 +149,7 @@ export function signInSampleAthlete() {
       positionId: "rugby_union.back_three",
       athleteStatus: "on_team",
       competitionLevel: "club",
+      benchmarkSex: "male",
       onboardingCompletedAt: now(),
       updatedAt: now(),
     };
@@ -279,19 +281,6 @@ export const demoAuth = {
   },
 };
 
-/**
- * Made-up benchmarks so the demo can show a readiness score. They are NOT real
- * data and say so on screen; the real app serves only reviewed, sourced rows
- * from position_benchmarks.
- */
-const SAMPLE_TITLE = "Sample benchmark for this demo, not real data";
-const SAMPLE_BENCHMARKS = [
-  { sportId: "rugby_union", id: "demo-ru-sprint-back", definitionId: "sprint_20m", positionId: null, positionGroup: "back", competitionLevel: null, statistic: "mean", valueCanonical: 3.0, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
-  { sportId: "rugby_union", id: "demo-ru-sprint-fwd", definitionId: "sprint_20m", positionId: null, positionGroup: "forward", competitionLevel: null, statistic: "mean", valueCanonical: 3.25, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
-  { sportId: "rugby_union", id: "demo-ru-jump", definitionId: "vertical_jump", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 62, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
-  { sportId: "rugby_sevens", id: "demo-r7-sprint", definitionId: "sprint_20m", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 2.95, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
-  { sportId: "rugby_sevens", id: "demo-r7-jump", definitionId: "vertical_jump", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 63, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
-] as const;
 
 /* ---------- routes ---------- */
 
@@ -310,7 +299,8 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
       sportId,
       assessments: SPORT_ASSESSMENTS[sportId],
       positions: SPORT_POSITIONS.filter((x) => x.sportId === sportId).map(({ id, name, group }) => ({ id, name, group })),
-      benchmarks: SAMPLE_BENCHMARKS.filter((b) => b.sportId === sportId).map(({ sportId: _s, ...b }) => b),
+      // The same reviewed benchmarks the real app seeds (migration 0008).
+      benchmarks: APPROVED_BENCHMARKS.filter((b) => b.sportId === sportId).map(({ sportId: _s, ...b }) => b),
     });
   }
   if (method === "GET" && seg[0] === "share" && seg[1]) {
@@ -327,7 +317,7 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
         scopes: s.scopes,
         expiresAt: s.expiresAt,
         profile: has("profile") && u.profile
-          ? { primarySportId: u.profile.primarySportId, primaryGoalId: u.profile.primaryGoalId, positionId: u.profile.positionId, athleteStatus: u.profile.athleteStatus, competitionLevel: u.profile.competitionLevel }
+          ? { primarySportId: u.profile.primarySportId, primaryGoalId: u.profile.primaryGoalId, positionId: u.profile.positionId, athleteStatus: u.profile.athleteStatus, competitionLevel: u.profile.competitionLevel, benchmarkSex: u.profile.benchmarkSex ?? null }
           : null,
         workouts: has("workouts")
           ? [...u.workouts].sort(byDateDesc("workoutDate")).slice(0, 50).map((w) => ({ workoutDate: w.workoutDate, sets: w.sets.map(({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe }) => ({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe })) }))

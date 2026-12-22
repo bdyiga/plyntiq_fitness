@@ -47,6 +47,8 @@ export const athleteProfiles = sqliteTable(
     athleteStatus: text("athlete_status"),
     /** Optional: varsity | club | other (validated like athlete_status). */
     competitionLevel: text("competition_level"),
+    /** Optional: male | female, which benchmarks readiness uses (validated like athlete_status). */
+    benchmarkSex: text("benchmark_sex"),
     onboardingCompletedAt: integer("onboarding_completed_at", { mode: "timestamp_ms" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()

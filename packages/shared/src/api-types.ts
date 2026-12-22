@@ -6,6 +6,7 @@ import type {
   AssessmentUnit,
   AthleteStatus,
   AthleticGoalId,
+  BenchmarkSex,
   CompetitionLevel,
   ConditioningType,
   DistanceUnit,
@@ -33,6 +34,8 @@ export interface AthleteProfileDto {
   positionId: SportPositionId | null;
   athleteStatus: AthleteStatus | null;
   competitionLevel: CompetitionLevel | null;
+  /** Which published benchmarks readiness compares with; null until chosen. */
+  benchmarkSex: BenchmarkSex | null;
   onboardingCompletedAt: string;
   updatedAt: string;
 }
@@ -145,11 +148,15 @@ export interface PositionBenchmarkDto {
   positionId: SportPositionId | null;
   positionGroup: string | null;
   competitionLevel: CompetitionLevel | null;
+  /** Null when the study doesn't say; such rows are kept for reference and not scored. */
+  sex: BenchmarkSex | null;
   statistic: string;
   valueCanonical: number;
   sourceTitle: string;
   sourceUrl: string | null;
   sourceDoi: string | null;
+  /** Who was tested, how, and how many. */
+  sampleDescription: string | null;
 }
 
 /** An athlete's view of one of their coach share links. The token is shown only once, at creation. */
@@ -181,6 +188,7 @@ export interface SharedViewDto {
     positionId: SportPositionId | null;
     athleteStatus: AthleteStatus | null;
     competitionLevel: CompetitionLevel | null;
+    benchmarkSex: BenchmarkSex | null;
   } | null;
   workouts:
     | {

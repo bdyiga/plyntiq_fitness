@@ -168,6 +168,18 @@ export const ATHLETE_STATUSES = {
 } as const;
 export type AthleteStatus = keyof typeof ATHLETE_STATUSES;
 
+/**
+ * Which published benchmarks an athlete's tests are compared with. Studies
+ * report men and women separately, and mixing them would make the readiness
+ * score wrong, so a sex-specific benchmark is only used when the athlete has
+ * chosen it. Optional; it isn't used for anything else.
+ */
+export const BENCHMARK_SEXES = {
+  male: "Men's benchmarks",
+  female: "Women's benchmarks",
+} as const;
+export type BenchmarkSex = keyof typeof BENCHMARK_SEXES;
+
 export const COMPETITION_LEVELS = {
   varsity: "Varsity",
   club: "Club",
@@ -217,7 +229,7 @@ export const SPORT_ASSESSMENTS = {
 
 /** What an athlete can choose to show through a coach share link. */
 export const SHARE_SCOPES = {
-  profile: "Sport, position and goal",
+  profile: "Sport, position, goal and benchmark group",
   workouts: "Strength workouts",
   conditioning: "Conditioning sessions",
   assessments: "Sprint and jump results",

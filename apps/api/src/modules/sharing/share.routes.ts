@@ -89,6 +89,7 @@ export const publicShareRoutes = new Hono<AppEnv>().get("/:token", async (c) => 
           positionId: profile.positionId,
           athleteStatus: profile.athleteStatus,
           competitionLevel: profile.competitionLevel,
+          benchmarkSex: profile.benchmarkSex,
         }
       : null,
     workouts:

@@ -34,6 +34,12 @@ export function ReadinessPage() {
       ) : (
         <>
           <ReadinessCard report={report} target={target} />
+          {report.status === "choose_benchmarks" && (
+            <p className="rounded-xl bg-highlight px-4 py-3 text-sm">
+              Choose men's or women's benchmarks in your <Link to="/onboarding" className="font-semibold underline">profile</Link>.
+              It's only used to pick which published numbers to compare you with.
+            </p>
+          )}
           {!profile.positionId && (
             <p className="rounded-xl bg-highlight px-4 py-3 text-sm">
               Add your position and level in your <Link to="/onboarding" className="font-semibold underline">profile</Link> so

@@ -5,12 +5,16 @@ import { localToday } from "./format";
 import type { TrainingData } from "./metrics";
 import { useMe } from "./use-me";
 
-/** Reads every page of a list endpoint (100 at a time). */
-async function all<T>(fetchPage: (p: { limit: number; cursor?: string }) => Promise<Page<T>>): Promise<T[]> {
+/**
+ * Reads every page of a list endpoint, 50 at a time: a page of 50 workouts
+ * stays well inside the Workers Free CPU budget (about 4 ms measured; 100 took
+ * up to 8 of the 10 allowed).
+ */
+export async function fetchAllPages<T>(fetchPage: (p: { limit: number; cursor?: string }) => Promise<Page<T>>): Promise<T[]> {
   const out: T[] = [];
   let cursor: string | undefined;
-  for (let i = 0; i < 50; i++) {
-    const page = await fetchPage({ limit: 100, ...(cursor ? { cursor } : {}) });
+  for (let i = 0; i < 200; i++) {
+    const page = await fetchPage({ limit: 50, ...(cursor ? { cursor } : {}) });
     out.push(...page.items);
     if (!page.nextCursor) break;
     cursor = page.nextCursor;
@@ -26,9 +30,9 @@ export function useTrainingData() {
     enabled: !!me?.profile,
     queryFn: async (): Promise<TrainingData> => {
       const [workouts, assessments, conditioning, exercises] = await Promise.all([
-        all(api.workouts),
-        all(api.assessments),
-        all(api.conditioningList),
+        fetchAllPages(api.workouts),
+        fetchAllPages(api.assessments),
+        fetchAllPages(api.conditioningList),
         api.exercises(),
       ]);
       return {

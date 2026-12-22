@@ -1,6 +1,6 @@
 import type { ConditioningSessionDto, Page } from "@plyntiq/shared";
 import { describe, expect, it } from "vitest";
-import { countRows, createTestClient, PASSWORD, registerUser, send, type TestClient } from "./helpers";
+import { countRows, createTestClient, deleteAccount, registerUser, send, type TestClient } from "./helpers";
 
 const SESSION = {
   sessionDate: "2026-10-20",
@@ -147,9 +147,9 @@ describe("conditioning cross-account isolation", () => {
 
   it("deletes sessions with the account", async () => {
     const client = createTestClient();
-    const { cookie, body } = await registerUser(client);
+    const { cookie, body, email } = await registerUser(client);
     await createSession(client, cookie);
-    await send(client, cookie, "POST", "/api/auth/delete-user", { password: PASSWORD });
+    await deleteAccount(client, cookie, email);
     expect(await countRows("conditioning_sessions", "user_id = ?", body.user.id)).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { PRIVACY_POLICY_VERSION } from "@plyntiq/shared";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../env";
 import { apiError } from "../lib/http";
@@ -26,3 +27,23 @@ export function requireUserId(c: { var: AppEnv["Variables"] }): string {
   if (!user) throw new Error("requireUserId called on an unauthenticated route");
   return user.id;
 }
+
+/** True until the athlete has confirmed they are 18+ and accepted the current privacy notice. */
+export function consentRequired(user: { adultConfirmed?: boolean | null; privacyPolicyVersion?: string | null }): boolean {
+  return user.adultConfirmed !== true || user.privacyPolicyVersion !== PRIVACY_POLICY_VERSION;
+}
+
+/** Routes a signed-in athlete may use before confirming: their account, the confirmation itself, export. */
+const CONSENT_FREE_PATHS = new Set(["/api/me", "/api/me/consent", "/api/me/export"]);
+
+/**
+ * Sign-in links create the account before the athlete has confirmed their age
+ * and the privacy notice, so every training-data route waits for that step.
+ */
+export const requireConsent = createMiddleware<AppEnv>(async (c, next) => {
+  const user = c.var.user;
+  if (user && consentRequired(user) && !CONSENT_FREE_PATHS.has(c.req.path)) {
+    return apiError(c, 403, "consent_required", "Confirm your age and the privacy notice first");
+  }
+  await next();
+});

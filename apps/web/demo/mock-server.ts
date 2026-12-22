@@ -15,6 +15,7 @@ import {
   createAssessmentSchema,
   createConditioningSchema,
   createExerciseSchema,
+  consentSchema,
   createShareLinkSchema,
   createWorkoutSchema,
   toAssessmentCanonical,
@@ -38,7 +39,8 @@ interface DemoUser {
   id: string;
   name: string;
   email: string;
-  password: string;
+  /** Confirmed 18+ and the privacy notice (the first screen after the first sign-in link). */
+  consented: boolean;
   createdAt: string;
   profile: AthleteProfileDto | null;
   exercises: ExerciseDto[];
@@ -52,9 +54,13 @@ interface Store {
   users: DemoUser[];
   sessionUserId: string | null;
   lastShareToken: string | null;
+  /** A sign-in link "emailed" but not opened yet; the demo bar opens it. */
+  pendingLink: { email: string; name: string } | null;
+  /** An account deletion link "emailed" but not opened yet. */
+  pendingDelete: boolean;
 }
 
-const KEY = "plyntiq-demo-v1";
+const KEY = "plyntiq-demo-v2";
 const listeners = new Set<() => void>();
 let store: Store = load();
 
@@ -65,7 +71,7 @@ function load(): Store {
   } catch {
     /* storage unavailable: start fresh */
   }
-  return { users: [], sessionUserId: null, lastShareToken: null };
+  return { users: [], sessionUserId: null, lastShareToken: null, pendingLink: null, pendingDelete: false };
 }
 
 function save() {
@@ -86,7 +92,29 @@ export function onChange(l: () => void) {
 export const demoState = () => store;
 
 export function resetDemo() {
-  store = { users: [], sessionUserId: null, lastShareToken: null };
+  store = { users: [], sessionUserId: null, lastShareToken: null, pendingLink: null, pendingDelete: false };
+  save();
+}
+
+/** Opens the sign-in link the demo pretended to email. Returns where the app would land. */
+export function openPendingLink(): string {
+  const link = store.pendingLink;
+  if (!link) return "/login";
+  let u = store.users.find((x) => x.email.toLowerCase() === link.email.toLowerCase());
+  const isNew = !u;
+  if (!u) u = newUser(link.name, link.email);
+  store.sessionUserId = u.id;
+  store.pendingLink = null;
+  save();
+  return isNew ? "/welcome" : "/dashboard";
+}
+
+/** Opens the deletion link the demo pretended to email. */
+export function openPendingDelete() {
+  const u = me();
+  if (u) store.users = store.users.filter((x) => x.id !== u.id);
+  store.sessionUserId = null;
+  store.pendingDelete = false;
   save();
 }
 
@@ -110,7 +138,8 @@ function daysAgo(n: number) {
 export function signInSampleAthlete() {
   let u = store.users.find((x) => x.email === "jordan@example.com");
   if (!u) {
-    u = newUser("Jordan Sample", "jordan@example.com", "sample-password-123");
+    u = newUser("Jordan Sample", "jordan@example.com");
+    u.consented = true;
     u.profile = {
       primarySportId: "rugby_union",
       primaryGoalId: "acceleration",
@@ -146,8 +175,8 @@ export function signInSampleAthlete() {
 
 /* ---------- record helpers ---------- */
 
-function newUser(name: string, email: string, password: string): DemoUser {
-  const u: DemoUser = { id: id(), name, email, password, createdAt: now(), profile: null, exercises: [], workouts: [], conditioning: [], assessments: [], shares: [] };
+function newUser(name: string, email: string): DemoUser {
+  const u: DemoUser = { id: id(), name, email, consented: false, createdAt: now(), profile: null, exercises: [], workouts: [], conditioning: [], assessments: [], shares: [] };
   store.users.push(u);
   return u;
 }
@@ -227,23 +256,12 @@ const ok = async (data: unknown = {}) => ({ data, error: null });
 const fail = async (message: string, status = 400) => ({ data: null, error: { message, status } });
 
 export const demoAuth = {
-  signUp: {
-    email: async (b: { name: string; email: string; password: string; adultConfirmed?: boolean }): AuthResult => {
-      if (b.adultConfirmed !== true) return fail("You must be 18 or older to register");
-      if (store.users.some((u) => u.email.toLowerCase() === b.email.toLowerCase())) return fail("User already exists. Use another email.", 422);
-      const u = newUser(b.name, b.email, b.password);
-      store.sessionUserId = u.id;
-      save();
-      return ok({ user: { id: u.id } });
-    },
-  },
   signIn: {
-    email: async (b: { email: string; password: string }): AuthResult => {
-      const u = store.users.find((x) => x.email.toLowerCase() === b.email.toLowerCase() && x.password === b.password);
-      if (!u) return fail("Invalid email or password", 401);
-      store.sessionUserId = u.id;
+    // Nothing is emailed in the demo: the demo bar offers to open the link instead.
+    magicLink: async (b: { email: string; name?: string }): AuthResult => {
+      store.pendingLink = { email: b.email, name: b.name ?? b.email.split("@")[0]! };
       save();
-      return ok();
+      return ok({ status: true });
     },
   },
   signOut: async (): AuthResult => {
@@ -251,16 +269,12 @@ export const demoAuth = {
     save();
     return ok();
   },
-  deleteUser: async (b: { password: string }): AuthResult => {
-    const u = me();
-    if (!u || u.password !== b.password) return fail("Invalid password", 400);
-    store.users = store.users.filter((x) => x.id !== u.id);
-    store.sessionUserId = null;
+  deleteUser: async (): AuthResult => {
+    if (!me()) return fail("Sign in to continue", 401);
+    store.pendingDelete = true;
     save();
-    return ok();
+    return ok({ success: true, message: "Verification email sent" });
   },
-  requestPasswordReset: async (): AuthResult => ok(),
-  resetPassword: async (): AuthResult => fail("Password reset emails aren't sent in the demo."),
 };
 
 /* ---------- routes ---------- */
@@ -317,7 +331,15 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
   if (!u) return err(401, "unauthenticated", "Sign in to continue");
 
   // Me and profile
-  if (p === "/me" && method === "GET") return json({ user: { id: u.id, name: u.name, email: u.email, emailVerified: false, createdAt: u.createdAt }, profile: u.profile });
+  if (p === "/me" && method === "GET")
+    return json({ user: { id: u.id, name: u.name, email: u.email, emailVerified: true, createdAt: u.createdAt, consentRequired: !u.consented }, profile: u.profile });
+  if (p === "/me/consent" && method === "POST") {
+    parse(consentSchema, body);
+    u.consented = true;
+    save();
+    return json({ consentRequired: false });
+  }
+  if (!u.consented && p !== "/me/export") return err(403, "consent_required", "Confirm your age and the privacy notice first");
   if (p === "/me/profile" && method === "PUT") {
     const input = parse(upsertProfileSchema, body);
     u.profile = { ...input, onboardingCompletedAt: u.profile?.onboardingCompletedAt ?? now(), updatedAt: now() } as AthleteProfileDto;
@@ -325,8 +347,17 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
     return json({ profile: u.profile });
   }
   if (p === "/me/export") {
-    const { password: _pw, shares, ...rest } = u;
-    return json({ exportFormatVersion: 3, exportedAt: now(), ...rest, shareLinks: shares.map(({ token: _t, ...s }) => s) });
+    const { id: userId, name, email, consented, createdAt, profile, exercises, shares } = u;
+    return json({
+      exportFormatVersion: 4,
+      exportedAt: now(),
+      account: { id: userId, name, email, emailVerified: true, adultConfirmed: consented, createdAt },
+      athleteProfile: profile,
+      customExercises: exercises,
+      shareLinks: shares.map(({ token: _t, ...s }) => s),
+      teamMemberships: [],
+      pagedSections: { workouts: "/api/workouts", conditioning: "/api/conditioning", assessmentResults: "/api/assessments" },
+    });
   }
 
   // Coach share links

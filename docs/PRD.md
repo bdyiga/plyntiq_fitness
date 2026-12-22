@@ -24,7 +24,7 @@ We will **not** chase feature parity with program libraries, exercise video cata
 ## MVP capabilities
 | # | Capability | Milestone |
 |---|---|---|
-| F1 | Accounts and profile: register, sign in and out, reset password, sport, goal, units, export, delete | M1 ✅ |
+| F1 | Accounts and profile: register, sign in and out (by emailed link since 2026-12-22), sport, goal, units, export, delete | M1 ✅ |
 | F2 | Strength tracker: exercise, date, sets × reps × load, unit, optional RPE and notes. Volume, frequency, e1RM (labelled as an estimate), PRs, consistency | M2 + M3 |
 | F3 | Conditioning tracker: type, duration, distance, session RPE. Weekly duration, distance trend, sRPE load (labelled as an estimate, not fatigue) | M2 + M3 |
 | F4 | Assessments: 20 m sprint and vertical jump, with method and conditions. The definition table is extensible | M2 |

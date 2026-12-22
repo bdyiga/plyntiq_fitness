@@ -25,8 +25,12 @@
   "vars": {
     "ENVIRONMENT": "development",
     "APP_ORIGIN": "http://localhost:5173",
-    "BETTER_AUTH_URL": "http://localhost:5173"
+    "BETTER_AUTH_URL": "http://localhost:5173",
+    // "Plyntiq <signin@your-domain>" on a domain verified in Resend. Empty locally:
+    // sign-in links are printed to the Wrangler console instead.
+    "MAIL_FROM": ""
   }
-  // Secrets (never committed): BETTER_AUTH_SECRET — set via `.dev.vars` locally
-  // and `wrangler secret put BETTER_AUTH_SECRET` in production.
+  // Secrets (never committed): BETTER_AUTH_SECRET and RESEND_API_KEY — set via
+  // `.dev.vars` locally; in production the Deploy workflow copies them from the
+  // repository's GitHub secrets (docs/deployment.md).
 }

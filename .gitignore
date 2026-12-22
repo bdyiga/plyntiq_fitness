@@ -13,3 +13,4 @@ test-results/
 *.log
 .DS_Store
 dist-demo/
+apps/api/wrangler.deploy.json

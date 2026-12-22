@@ -131,16 +131,6 @@ export async function deleteWorkout(db: Database, userId: string, id: string): P
   return deleted.length > 0;
 }
 
-/** All of an athlete's workouts, oldest first (export). */
-export async function allWorkouts(db: Database, userId: string): Promise<WorkoutDto[]> {
-  const rows = await db
-    .select()
-    .from(workouts)
-    .where(eq(workouts.userId, userId))
-    .orderBy(asc(workouts.workoutDate), asc(workouts.createdAt));
-  return withSets(db, rows);
-}
-
 /** D1 also caps `IN (...)` lists at the parameter limit. */
 const WORKOUT_IDS_PER_QUERY = 90;
 

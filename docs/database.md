@@ -19,8 +19,8 @@ erDiagram
 |---|---|---|
 | `users` | Better Auth user + registration attestations | `email` unique; `adult_confirmed`, `privacy_policy_version` |
 | `sessions` | Server-side sessions | `token` unique; index on `user_id`; cascade |
-| `accounts` | Credentials (password hash) per provider | never selected outside Better Auth; cascade |
-| `verifications` | Reset and verification tokens | index on `identifier` |
+| `accounts` | Sign-in providers (none with passwords since ADR 0005; social providers later) | never selected outside Better Auth; cascade |
+| `verifications` | Hashed sign-in link tokens and deletion tokens | index on `identifier` |
 | `rate_limits` | Auth rate-limit counters | `key` unique |
 | `sports`, `athletic_goals` | Seeded reference data (slug PKs) | `is_active` instead of deleting rows; seed must match `packages/shared/src/catalog.ts` (tested) |
 | `athlete_profiles` | One row per user (`user_id` PK) | sport, goal, unit preferences, `onboarding_completed_at`; CHECK constraints on units |

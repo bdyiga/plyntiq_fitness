@@ -2,6 +2,7 @@ import type {
   ApiError,
   AssessmentDefinitionDto,
   AssessmentResultDto,
+  ConsentInput,
   ConditioningSessionDto,
   CreateAssessmentInput,
   CreateConditioningInput,
@@ -67,6 +68,8 @@ export interface PageParams {
 
 export const api = {
   me: () => request<MeDto>("/api/me"),
+  confirmConsent: (input: ConsentInput) => request<{ consentRequired: false }>("/api/me/consent", json("POST", input)),
+  exportBase: () => request<Record<string, unknown>>("/api/me/export"),
   saveProfile: (input: UpsertProfileInput) =>
     request<{ profile: MeDto["profile"] }>("/api/me/profile", json("PUT", input)),
 

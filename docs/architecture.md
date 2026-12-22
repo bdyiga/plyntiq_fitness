@@ -75,9 +75,10 @@ docs/
 | ADR | Decision |
 |---|---|
 | [0001](adr/0001-single-worker-same-origin.md) | One Worker serves both the SPA and the API on the same origin |
-| [0002](adr/0002-better-auth-drizzle-d1.md) | Better Auth with the Drizzle adapter on D1; auth instance created per request |
-| [0003](adr/0003-password-hashing-cpu.md) | Keep Better Auth's default scrypt hashing, which requires the Workers Paid plan |
+| [0002](adr/0002-better-auth-drizzle-d1.md) | Better Auth with the Drizzle adapter on D1 (now built once per isolate, see 0005) |
+| [0003](adr/0003-password-hashing-cpu.md) | Superseded by 0005 |
 | [0004](adr/0004-timestamps-and-units.md) | Integer-ms UTC timestamps; store original units alongside normalized values |
+| [0005](adr/0005-email-link-sign-in.md) | Email sign-in links (Resend) instead of passwords, so the app fits the Workers Free plan |
 
 ## AI unavailability
 AI is an additive layer. Every page except the coach works without it, and the coach returns the structured analytics plus a "the explanation service is unavailable" message.

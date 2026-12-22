@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SPORT_ASSESSMENTS, SPORT_POSITIONS, SPORTS } from "./catalog";
-import { createShareLinkSchema, registerFormSchema, shareTokenSchema, upsertProfileSchema } from "./schemas";
+import { consentSchema, createShareLinkSchema, PRIVACY_POLICY_VERSION, registerFormSchema, shareTokenSchema, upsertProfileSchema } from "./schemas";
 
 const validProfile = {
   primarySportId: "rugby_union",
@@ -35,25 +35,22 @@ describe("upsertProfileSchema", () => {
 });
 
 describe("registerFormSchema", () => {
-  const valid = {
-    name: "Test Athlete",
-    email: "athlete@example.com",
-    password: "a-long-enough-password",
-    adultConfirmed: true,
-    privacyAccepted: true,
-  };
-
-  it("accepts a valid registration", () => {
-    expect(registerFormSchema.safeParse(valid).success).toBe(true);
+  it("needs only a name and an email", () => {
+    expect(registerFormSchema.safeParse({ name: "Test Athlete", email: "athlete@example.com" }).success).toBe(true);
+    expect(registerFormSchema.safeParse({ name: "", email: "athlete@example.com" }).success).toBe(false);
+    expect(registerFormSchema.safeParse({ name: "A", email: "not-an-email" }).success).toBe(false);
   });
 
-  it("requires adult confirmation and privacy acceptance", () => {
-    expect(registerFormSchema.safeParse({ ...valid, adultConfirmed: false }).success).toBe(false);
-    expect(registerFormSchema.safeParse({ ...valid, privacyAccepted: false }).success).toBe(false);
+  it("no longer accepts a password", () => {
+    expect(registerFormSchema.safeParse({ name: "A", email: "a@example.com", password: "a-long-enough-password" }).success).toBe(false);
   });
+});
 
-  it("enforces minimum password length", () => {
-    expect(registerFormSchema.safeParse({ ...valid, password: "short" }).success).toBe(false);
+describe("consentSchema", () => {
+  it("requires adult confirmation and the current privacy notice", () => {
+    expect(consentSchema.safeParse({ adultConfirmed: true, privacyPolicyVersion: PRIVACY_POLICY_VERSION }).success).toBe(true);
+    expect(consentSchema.safeParse({ adultConfirmed: false, privacyPolicyVersion: PRIVACY_POLICY_VERSION }).success).toBe(false);
+    expect(consentSchema.safeParse({ adultConfirmed: true, privacyPolicyVersion: "2000-01-01" }).success).toBe(false);
   });
 });
 

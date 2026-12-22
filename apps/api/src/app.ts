@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./auth/auth";
-import { loadSession } from "./auth/middleware";
+import { loadSession, requireConsent } from "./auth/middleware";
 import { stripSessionTokens } from "./auth/strip-tokens";
 import { createDb } from "./db/client";
 import type { AppDependencies, AppEnv } from "./env";
@@ -21,6 +21,10 @@ import { myShareRoutes, publicShareRoutes } from "./modules/sharing/share.routes
 
 export function createApp(deps: AppDependencies = {}) {
   const app = new Hono<AppEnv>().basePath("/api");
+  // One database handle and one Better Auth instance per isolate (keyed by the
+  // bindings object), instead of building them on every request: setting up
+  // Better Auth costs about 1 ms of CPU and the Free plan allows 10.
+  const perEnv = new WeakMap<Env, { db: ReturnType<typeof createDb>; auth: ReturnType<typeof createAuth> }>();
 
   app.use(secureHeaders());
   app.use(async (c, next) => {
@@ -34,10 +38,15 @@ export function createApp(deps: AppDependencies = {}) {
     }),
   );
   app.use(async (c, next) => {
-    const db = createDb(c.env.DB);
-    const mailer = deps.mailer?.(c.env) ?? mailerFor(c.env);
-    c.set("db", db);
-    c.set("auth", createAuth({ env: c.env, db, mailer }));
+    let shared = perEnv.get(c.env);
+    if (!shared) {
+      const db = createDb(c.env.DB);
+      const mailer = deps.mailer?.(c.env) ?? mailerFor(c.env);
+      shared = { db, auth: createAuth({ env: c.env, db, mailer }) };
+      perEnv.set(c.env, shared);
+    }
+    c.set("db", shared.db);
+    c.set("auth", shared.auth);
     await next();
   });
 
@@ -53,6 +62,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.route("/share", publicShareRoutes);
 
   app.use(loadSession);
+  app.use(requireConsent);
   app.route("/me/shares", myShareRoutes);
   app.route("/me", meRoutes);
   app.route("/me/export", exportRoutes);

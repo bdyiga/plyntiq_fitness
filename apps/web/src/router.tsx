@@ -3,13 +3,14 @@ import { AppLayout } from "./components/AppLayout";
 import { RequireAuth } from "./components/RequireAuth";
 import { AssessmentFormPage } from "./pages/AssessmentFormPage";
 import { ConditioningFormPage } from "./pages/ConditioningFormPage";
-import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
+import { ConsentPage } from "./pages/ConsentPage";
+import { DeleteAccountPage } from "./pages/DeleteAccountPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { LogPage } from "./pages/LogPage";
+import { MagicLinkPage } from "./pages/MagicLinkPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { RegisterPage } from "./pages/RegisterPage";
-import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SharedViewPage } from "./pages/SharedViewPage";
 import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
@@ -25,10 +26,15 @@ export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
   { path: "/register", element: <RegisterPage /> },
   { path: "/login", element: <LoginPage /> },
-  { path: "/forgot-password", element: <ForgotPasswordPage /> },
-  { path: "/reset-password", element: <ResetPasswordPage /> },
+  // Landing pages for emailed links (sign-in and account deletion).
+  { path: "/auth/link", element: <MagicLinkPage /> },
+  { path: "/account/delete", element: <DeleteAccountPage /> },
   // Read-only coach view; open to anyone holding the link, no account needed.
   { path: "/share/:token", element: <SharedViewPage /> },
+  {
+    element: <RequireAuth requireConsent={false} requireProfile={false} />,
+    children: [{ path: "/welcome", element: <ConsentPage /> }],
+  },
   {
     element: <RequireAuth requireProfile={false} />,
     children: [{ path: "/onboarding", element: <OnboardingPage /> }],

@@ -1,7 +1,7 @@
 import { EXERCISES, type ExerciseDto } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { createTestClient, PASSWORD, registerUser, type TestClient } from "./helpers";
+import { createTestClient, deleteAccount, registerUser, type TestClient } from "./helpers";
 
 async function list(client: TestClient, cookie: string) {
   const res = await client.request("/api/exercises", { cookie });
@@ -100,9 +100,9 @@ describe("custom exercises", () => {
 
   it("deletes custom exercises with the account", async () => {
     const client = createTestClient();
-    const { cookie, body } = await registerUser(client);
+    const { cookie, body, email } = await registerUser(client);
     await create(client, cookie, CUSTOM);
-    await client.request("/api/auth/delete-user", { method: "POST", cookie, body: JSON.stringify({ password: PASSWORD }) });
+    await deleteAccount(client, cookie, email);
     const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM exercises WHERE owner_user_id = ?")
       .bind(body.user.id)
       .first<{ n: number }>();

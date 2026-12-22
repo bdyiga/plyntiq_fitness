@@ -37,18 +37,22 @@ export function uniqueEmail(label = "athlete") {
   return `${label}-${Date.now()}-${counter}@example.com`;
 }
 
-export const PASSWORD = "correct-horse-battery-staple";
-
-export function signUpBody(email: string, overrides: Record<string, unknown> = {}) {
-  return JSON.stringify({
-    name: "Test Athlete",
-    email,
-    password: PASSWORD,
-    adultConfirmed: true,
-    privacyPolicyVersion: PRIVACY_POLICY_VERSION,
-    ...overrides,
-  });
+/** Pulls the token out of the newest emailed link to `email` (`/auth/link#token=…` or `/account/delete#token=…`). */
+export function tokenFromMail(client: TestClient, email: string): string {
+  const message = client.mailer.sent.filter((m) => m.to === email).at(-1);
+  if (!message) throw new Error(`no email sent to ${email}`);
+  const link = message.text.match(/https?:\/\/\S+/)![0];
+  return decodeURIComponent(new URL(link).hash.replace(/^#token=/, ""));
 }
+
+/** Asks for a sign-in link and opens it, as the web app does. Returns the response that sets the session cookie. */
+export async function signInWithLink(client: TestClient, email: string, name = "Test Athlete") {
+  const requested = await client.request("/api/auth/sign-in/magic-link", { method: "POST", body: JSON.stringify({ email, name }) });
+  if (requested.status !== 200) throw new Error(`link request failed: ${requested.status} ${await requested.text()}`);
+  return client.request(`/api/auth/magic-link/verify?token=${encodeURIComponent(tokenFromMail(client, email))}`);
+}
+
+export const CONSENT = { adultConfirmed: true, privacyPolicyVersion: PRIVACY_POLICY_VERSION };
 
 /** Turns Set-Cookie response headers into a Cookie request header. */
 export function cookieFrom(res: Response): string {
@@ -58,11 +62,27 @@ export function cookieFrom(res: Response): string {
     .join("; ");
 }
 
-/** Registers a new user and returns its session cookie. */
-export async function registerUser(client: TestClient, email = uniqueEmail()) {
-  const res = await client.request("/api/auth/sign-up/email", { method: "POST", body: signUpBody(email) });
-  if (res.status !== 200) throw new Error(`sign-up failed: ${res.status} ${await res.text()}`);
-  return { email, cookie: cookieFrom(res), body: (await res.json()) as { user: { id: string } } };
+/**
+ * Creates an athlete the way the app does: sign-in link, then the 18+ and
+ * privacy confirmation (pass `consent: false` to stop before it).
+ */
+export async function registerUser(client: TestClient, email = uniqueEmail(), { consent = true } = {}) {
+  const res = await signInWithLink(client, email);
+  if (res.status !== 200) throw new Error(`sign-in link failed: ${res.status} ${await res.text()}`);
+  const cookie = cookieFrom(res);
+  const body = (await res.json()) as { user: { id: string } };
+  if (consent) {
+    const ok = await client.request("/api/me/consent", { method: "POST", cookie, body: JSON.stringify(CONSENT) });
+    if (ok.status !== 200) throw new Error(`consent failed: ${ok.status} ${await ok.text()}`);
+  }
+  return { email, cookie, body };
+}
+
+/** Deletes the account through the emailed link, as the web app does. */
+export async function deleteAccount(client: TestClient, cookie: string, email: string) {
+  const requested = await client.request("/api/auth/delete-user", { method: "POST", cookie, body: "{}" });
+  if (requested.status !== 200) throw new Error(`delete request failed: ${requested.status} ${await requested.text()}`);
+  return client.request(`/api/auth/delete-user/callback?token=${encodeURIComponent(tokenFromMail(client, email))}`, { cookie });
 }
 
 export const VALID_PROFILE = {

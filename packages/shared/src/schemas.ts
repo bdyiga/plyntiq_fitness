@@ -27,8 +27,6 @@ const goalIds = ATHLETIC_GOALS.map((g) => g.id) as [string, ...string[]];
  */
 export const PRIVACY_POLICY_VERSION = "2026-10-26";
 
-export const PASSWORD_MIN_LENGTH = 12;
-export const PASSWORD_MAX_LENGTH = 128;
 
 /**
  * `.strict()` rejects unknown keys, so a client cannot smuggle `userId` or
@@ -60,20 +58,28 @@ export const upsertProfileSchema = z
 
 export type UpsertProfileInput = z.infer<typeof upsertProfileSchema>;
 
+/** Create account: a name and an email. Sign-in links replace passwords (ADR 0005). */
 export const registerFormSchema = z
   .object({
     name: z.string().trim().min(1, "Enter your name").max(100),
     email: z.email("Enter a valid email address").max(254),
-    password: z
-      .string()
-      .min(PASSWORD_MIN_LENGTH, `Use at least ${PASSWORD_MIN_LENGTH} characters`)
-      .max(PASSWORD_MAX_LENGTH),
-    adultConfirmed: z.literal(true, { error: "You must be 18 or older to use Plyntiq" }),
-    privacyAccepted: z.literal(true, { error: "You must accept the privacy notice" }),
   })
   .strict();
 
 export type RegisterFormInput = z.infer<typeof registerFormSchema>;
+
+/** Sign in: the email to send a link to. */
+export const signInFormSchema = z.object({ email: z.email("Enter a valid email address").max(254) }).strict();
+
+/** First screen after the first sign-in link: age and privacy confirmation. */
+export const consentSchema = z
+  .object({
+    adultConfirmed: z.literal(true, { error: "You must be 18 or older to use Plyntiq" }),
+    privacyPolicyVersion: z.literal(PRIVACY_POLICY_VERSION, { error: "Please accept the current privacy notice" }),
+  })
+  .strict();
+
+export type ConsentInput = z.infer<typeof consentSchema>;
 
 /** Collapses internal whitespace so "Back  squat" and "Back squat" are one name. */
 const displayName = z

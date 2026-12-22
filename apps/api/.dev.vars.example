@@ -1,2 +1,4 @@
 # Copy to .dev.vars (git-ignored). Generate with: openssl rand -base64 32
 BETTER_AUTH_SECRET=replace-with-at-least-32-random-bytes
+# Optional locally: without these, sign-in links are printed to the Wrangler console.
+# RESEND_API_KEY=re_...

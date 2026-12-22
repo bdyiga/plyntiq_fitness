@@ -38,7 +38,15 @@ export interface AthleteProfileDto {
 }
 
 export interface MeDto {
-  user: { id: string; name: string; email: string; emailVerified: boolean; createdAt: string };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    createdAt: string;
+    /** True until the athlete confirms they are 18+ and accepts the current privacy notice. */
+    consentRequired: boolean;
+  };
   profile: AthleteProfileDto | null;
 }
 

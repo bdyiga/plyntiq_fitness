@@ -1,6 +1,6 @@
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, PRIVACY_POLICY_VERSION } from "@plyntiq/shared";
-import { APIError, betterAuth } from "better-auth";
+import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { magicLink } from "better-auth/plugins";
 import type { Database } from "../db/client";
 import * as schema from "../db/schema";
 import type { Mailer } from "../lib/mailer";
@@ -11,9 +11,18 @@ interface CreateAuthOptions {
   mailer: Mailer;
 }
 
+/** How long a sign-in link stays valid. */
+export const SIGN_IN_LINK_MINUTES = 15;
+
 /**
- * Better Auth must be created per request on Workers because bindings (D1,
- * secrets) are only available on the request's `env`.
+ * Sign-in is by emailed link only (ADR 0005): no passwords, so no slow
+ * password hashing, which keeps every request within the Workers Free CPU
+ * budget. Bindings (D1, secrets) only exist on `env`, so the app builds this
+ * once per isolate and reuses it (see app.ts).
+ *
+ * Links in emails point at the web app (/auth/link, /account/delete), not at
+ * the API: the page asks for a click first, so mail scanners that open links
+ * (for example, university Safe Links) can't use up a sign-in link.
  */
 export function createAuth({ env, db, mailer }: CreateAuthOptions) {
   return betterAuth({
@@ -32,54 +41,47 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
         rateLimit: schema.rateLimits,
       },
     }),
-    emailAndPassword: {
-      enabled: true,
-      minPasswordLength: PASSWORD_MIN_LENGTH,
-      maxPasswordLength: PASSWORD_MAX_LENGTH,
-      // No email provider yet; flip to true once delivery is configured.
-      requireEmailVerification: false,
-      resetPasswordTokenExpiresIn: 60 * 30,
-      revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
-        await mailer.send({
-          to: user.email,
-          subject: "Reset your Plyntiq password",
-          text: `Use this link to reset your password. It expires in 30 minutes.\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
-        });
-      },
-    },
+    emailAndPassword: { enabled: false },
+    plugins: [
+      magicLink({
+        expiresIn: 60 * SIGN_IN_LINK_MINUTES,
+        // Only a hash of the token is stored, so a database leak exposes no usable links.
+        storeToken: "hashed",
+        sendMagicLink: async ({ email, token }) => {
+          const link = `${env.APP_ORIGIN}/auth/link#token=${encodeURIComponent(token)}`;
+          await mailer.send({
+            to: email,
+            subject: "Your Plyntiq sign-in link",
+            text: `Use this link to sign in to Plyntiq. It works once and expires in ${SIGN_IN_LINK_MINUTES} minutes.\n\n${link}\n\nIf you didn't ask for it, you can ignore this email.`,
+          });
+        },
+      }),
+    ],
     user: {
+      // Set by POST /api/me/consent on the first screen after the first link,
+      // never by the sign-in request itself (input: false).
       additionalFields: {
-        adultConfirmed: { type: "boolean", required: true, input: true },
-        privacyPolicyVersion: { type: "string", required: true, input: true },
+        adultConfirmed: { type: "boolean", required: false, input: false, defaultValue: false },
+        privacyPolicyVersion: { type: "string", required: false, input: false, defaultValue: "" },
       },
-      deleteUser: { enabled: true },
+      deleteUser: {
+        enabled: true,
+        // Deletion always goes through an emailed link, opened in the signed-in browser.
+        deleteTokenExpiresIn: 60 * 60,
+        sendDeleteAccountVerification: async ({ user, token }) => {
+          const link = `${env.APP_ORIGIN}/account/delete#token=${encodeURIComponent(token)}`;
+          await mailer.send({
+            to: user.email,
+            subject: "Confirm deleting your Plyntiq account",
+            text: `Open this link on the device where you're signed in to permanently delete your Plyntiq account and all of your training data. It expires in 1 hour.\n\n${link}\n\nIf you didn't ask for this, ignore this email: nothing will be deleted.`,
+          });
+        },
+      },
     },
     session: {
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
-      // Sensitive actions (account deletion) need a session younger than this,
-      // otherwise the password must be supplied.
       freshAge: 60 * 15,
-    },
-    databaseHooks: {
-      user: {
-        create: {
-          before: async (user) => {
-            const attested = user as typeof user & {
-              adultConfirmed?: unknown;
-              privacyPolicyVersion?: unknown;
-            };
-            if (attested.adultConfirmed !== true) {
-              throw new APIError("BAD_REQUEST", { message: "You must be 18 or older to register" });
-            }
-            if (attested.privacyPolicyVersion !== PRIVACY_POLICY_VERSION) {
-              throw new APIError("BAD_REQUEST", { message: "Please accept the current privacy notice" });
-            }
-            return { data: user };
-          },
-        },
-      },
     },
     rateLimit: {
       enabled: true,
@@ -87,10 +89,10 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
       window: 60,
       max: 100,
       customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
-        "/sign-up/email": { window: 60 * 10, max: 5 },
-        "/request-password-reset": { window: 60 * 10, max: 3 },
-        "/reset-password": { window: 60 * 10, max: 5 },
+        // Each request sends an email, so keep it low (Resend's free plan is 100 a day).
+        "/sign-in/magic-link": { window: 60 * 10, max: 5 },
+        "/magic-link/verify": { window: 60, max: 10 },
+        "/delete-user": { window: 60 * 10, max: 3 },
       },
     },
     advanced: {

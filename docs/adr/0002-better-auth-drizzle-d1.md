@@ -8,7 +8,7 @@ The prompt prefers Better Auth if it works reliably on Workers and D1. Version 1
 ## Decision
 - Use `drizzleAdapter(db, { provider: "sqlite", schema })` with hand-written Drizzle tables, so auth and app tables share one schema and one migration history.
 - Create `createAuth()` **per request**, because `env` (D1, secrets) is only available inside the request.
-- Use email and password only for the MVP. No OAuth.
+- Use email and password only for the MVP. No OAuth. (Changed 2026-12-22: email sign-in links instead, see [ADR 0005](0005-email-link-sign-in.md).)
 - Registration attestations (`adultConfirmed`, `privacyPolicyVersion`) are Better Auth `additionalFields`, enforced in a `databaseHooks.user.create.before` hook.
 - Rate-limit storage is `"database"`. In-memory storage isn't shared across isolates.
 

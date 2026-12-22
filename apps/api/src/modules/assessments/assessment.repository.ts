@@ -130,13 +130,6 @@ export async function deleteAssessment(db: Database, userId: string, id: string)
   return deleted.length > 0;
 }
 
-/** All of an athlete's results, oldest first (export). */
-export async function allAssessments(db: Database, userId: string): Promise<AssessmentResultDto[]> {
-  const t = assessmentResults;
-  const rows = await db.select().from(t).where(eq(t.userId, userId)).orderBy(asc(t.assessedOn), asc(t.createdAt));
-  return rows.map(toDto);
-}
-
 function toDto(row: Row): AssessmentResultDto {
   return {
     id: row.id,

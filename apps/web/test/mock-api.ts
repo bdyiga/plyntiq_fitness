@@ -36,7 +36,7 @@ export function mockApi(routes: Record<string, Route>) {
 }
 
 export const ME: MeDto = {
-  user: { id: "u1", name: "Alex", email: "alex@example.com", emailVerified: false, createdAt: "2026-10-01T00:00:00Z" },
+  user: { id: "u1", name: "Alex", email: "alex@example.com", emailVerified: false, createdAt: "2026-10-01T00:00:00Z", consentRequired: false },
   profile: {
     primarySportId: "rugby_union",
     primaryGoalId: "acceleration",

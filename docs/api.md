@@ -6,24 +6,23 @@ Base path `/api`. JSON only. Authentication uses the session cookie set by `/api
 ```json
 { "error": { "code": "validation_failed", "message": "Request validation failed", "issues": [{ "path": "primarySportId", "message": "…" }] } }
 ```
-Codes: `unauthenticated` 401, `forbidden_origin` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `payload_too_large` 413, `unsupported_media_type` 415, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
+Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `payload_too_large` 413, `unsupported_media_type` 415, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
 
 ## Implemented (M1)
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/health` | – | `{ "status": "ok" }` |
-| POST | `/auth/sign-up/email` | – | `{ name, email, password, adultConfirmed: true, privacyPolicyVersion }` → sets the cookie |
-| POST | `/auth/sign-in/email` | – | `{ email, password }` → sets the cookie |
+| POST | `/auth/sign-in/magic-link` | – | `{ email, name?, callbackURL?, newUserCallbackURL?, errorCallbackURL? }` → emails a one-time link; same answer for new and known emails (replaced email + password, 2026-12-22) |
+| GET | `/auth/magic-link/verify` | – | `?token=…` plus the callback URLs → sets the cookie and redirects (JSON without callbacks) |
 | POST | `/auth/sign-out` | ✓ | clears the session |
 | GET | `/auth/get-session` | – | the current session (token removed) or `null` |
-| POST | `/auth/request-password-reset` | – | `{ email, redirectTo: "/reset-password" }` → always 200 |
-| GET | `/auth/reset-password/:token` | – | email link target; redirects to `/reset-password?token=…` |
-| POST | `/auth/reset-password` | – | `{ token, newPassword }` |
-| POST | `/auth/delete-user` | ✓ | `{ password }` → deletes the account and all data |
+| POST | `/auth/delete-user` | ✓ | `{}` → emails a deletion link; nothing is deleted yet |
+| GET | `/auth/delete-user/callback` | ✓ | `?token=…&callbackURL=…` → deletes the account and all data; needs the athlete's session |
 | GET | `/catalog/sports` | – | `{ sports: [{ id, name }] }` |
 | GET | `/catalog/goals` | – | `{ goals: [{ id, name, quality }] }` |
-| GET | `/me` | ✓ | `MeDto`: `{ user, profile \| null }` |
+| GET | `/me` | ✓ | `MeDto`: `{ user, profile \| null }`; `user.consentRequired` is true until the 18+ and privacy confirmation |
+| POST | `/me/consent` | ✓ | `{ adultConfirmed: true, privacyPolicyVersion }` (current version only). Until it's done, other data routes answer 403 `consent_required` |
 | PUT | `/me/profile` | ✓ | `{ primarySportId, primaryGoalId, preferredWeightUnit, preferredDistanceUnit }` (strict) → `{ profile }` |
 | GET | `/me/export` | ✓ | JSON attachment with all of the user's data (no credentials); `exportFormatVersion` 2 adds `customExercises`, `workouts`, `conditioning` and `assessmentResults` |
 
@@ -65,6 +64,7 @@ Validation highlights: reps are whole numbers from 1 to 100; set RPE is 1–10 i
 | DELETE | `/me/shares/:id` | ✓ | 204; the link stops working at once |
 | GET | `/share/:token` | token | `SharedViewDto`: athlete name, label, and only the chosen scopes; no notes, record IDs or email. Same 404 for unknown, malformed, expired and turned-off links. `X-Robots-Tag: noindex` |
 | GET | `/me/export` | ✓ | `exportFormatVersion` 3 adds `shareLinks` (no tokens or hashes) and `teamMemberships` |
+| GET | `/me/export` | ✓ | `exportFormatVersion` 4 (2026-12-22): account, profile, custom exercises, share links and memberships, plus `pagedSections` naming the list endpoints for workouts, conditioning and test results. The web app pages those in (50 at a time) and saves one file with the same keys as v3 |
 
 ## Planned
 

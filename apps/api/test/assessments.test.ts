@@ -5,7 +5,7 @@ import {
   type Page,
 } from "@plyntiq/shared";
 import { describe, expect, it } from "vitest";
-import { countRows, createTestClient, PASSWORD, registerUser, send, type TestClient } from "./helpers";
+import { countRows, createTestClient, deleteAccount, registerUser, send, type TestClient } from "./helpers";
 
 const SPRINT = {
   definitionId: "sprint_20m",
@@ -170,9 +170,9 @@ describe("assessment cross-account isolation", () => {
 
   it("deletes results with the account", async () => {
     const client = createTestClient();
-    const { cookie, body } = await registerUser(client);
+    const { cookie, body, email } = await registerUser(client);
     await createResult(client, cookie);
-    await send(client, cookie, "POST", "/api/auth/delete-user", { password: PASSWORD });
+    await deleteAccount(client, cookie, email);
     expect(await countRows("assessment_results", "user_id = ?", body.user.id)).toBe(0);
   });
 });

@@ -1,7 +1,7 @@
 import type { ExerciseDto, Page, WorkoutDto } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { createTestClient, PASSWORD, registerUser, send, type TestClient } from "./helpers";
+import { createTestClient, deleteAccount, registerUser, send, type TestClient } from "./helpers";
 
 const SQUAT_SET = { exerciseId: "back_squat", reps: 5, loadValue: 100, loadUnit: "kg", rpe: 8 };
 const WORKOUT = {
@@ -211,12 +211,12 @@ describe("workout cross-account isolation", () => {
 
   it("deletes workouts, sets and custom exercises with the account", async () => {
     const client = createTestClient();
-    const { cookie, body } = await registerUser(client);
+    const { cookie, body, email } = await registerUser(client);
     const res = await send(client, cookie, "POST", "/api/exercises", { name: "Sled drag", category: "carry", isLowerBody: true });
     const { exercise } = (await res.json()) as { exercise: ExerciseDto };
     const workout = await createWorkout(client, cookie, { ...WORKOUT, sets: [{ ...SQUAT_SET, exerciseId: exercise.id }] });
 
-    const del = await send(client, cookie, "POST", "/api/auth/delete-user", { password: PASSWORD });
+    const del = await deleteAccount(client, cookie, email);
     expect(del.status).toBe(200);
 
     const counts = await env.DB.batch([

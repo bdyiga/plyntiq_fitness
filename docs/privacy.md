@@ -3,8 +3,8 @@
 ## What we collect (M1)
 | Data | Why | Retention |
 |---|---|---|
-| Name, email | Account, sign-in, reset emails | Until the account is deleted |
-| Password hash | Authentication | Until deleted or changed |
+| Name, email | Account and sign-in link emails | Until the account is deleted |
+| Sign-in and deletion link hashes | Authentication | 15 minutes (sign-in) or 1 hour (deletion), single use |
 | Adult attestation, privacy-notice version, timestamps | Legal basis and audit | Until the account is deleted |
 | Sport, goal, unit preferences | Personalisation | Until the account is deleted |
 | Session IP and user agent | Security (session list, abuse) | Session lifetime (≤ 7 days after expiry) |
@@ -19,8 +19,11 @@ Optional profile fields (2026-12-21): position, whether the athlete is on a team
 **Not collected:** date of birth, sex, body measurements, location or device sensors.
 
 ## Athlete rights
-- **Export:** Settings → Export my data (`GET /api/me/export`), a full JSON file. Each module adds its records.
-- **Deletion:** Settings → Delete account. The deletion is immediate and cascades in D1. D1 Time Travel backups keep point-in-time history for up to 30 days, after which the data is gone. The notice will state this.
+- **Export:** Settings → Export my data, a full JSON file built in the browser from `GET /api/me/export` and the record lists.
+- **Deletion:** Settings → Delete account emails a link; opening it on the signed-in device deletes everything at once, cascading in D1. D1 Time Travel backups keep point-in-time history for up to 30 days, after which the data is gone. The notice will state this.
+
+## Email (sign-in links)
+Sign-in and deletion emails are sent through Resend (resend.com), which receives the recipient's address, the subject and the message text with the link. No training data is sent. Resend must be listed as a processor in the privacy notice.
 
 ## AI processing (M4)
 Only the structured analytics results needed for a question are sent, without name or email. Workers AI runs on Cloudflare's network. If an external provider is added, it must be disclosed and must not train on our data.

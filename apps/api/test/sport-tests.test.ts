@@ -1,7 +1,7 @@
 import { SPORT_ASSESSMENTS, SPORT_POSITIONS, SPORTS, type SportTestsDto } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { countRows, createTestClient, PASSWORD, registerUser, send, VALID_PROFILE } from "./helpers";
+import { countRows, createTestClient, deleteAccount, registerUser, send, VALID_PROFILE } from "./helpers";
 
 describe("sport test sets and positions", () => {
   it("seeded positions and test sets match the shared catalog for every sport", async () => {
@@ -80,7 +80,7 @@ describe("athlete profile: position, status and level", () => {
 describe("team tables (v2 groundwork)", () => {
   it("cascade memberships on account deletion and keep the team", async () => {
     const client = createTestClient();
-    const { cookie, body } = await registerUser(client);
+    const { cookie, body, email } = await registerUser(client);
     const userId = body.user.id;
     await env.DB.prepare(
       "INSERT INTO teams (id, name, sport_id, competition_level, created_by_user_id) VALUES ('team-1', 'Test RFC', 'rugby_union', 'club', ?)",
@@ -95,7 +95,7 @@ describe("team tables (v2 groundwork)", () => {
     const shared = await env.DB.prepare("SELECT shared_scopes FROM team_memberships WHERE id = 'm-1'").first<{ shared_scopes: string }>();
     expect(shared?.shared_scopes).toBe("[]");
 
-    const res = await client.request("/api/auth/delete-user", { method: "POST", cookie, body: JSON.stringify({ password: PASSWORD }) });
+    const res = await deleteAccount(client, cookie, email);
     expect(res.status).toBe(200);
     expect(await countRows("team_memberships", "user_id = ?", userId)).toBe(0);
     const team = await env.DB.prepare("SELECT created_by_user_id FROM teams WHERE id = 'team-1'").first<{ created_by_user_id: string | null }>();

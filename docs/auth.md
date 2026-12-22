@@ -1,14 +1,13 @@
 # Authentication and Authorization Design
 
 ## Authentication (implemented)
-- **Library:** Better Auth 1.7 (email + password). No custom crypto ([ADR 0003](adr/0003-password-hashing-cpu.md)).
+- **Library:** Better Auth 1.7 with the magic-link plugin: sign-in by one-time emailed link, no passwords ([ADR 0005](adr/0005-email-link-sign-in.md)). No custom crypto.
 - **Sessions:** a random token stored server-side in `sessions` and sent as an `HttpOnly`, `SameSite=Lax` cookie. The cookie is `Secure` with a `__Secure-` prefix in production. Sessions last 7 days and refresh daily. The token is never present in JSON response bodies.
-- **Passwords:** 12–128 characters, hashed with scrypt by Better Auth.
-- **Registration:** requires `adultConfirmed: true` and the current `privacyPolicyVersion`, enforced server-side in a database hook (the client checks are only for UX).
-- **Password reset:** a single-use token valid for 30 minutes. The response is identical whether or not the email exists. All sessions are revoked on reset.
-- **Account deletion:** `POST /api/auth/delete-user` requires the password (or a session younger than 15 minutes) and cascades all data.
-- **Rate limits** (per IP via `cf-connecting-ip`, stored in D1): sign-in 5/min, sign-up 5/10 min, reset request 3/10 min, reset 5/10 min, other auth routes 100/min.
-- **Email:** a `Mailer` interface. Development prints to the console. **Production fails closed** until a provider is configured (backlog item before the beta). Email verification will be switched on at the same time.
+- **Sign-in links:** `POST /api/auth/sign-in/magic-link` emails a link to `/auth/link#token=…` that works once and expires in 15 minutes. Only a SHA-256 hash of the token is stored. The page asks for a tap, then opens `/api/auth/magic-link/verify`, which creates the account on first use (email marked verified) and sets the session cookie. The response is the same for new and known emails.
+- **Age and privacy:** new accounts start with `adultConfirmed = false`. The first screen after the link (`/welcome`) posts `{ adultConfirmed: true, privacyPolicyVersion }` to `POST /api/me/consent`, which accepts only the current version. Until then `requireConsent` answers 403 `consent_required` on every route except `GET /api/me`, the consent route and the export. The sign-in request can't set these fields (`input: false`).
+- **Account deletion:** `POST /api/auth/delete-user` only sends an email. Its link (`/account/delete#token=…`, valid 1 hour) works only in a browser that holds the athlete's session; opened anywhere else it does nothing and stays usable. It cascades all data.
+- **Rate limits** (per IP via `cf-connecting-ip`, stored in D1): link requests 5/10 min, link opens 10/min, deletion requests 3/10 min, other auth routes 100/min.
+- **Email:** a `Mailer` interface. Production sends through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set and **fails closed** otherwise. Development prints links to the Wrangler console.
 
 ## Authorization (implemented pattern)
 1. `loadSession` resolves the user **only** from the cookie through Better Auth.
@@ -28,6 +27,7 @@ Defence in depth for a same-origin app ([ADR 0001](adr/0001-single-worker-same-o
 - No state changes on GET
 
 ## Later
-- Re-consent prompt when `PRIVACY_POLICY_VERSION` changes
+- Re-consent screen copy for a changed `PRIVACY_POLICY_VERSION` (the gate already sends athletes back to `/welcome`)
+- Sign in with Google (Better Auth social provider)
 - Optional TOTP 2FA (Better Auth plugin)
 - Coach/team roles are out of scope for the MVP. They will need explicit athlete-granted, revocable sharing records.

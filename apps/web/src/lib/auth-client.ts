@@ -1,13 +1,15 @@
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { inferAdditionalFields, magicLinkClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
+/** Sign-in is by emailed link only; there are no passwords (docs/adr/0005). */
 export const authClient = createAuthClient({
   basePath: "/api/auth",
   plugins: [
+    magicLinkClient(),
     inferAdditionalFields({
       user: {
-        adultConfirmed: { type: "boolean", required: true },
-        privacyPolicyVersion: { type: "string", required: true },
+        adultConfirmed: { type: "boolean", required: false, input: false },
+        privacyPolicyVersion: { type: "string", required: false, input: false },
       },
     }),
   ],

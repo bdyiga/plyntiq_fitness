@@ -1,0 +1,58 @@
+name: Deploy
+
+# Deploys the real app (one Worker: API + web app, D1 database) to Cloudflare.
+# Runs only when started by hand: Actions → Deploy → Run workflow.
+# Needs these repository settings (Settings → Secrets and variables → Actions),
+# set up as docs/deployment.md describes:
+#   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, RESEND_API_KEY
+#   Variables: MAIL_FROM, and optionally APP_ORIGIN for a custom domain
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install (npm 12 honours the allowScripts list in package.json)
+        run: npx -y npm@12.2.1 ci
+      - name: Test before deploying
+        run: npm run typecheck && npm test
+      - name: Build the web app
+        run: npm run build --workspace @plyntiq/web
+      - name: Prepare the database, address and secrets
+        id: prepare
+        working-directory: apps/api
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+        run: node scripts/prepare-deploy.mjs
+      - name: Apply database migrations
+        working-directory: apps/api
+        run: npx wrangler d1 migrations apply DB --remote --config wrangler.deploy.json
+      - name: Deploy the Worker
+        working-directory: apps/api
+        run: |
+          npx wrangler deploy --config wrangler.deploy.json --secrets-file "${{ steps.prepare.outputs.secrets_file }}"
+          rm -f "${{ steps.prepare.outputs.secrets_file }}"
+      - name: Check the app answers
+        run: |
+          sleep 5
+          curl --fail --silent --show-error "${{ steps.prepare.outputs.origin }}/api/health"
+          echo "Plyntiq is live at ${{ steps.prepare.outputs.origin }}"

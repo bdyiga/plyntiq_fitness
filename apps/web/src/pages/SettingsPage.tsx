@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CoachSharing } from "../components/CoachSharing";
-import { Button, Card, Field, FormError, Segmented } from "../components/ui";
+import { Button, Card, FormError, Segmented } from "../components/ui";
+import { downloadExport } from "../lib/export";
 import { setThemePreference, useThemePreference, type ThemePreference } from "../lib/theme";
 import { authClient } from "../lib/auth-client";
 import { useMe } from "../lib/use-me";
@@ -12,6 +13,9 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSent, setDeleteSent] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const theme = useThemePreference();
 
   async function signOut() {
@@ -20,17 +24,26 @@ export function SettingsPage() {
     navigate("/", { replace: true });
   }
 
-  async function deleteAccount(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const password = String(new FormData(e.currentTarget).get("password") ?? "");
-    if (!window.confirm("Permanently delete your account and all of your training data? This cannot be undone.")) return;
-    const { error } = await authClient.deleteUser({ password });
+  async function requestDeletion() {
+    setDeleteError(null);
+    const { error } = await authClient.deleteUser({});
     if (error) {
-      setDeleteError("We couldn't delete your account. Check your password and try again.");
+      setDeleteError(error.status === 429 ? "Too many requests. Please wait a few minutes." : "We couldn't send the email. Please try again.");
       return;
     }
-    queryClient.clear();
-    navigate("/", { replace: true });
+    setDeleteSent(true);
+  }
+
+  async function exportData() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      await downloadExport();
+    } catch {
+      setExportError("We couldn't build your export. Please try again.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
@@ -65,20 +78,29 @@ export function SettingsPage() {
       <Card>
         <h2 className="font-semibold">Your data</h2>
         <p className="mt-1 text-ink-2">Download everything Plyntiq stores about you as a JSON file.</p>
-        <a href="/api/me/export" className="mt-3 inline-block font-medium text-accent underline">
-          Export my data
-        </a>
+        <FormError message={exportError} />
+        <div className="mt-3">
+          <Button type="button" variant="secondary" wide={false} disabled={exporting} onClick={exportData}>
+            {exporting ? "Preparing your file…" : "Export my data"}
+          </Button>
+        </div>
       </Card>
       <Card>
         <h2 className="font-semibold text-danger">Delete account</h2>
         <p className="mt-1 text-ink-2">This permanently deletes your account, profile and all of your training records.</p>
-        <form onSubmit={deleteAccount} className="mt-4 max-w-sm space-y-3">
-          <FormError message={deleteError} />
-          <Field label="Confirm with your password" name="password" type="password" autoComplete="current-password" required />
-          <Button type="submit" variant="danger">
-            Delete my account
-          </Button>
-        </form>
+        {deleteSent ? (
+          <p role="status" className="mt-4 text-ink-2">
+            We emailed a link to <span className="font-semibold text-ink">{me?.user.email}</span>. Open it on this device within an hour to
+            finish deleting your account. Nothing is deleted until you do.
+          </p>
+        ) : (
+          <div className="mt-4 max-w-sm space-y-3">
+            <FormError message={deleteError} />
+            <Button type="button" variant="danger" onClick={requestDeletion}>
+              Email me a link to delete my account
+            </Button>
+          </div>
+        )}
       </Card>
     </div>
   );

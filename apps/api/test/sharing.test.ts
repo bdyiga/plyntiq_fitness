@@ -2,7 +2,7 @@ import type { CreatedShareLinkDto, SharedViewDto, ShareLinkDto } from "@plyntiq/
 import { MAX_ACTIVE_SHARE_LINKS } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { countRows, createTestClient, PASSWORD, registerUser, send, VALID_PROFILE, type TestClient } from "./helpers";
+import { countRows, createTestClient, deleteAccount, registerUser, send, type TestClient, VALID_PROFILE } from "./helpers";
 
 const SHARE = { label: "Coach Ruiz", scopes: ["assessments", "profile"], expiresInDays: 90 };
 
@@ -223,9 +223,9 @@ describe("coach share links", () => {
 
   it("is deleted with the account, and the link stops working", async () => {
     const client = createTestClient();
-    const { cookie, body } = await setUpAthlete(client);
+    const { cookie, body, email } = await setUpAthlete(client);
     const { path } = await createShare(client, cookie);
-    const res = await client.request("/api/auth/delete-user", { method: "POST", cookie, body: JSON.stringify({ password: PASSWORD }) });
+    const res = await deleteAccount(client, cookie, email);
     expect(res.status).toBe(200);
     expect(await countRows("share_links", "user_id = ?", body.user.id)).toBe(0);
     expect((await view(client, path)).status).toBe(404);

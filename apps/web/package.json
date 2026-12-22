@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "build:demo": "vite build --config demo.vite.config.ts && mv dist-demo/demo.html dist-demo/index.html && rm -f dist-demo/_headers",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

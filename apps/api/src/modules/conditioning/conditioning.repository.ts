@@ -92,13 +92,6 @@ export async function deleteConditioning(db: Database, userId: string, id: strin
   return deleted.length > 0;
 }
 
-/** All of an athlete's sessions, oldest first (export). */
-export async function allConditioning(db: Database, userId: string): Promise<ConditioningSessionDto[]> {
-  const t = conditioningSessions;
-  const rows = await db.select().from(t).where(eq(t.userId, userId)).orderBy(asc(t.sessionDate), asc(t.createdAt));
-  return rows.map(toDto);
-}
-
 function toDto(row: Row): ConditioningSessionDto {
   return {
     id: row.id,

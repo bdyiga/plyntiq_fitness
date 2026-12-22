@@ -17,12 +17,16 @@ const links = [
   { to: "/settings", label: "Settings", icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" /></>) },
 ];
 
-/** Sidebar on desktop, bottom tab bar on phones (spec §14). */
+/**
+ * Sidebar on desktop, bottom tab bar on phones (spec §14). The frame is a
+ * night panel (navy in both themes, as on the landing page); the work area
+ * is faint graph paper.
+ */
 export function AppLayout() {
   return (
     <div className="min-h-screen md:grid md:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-surface px-4 py-6 md:flex">
-        <Wordmark className="px-2" />
+      <aside className="night-grid sticky top-0 hidden h-screen flex-col bg-night px-4 py-6 text-night-ink md:flex">
+        <Wordmark tone="night" className="px-2" />
         <nav aria-label="Main" className="mt-10">
           <ul className="space-y-1">
             {links.map((l) => (
@@ -30,8 +34,8 @@ export function AppLayout() {
                 <NavLink
                   to={l.to}
                   className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ${
-                      isActive ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink"
+                    `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sand ${
+                      isActive ? "bg-sand text-on-sand" : "text-night-ink-2 hover:bg-night-ink/10 hover:text-night-ink"
                     }`
                   }
                 >
@@ -42,25 +46,29 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
-        <p className="mt-auto px-2 text-xs text-ink-2">Your Training. Decoded.</p>
+        <p className="mt-auto border-t border-night-line/25 px-2 pt-4 text-xs font-bold uppercase tracking-[0.16em] text-night-line">Your Training. Decoded.</p>
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center border-b border-line bg-bg/95 px-4 py-3 backdrop-blur md:hidden">
-        <Wordmark />
+      <header className="night-grid sticky top-0 z-30 flex items-center bg-night px-4 py-3 text-night-ink md:hidden">
+        <Wordmark tone="night" />
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 md:pb-12 md:pt-10">
-        <Outlet />
-      </main>
+      <div className="paper-grid min-h-screen bg-bg">
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 md:pb-12 md:pt-10">
+          <Outlet />
+        </main>
+      </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 bg-night pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="grid grid-cols-6">
           {links.map((l) => (
             <li key={l.to}>
               <NavLink
                 to={l.to}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold ${isActive ? "text-ink" : "text-ink-2"}`
+                  `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[10.5px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand ${
+                    isActive ? "border-sand text-sand" : "border-transparent text-night-ink-2"
+                  }`
                 }
               >
                 {l.icon}

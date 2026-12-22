@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
 import { ReadinessCard } from "../components/Readiness";
 import { Direction, InsightPanel } from "../components/TranslationExplorer";
-import { EmptyState, Segmented, Skeleton } from "../components/ui";
+import { ButtonLink, EmptyState, Segmented, Skeleton } from "../components/ui";
 import { formatTrainingDate } from "../lib/format";
 import {
   formatValue,
@@ -42,19 +42,25 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-semibold text-ink-2">
-            {[sport?.name, position?.name].filter(Boolean).join(" · ")}
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{me.user.name}</h1>
-          <p className="mt-1 text-ink-2">
-            Goal: <span className="font-semibold text-ink">{goal?.name}</span>{" "}
-            <Link to="/onboarding" className="text-sm font-semibold text-accent underline">Change</Link>
-          </p>
+      <header className="night-grid relative overflow-hidden rounded-3xl bg-night p-6 text-night-ink sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">
+              {[sport?.name, position?.name].filter(Boolean).join(" · ") || "Your dashboard"}
+            </p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em] sm:text-5xl">{me.user.name}</h1>
+            <p className="mt-2 text-night-ink-2">
+              Goal: <span className="font-bold text-night-ink">{goal?.name}</span>{" "}
+              <Link to="/onboarding" className="text-sm font-semibold text-sand underline underline-offset-2">Change</Link>
+            </p>
+          </div>
+          <ButtonLink to="/log" variant="night" arrow>Log a session</ButtonLink>
         </div>
-        <Segmented label="Comparison period" options={RANGES} value={range} onChange={setRange} />
       </header>
+
+      <div className="flex justify-end">
+        <Segmented label="Comparison period" options={RANGES} value={range} onChange={setRange} />
+      </div>
 
       {isPending || !data ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div>
@@ -120,7 +126,7 @@ function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; 
         <Highlight metric={jump} data={data} from={from} to={to} weeks={weeks} link="/history?tab=assessments" />
         <div className="rounded-2xl border border-line bg-surface p-4">
           <p className="text-sm font-semibold text-ink-2">Training consistency</p>
-          <p className="tabular mt-1 text-3xl font-bold tracking-tight">
+          <p className="tabular mt-1 text-4xl font-extrabold tracking-[-0.03em]">
             {formatValue(sessions / weeks, 1)} <span className="text-base font-semibold text-ink-2">sessions / week</span>
           </p>
           <p className="tabular mt-1 text-sm text-ink-2">
@@ -131,7 +137,7 @@ function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; 
 
       <section aria-labelledby="translation-preview" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="translation-preview" className="text-xl font-bold tracking-tight">Performance Translation</h2>
+          <h2 id="translation-preview" className="text-xl font-extrabold tracking-tight">Performance Translation</h2>
           <Link to="/performance" className="text-sm font-semibold text-accent underline">Open the explorer</Link>
         </div>
         <InsightPanel insight={insight} />
@@ -139,7 +145,7 @@ function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; 
 
       <section aria-labelledby="recent" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="recent" className="text-xl font-bold tracking-tight">Recent activity</h2>
+          <h2 id="recent" className="text-xl font-extrabold tracking-tight">Recent activity</h2>
           <Link to="/log" className="text-sm font-semibold text-accent underline">Log something</Link>
         </div>
         <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
@@ -172,7 +178,7 @@ function Highlight({ metric, data, from, to, weeks, link }: { metric: Metric; da
       <p className="text-sm font-semibold text-ink-2">{label}</p>
       {latest ? (
         <>
-          <p className="tabular mt-1 text-3xl font-bold tracking-tight">
+          <p className="tabular mt-1 text-4xl font-extrabold tracking-[-0.03em]">
             {formatValue(latest.value, metric.meta.decimals)} <span className="text-base font-semibold text-ink-2">{unit}</span>
           </p>
           <p className="tabular mt-1 text-sm">

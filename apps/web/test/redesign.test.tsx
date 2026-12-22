@@ -103,5 +103,8 @@ describe("dashboard", () => {
     await waitFor(() => expect(within(highlights).getByRole("link", { name: /20 m sprint time/ })).toHaveTextContent("3.10 s"));
     expect(within(highlights).getByRole("link", { name: /20 m sprint time/ })).toHaveTextContent("▲ Better");
     expect(screen.getByRole("region", { name: "Recent activity" })).toHaveTextContent("20 m sprint");
+    // The navy header card leads with the athlete and one main action.
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ME.user.name);
+    expect(screen.getByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
   });
 });

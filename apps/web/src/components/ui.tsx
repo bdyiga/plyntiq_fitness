@@ -155,13 +155,15 @@ export function FormError({ message }: { message: string | null }) {
 
 export function AuthShell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      <Wordmark className="mb-8 justify-center" />
-      <Card>
-        <h1 className="mb-6 text-2xl font-bold tracking-tight">{title}</h1>
-        {children}
-      </Card>
-    </main>
+    <div className="paper-grid min-h-screen bg-bg">
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+        <Wordmark className="mb-8 justify-center" />
+        <Card>
+          <h1 className="mb-6 text-2xl font-extrabold tracking-tight">{title}</h1>
+          {children}
+        </Card>
+      </main>
+    </div>
   );
 }
 
@@ -255,7 +257,7 @@ export function TextAreaField({ label, error, id, ...props }: TextAreaFieldProps
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">{title}</h1>
       {children}
     </div>
   );

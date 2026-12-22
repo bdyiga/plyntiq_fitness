@@ -11,8 +11,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
 import { useParams } from "react-router";
-import { Card } from "../components/ui";
 import { ReadinessBreakdown, ReadinessRing } from "../components/Readiness";
+import { Card, Wordmark } from "../components/ui";
 import { api, ApiRequestError, queryKeys } from "../lib/api";
 import { formatDuration, formatNumber, formatTrainingDate, localToday, methodLabel } from "../lib/format";
 import { buildReadiness, percent, readinessTarget, useSportTests } from "../lib/readiness";
@@ -31,8 +31,9 @@ export function SharedViewPage() {
   });
 
   return (
+    <div className="paper-grid min-h-screen bg-bg">
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-      <p className="text-lg font-bold tracking-tight text-accent">Plyntiq</p>
+      <Wordmark />
       {isLoading ? (
         <p className="text-ink-2">Loading…</p>
       ) : error || !data ? (
@@ -48,6 +49,7 @@ export function SharedViewPage() {
         <SharedView data={data} />
       )}
     </main>
+    </div>
   );
 }
 
@@ -58,10 +60,11 @@ function SharedView({ data }: { data: SharedViewDto }) {
   const p = data.profile;
   return (
     <>
-      <header>
-        <h1 className="text-2xl font-semibold">{data.athleteName}</h1>
-        <p className="text-sm text-ink-2">
-          Shared with {data.label} · read-only · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
+      <header className="night-grid rounded-3xl bg-night p-6 text-night-ink">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">Athlete card · read-only</p>
+        <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">{data.athleteName}</h1>
+        <p className="mt-2 text-sm text-night-ink-2">
+          Shared with {data.label} · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
         </p>
       </header>
 

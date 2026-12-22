@@ -8,6 +8,7 @@ import {
   createAssessment,
   deleteAssessment,
   getAssessment,
+  getCameraFrames,
   listAssessments,
   listDefinitions,
   updateAssessment,
@@ -34,6 +35,11 @@ export const assessmentRoutes = new Hono<AppEnv>()
   .get("/:id", async (c) => {
     const result = await getAssessment(c.var.db, requireUserId(c), c.req.param("id"));
     return result ? c.json({ result }) : notFound(c);
+  })
+  /** The two frames a camera-timed result was read from. */
+  .get("/:id/camera", async (c) => {
+    const frames = await getCameraFrames(c.var.db, requireUserId(c), c.req.param("id"));
+    return frames ? c.json({ camera: frames }) : notFound(c);
   })
   .patch("/:id", async (c) => {
     const input = await parseJson(c, updateAssessmentSchema);

@@ -64,6 +64,13 @@
       "when": 1797980835237,
       "tag": "0008_benchmark_sex",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797981360582,
+      "tag": "0009_camera_timings",
+      "breakpoints": true
     }
   ]
 }

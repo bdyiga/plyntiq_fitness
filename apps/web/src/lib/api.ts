@@ -2,6 +2,7 @@ import type {
   ApiError,
   AssessmentDefinitionDto,
   AssessmentResultDto,
+  CameraFramesDto,
   ConsentInput,
   ConditioningSessionDto,
   CreateAssessmentInput,
@@ -116,6 +117,9 @@ export const api = {
     request<{ result: AssessmentResultDto }>(`/api/assessments/${encodeURIComponent(id)}`, json("PATCH", input)).then(
       (r) => r.result,
     ),
+  /** The two frames a camera-timed result was read from. */
+  cameraFrames: (id: string) =>
+    request<{ camera: CameraFramesDto }>(`/api/assessments/${encodeURIComponent(id)}/camera`).then((r) => r.camera),
   deleteAssessment: (id: string) =>
     request<void>(`/api/assessments/${encodeURIComponent(id)}`, { method: "DELETE" }),
 

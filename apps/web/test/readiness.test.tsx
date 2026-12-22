@@ -24,6 +24,7 @@ const result = (id: string, definitionId: "sprint_20m" | "vertical_jump", daysAg
   footwear: null,
   conditionsNote: null,
   notes: null,
+  camera: null,
   createdAt: "",
   updatedAt: "",
 });
@@ -130,7 +131,8 @@ describe("readiness on the coach link", () => {
       : null,
     workouts: null,
     conditioning: null,
-    assessments: RESULTS.map(({ definitionId, assessedOn, value, unit, valueCanonical, method }) => ({ definitionId, assessedOn, value, unit, valueCanonical, method, surface: null, footwear: null })),
+    cameraProof: null,
+    assessments: RESULTS.map(({ definitionId, assessedOn, value, unit, valueCanonical, method }) => ({ definitionId, assessedOn, value, unit, valueCanonical, method, surface: null, footwear: null, camera: null })),
   });
 
   it("shows when the athlete shares their profile and results", async () => {

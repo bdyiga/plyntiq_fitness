@@ -5,6 +5,7 @@ const ITEMS = [
   { to: "/workouts/new", title: "Strength workout", text: "Sets, reps and load. Repeat your last workout in one tap." },
   { to: "/conditioning/new", title: "Conditioning", text: "Runs, sprints and intervals with session RPE." },
   { to: "/assessments/new", title: "Sprint or jump test", text: "20 m sprint or vertical jump, with how it was measured." },
+  { to: "/assessments/camera", title: "Camera sprint", text: "Film a 20 m sprint and mark the start and finish frames." },
 ];
 
 /** One-handed starting point for logging between sets (spec §11). */
@@ -12,7 +13,7 @@ export function LogPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Log" />
-      <ul className="grid gap-3 sm:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {ITEMS.map((i) => (
           <li key={i.to}>
             <Link

@@ -34,11 +34,11 @@ const jumps: [number, number][] = [[11, 54], [7, 55.5], [3, 56], [0, 57.5]];
 const assessments: AssessmentResultDto[] = [
   ...sprints.map(([w, s, method], i) => ({
     id: `sa${i}`, definitionId: "sprint_20m" as const, assessedOn: day(w, 2), value: s, unit: "s" as const, valueCanonical: s, method,
-    surface: "grass" as const, footwear: "boots" as const, conditionsNote: null, notes: null, createdAt: "", updatedAt: "",
+    surface: "grass" as const, footwear: "boots" as const, conditionsNote: null, notes: null, camera: null, createdAt: "", updatedAt: "",
   })),
   ...jumps.map(([w, cm], i) => ({
     id: `ja${i}`, definitionId: "vertical_jump" as const, assessedOn: day(w, 2), value: cm, unit: "cm" as const, valueCanonical: cm, method: "jump_mat" as const,
-    surface: null, footwear: null, conditionsNote: null, notes: null, createdAt: "", updatedAt: "",
+    surface: null, footwear: null, conditionsNote: null, notes: null, camera: null, createdAt: "", updatedAt: "",
   })),
 ];
 

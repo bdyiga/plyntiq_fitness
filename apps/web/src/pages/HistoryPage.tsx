@@ -211,6 +211,19 @@ function ConditioningSummary({ session }: { session: ConditioningSessionDto }) {
   );
 }
 
+/** Marks a result read from marked video frames, which a coach can check. */
+export function CameraBadge() {
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-night px-2 py-0.5 align-middle text-[11px] font-bold uppercase tracking-wider text-sand">
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="1.5" y="4" width="9" height="8" rx="1.5" />
+        <path d="M10.5 7l4-2v6l-4-2" />
+      </svg>
+      Camera-timed
+    </span>
+  );
+}
+
 function AssessmentSummary({ result }: { result: AssessmentResultDto }) {
   const definition = ASSESSMENT_DEFINITIONS.find((d) => d.id === result.definitionId);
   return (
@@ -223,6 +236,7 @@ function AssessmentSummary({ result }: { result: AssessmentResultDto }) {
           {formatNumber(result.value)} {result.unit}
         </span>{" "}
         · {methodLabel(result.method)}
+        {result.camera && <CameraBadge />}
       </p>
       {result.conditionsNote && <p className="mt-1 text-sm text-ink-2">{result.conditionsNote}</p>}
     </div>

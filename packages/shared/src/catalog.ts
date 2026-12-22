@@ -93,6 +93,8 @@ export const ASSESSMENT_METHODS = {
   hand_timed: "Hand timing",
   timing_gates: "Timing gates",
   video_app: "Video app",
+  /** Timed in Plyntiq from a phone video, with the start and finish frames kept as proof. */
+  plyntiq_camera: "Plyntiq camera timing",
   jump_mat: "Jump mat",
   force_plate: "Force plate",
   wall_reach: "Wall / Vertec reach",
@@ -132,7 +134,7 @@ export const ASSESSMENT_DEFINITIONS = [
     betterDirection: "lower",
     min: 2,
     max: 10,
-    methods: ["hand_timed", "timing_gates", "video_app", "other"],
+    methods: ["hand_timed", "timing_gates", "video_app", "plyntiq_camera", "other"],
   },
   {
     id: "vertical_jump",
@@ -233,6 +235,7 @@ export const SHARE_SCOPES = {
   workouts: "Strength workouts",
   conditioning: "Conditioning sessions",
   assessments: "Sprint and jump results",
+  camera_proof: "Video frames of camera-timed sprints",
 } as const;
 export type ShareScope = keyof typeof SHARE_SCOPES;
 

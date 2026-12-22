@@ -13,6 +13,11 @@ export async function buildExport(): Promise<Blob> {
     fetchAllPages(api.conditioningList),
     fetchAllPages(api.assessments),
   ]);
+  // Camera-timed results: their frames, one request each (lists leave them out to stay small).
+  const cameraTimings = [];
+  for (const r of assessmentResults) {
+    if (r.camera) cameraTimings.push({ assessmentId: r.id, ...(await api.cameraFrames(r.id)) });
+  }
   const { pagedSections: _paged, ...rest } = base;
   const byDate = <T,>(key: keyof T) => (a: T, b: T) => String(a[key]).localeCompare(String(b[key]));
   const file = {
@@ -20,6 +25,7 @@ export async function buildExport(): Promise<Blob> {
     workouts: [...workouts].sort(byDate("workoutDate")),
     conditioning: [...conditioning].sort(byDate("sessionDate")),
     assessmentResults: [...assessmentResults].sort(byDate("assessedOn")),
+    cameraTimings,
   };
   return new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
 }

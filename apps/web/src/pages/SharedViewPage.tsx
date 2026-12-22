@@ -8,13 +8,16 @@ import {
   SPORTS,
   type SharedViewDto,
 } from "@plyntiq/shared";
+import type { ReadinessReport } from "@plyntiq/analytics";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
 import { useParams } from "react-router";
+import { AthleteCard, CameraProofList } from "../components/AthleteCard";
 import { ReadinessBreakdown, ReadinessRing } from "../components/Readiness";
 import { Card, Wordmark } from "../components/ui";
 import { api, ApiRequestError, queryKeys } from "../lib/api";
 import { formatDuration, formatNumber, formatTrainingDate, localToday, methodLabel } from "../lib/format";
+import { bestCameraSprint, cardSubtitle } from "../lib/athlete-card";
 import { buildReadiness, percent, readinessTarget, useSportTests } from "../lib/readiness";
 import { CONDITIONING_TYPE_LABELS } from "./ConditioningFormPage";
 
@@ -58,15 +61,35 @@ const name = <T extends { id: string; name: string }>(list: readonly T[], id: st
 
 function SharedView({ data }: { data: SharedViewDto }) {
   const p = data.profile;
+  const report = useSharedReadiness(p, data.assessments);
+  const sprint =
+    bestCameraSprint(data.assessments ?? []) ??
+    bestCameraSprint((data.cameraProof ?? []).map(({ value, assessedOn, fps, slowMotion, precisionS }) => ({ definitionId: "sprint_20m", value, assessedOn, camera: { fps, slowMotion, precisionS } })));
   return (
     <>
-      <header className="night-grid rounded-3xl bg-night p-6 text-night-ink">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">Athlete card · read-only</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">{data.athleteName}</h1>
-        <p className="mt-2 text-sm text-night-ink-2">
-          Shared with {data.label} · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
-        </p>
-      </header>
+      {data.cameraProof ? (
+        <>
+          <AthleteCard
+            card={{
+              name: data.athleteName,
+              subtitle: p ? cardSubtitle(p) : "",
+              sprint,
+              readiness: p && report?.score != null ? { score: report.score, line: readinessTarget(p).line } : null,
+            }}
+          />
+          <p className="text-sm text-ink-2">
+            Shared with {data.label} · read-only · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
+          </p>
+        </>
+      ) : (
+        <header className="night-grid rounded-3xl bg-night p-6 text-night-ink">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">Athlete card · read-only</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-[-0.03em]">{data.athleteName}</h1>
+          <p className="mt-2 text-sm text-night-ink-2">
+            Shared with {data.label} · link lasts until {new Date(data.expiresAt).toLocaleDateString()}
+          </p>
+        </header>
+      )}
 
       {p && (
         <Section title="Profile">
@@ -81,7 +104,16 @@ function SharedView({ data }: { data: SharedViewDto }) {
         </Section>
       )}
 
-      {p && data.assessments && <SharedReadiness profile={p} assessments={data.assessments} />}
+      {p && report && report.status !== "no_benchmarks" && report.status !== "choose_benchmarks" && <SharedReadiness profile={p} report={report} />}
+
+      {data.cameraProof && (
+        <Section title="Camera-timed sprints">
+          <p className="mb-3 text-sm text-ink-2">
+            Each time was read from two frames of the athlete's video: the first movement and the chest crossing 20 m. Check the frames yourself.
+          </p>
+          <CameraProofList proofs={data.cameraProof} />
+        </Section>
+      )}
 
       {data.assessments && (
         <Section title="Sprint and jump results">
@@ -156,13 +188,15 @@ function SharedView({ data }: { data: SharedViewDto }) {
  * when the athlete shared both. It's calculated in the browser from what the
  * link already returns; nothing extra is shared.
  */
-function SharedReadiness({ profile, assessments }: { profile: NonNullable<SharedViewDto["profile"]>; assessments: NonNullable<SharedViewDto["assessments"]> }) {
-  const sportTests = useSportTests(profile.primarySportId);
-  const report = useMemo(
-    () => (sportTests.data ? buildReadiness(profile, assessments, sportTests.data, localToday()) : null),
+function useSharedReadiness(profile: SharedViewDto["profile"], assessments: SharedViewDto["assessments"]) {
+  const sportTests = useSportTests(profile && assessments ? profile.primarySportId : undefined);
+  return useMemo(
+    () => (profile && assessments && sportTests.data ? buildReadiness(profile, assessments, sportTests.data, localToday()) : null),
     [profile, assessments, sportTests.data],
   );
-  if (!report || report.status === "no_benchmarks") return null;
+}
+
+function SharedReadiness({ profile, report }: { profile: NonNullable<SharedViewDto["profile"]>; report: ReadinessReport }) {
   const target = readinessTarget(profile);
   return (
     <Section title="Selection readiness">

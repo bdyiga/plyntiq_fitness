@@ -165,7 +165,9 @@ export function signInSampleAthlete() {
     [[45, 3.28], [24, 3.21], [6, 3.16]].forEach(([d, s]) =>
       addAssessment(u!, { definitionId: "sprint_20m", assessedOn: daysAgo(d!), value: s!, unit: "s", method: "timing_gates", surface: "grass", footwear: "boots", conditionsNote: null, notes: null }),
     );
-    addAssessment(u, { definitionId: "vertical_jump", assessedOn: daysAgo(6), value: 58, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null });
+    [[45, 54], [24, 56], [6, 58]].forEach(([d, cm]) =>
+      addAssessment(u!, { definitionId: "vertical_jump", assessedOn: daysAgo(d!), value: cm!, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null }),
+    );
     addConditioning(u, { sessionDate: daysAgo(3), type: "intervals", durationS: 1500, distanceValue: 4.2, distanceUnit: "km", sessionRpe: 7, notes: null });
     addConditioning(u, { sessionDate: daysAgo(10), type: "run", durationS: 1800, distanceValue: 5, distanceUnit: "km", sessionRpe: 5, notes: null });
   }
@@ -277,6 +279,20 @@ export const demoAuth = {
   },
 };
 
+/**
+ * Made-up benchmarks so the demo can show a readiness score. They are NOT real
+ * data and say so on screen; the real app serves only reviewed, sourced rows
+ * from position_benchmarks.
+ */
+const SAMPLE_TITLE = "Sample benchmark for this demo, not real data";
+const SAMPLE_BENCHMARKS = [
+  { sportId: "rugby_union", id: "demo-ru-sprint-back", definitionId: "sprint_20m", positionId: null, positionGroup: "back", competitionLevel: null, statistic: "mean", valueCanonical: 3.0, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
+  { sportId: "rugby_union", id: "demo-ru-sprint-fwd", definitionId: "sprint_20m", positionId: null, positionGroup: "forward", competitionLevel: null, statistic: "mean", valueCanonical: 3.25, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
+  { sportId: "rugby_union", id: "demo-ru-jump", definitionId: "vertical_jump", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 62, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
+  { sportId: "rugby_sevens", id: "demo-r7-sprint", definitionId: "sprint_20m", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 2.95, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
+  { sportId: "rugby_sevens", id: "demo-r7-jump", definitionId: "vertical_jump", positionId: null, positionGroup: null, competitionLevel: null, statistic: "mean", valueCanonical: 63, sourceTitle: SAMPLE_TITLE, sourceUrl: null, sourceDoi: null },
+] as const;
+
 /* ---------- routes ---------- */
 
 async function route(method: string, url: URL, body: unknown): Promise<Response> {
@@ -294,7 +310,7 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
       sportId,
       assessments: SPORT_ASSESSMENTS[sportId],
       positions: SPORT_POSITIONS.filter((x) => x.sportId === sportId).map(({ id, name, group }) => ({ id, name, group })),
-      benchmarks: [],
+      benchmarks: SAMPLE_BENCHMARKS.filter((b) => b.sportId === sportId).map(({ sportId: _s, ...b }) => b),
     });
   }
   if (method === "GET" && seg[0] === "share" && seg[1]) {

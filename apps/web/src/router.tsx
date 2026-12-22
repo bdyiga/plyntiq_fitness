@@ -20,6 +20,7 @@ const landing = () => import("./pages/LandingPage").then((m) => ({ Component: m.
 const dashboard = () => import("./pages/DashboardPage").then((m) => ({ Component: m.DashboardPage }));
 const coach = () => import("./pages/CoachPage").then((m) => ({ Component: m.CoachPage }));
 const importPage = () => import("./pages/ImportPage").then((m) => ({ Component: m.ImportPage }));
+const readiness = () => import("./pages/ReadinessPage").then((m) => ({ Component: m.ReadinessPage }));
 const performance = () => import("./pages/PerformancePage").then((m) => ({ Component: m.PerformancePage }));
 
 export const routes: RouteObject[] = [
@@ -47,6 +48,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/dashboard", lazy: dashboard },
           { path: "/performance", lazy: performance },
+          { path: "/readiness", lazy: readiness },
           { path: "/coach", lazy: coach },
           { path: "/import", lazy: importPage },
           { path: "/log", element: <LogPage /> },

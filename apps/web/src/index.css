@@ -285,3 +285,13 @@ select {
 [data-theme="dark"] select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%23a8b6bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
+
+/* Readiness ring: the arc draws in from empty, like a stopwatch hand (global reduced-motion rule above turns it off). */
+@keyframes readiness-draw {
+  from {
+    stroke-dasharray: 0 400;
+  }
+}
+.readiness-arc {
+  animation: readiness-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}

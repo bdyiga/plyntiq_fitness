@@ -14,9 +14,11 @@ Training records (custom exercises, workouts and sets, conditioning sessions, sp
 
 Optional profile fields (2026-12-21): position, whether the athlete is on a team or training for tryouts, and team level.
 
+Optional benchmark group (2026-12-22): men's or women's benchmarks, chosen by the athlete. It is used only to pick which published benchmarks the readiness score compares them with, is shown on a coach link only with the profile scope, and is never inferred.
+
 **Coach share links:** the athlete chooses what each link shows and for how long (30–365 days), and can turn it off at any time. A coach sees only those records, never notes or email. We store a hash of the link, its label, scopes, expiry, and a view count with the last view time (no coach IP or identity). Team tables exist for the v2 team plan; a membership shares nothing until the athlete opts in.
 
-**Not collected:** date of birth, sex, body measurements, location or device sensors.
+**Not collected:** date of birth, sex (beyond the optional benchmark group above), body measurements, location or device sensors.
 
 ## Athlete rights
 - **Export:** Settings → Export my data, a full JSON file built in the browser from `GET /api/me/export` and the record lists.

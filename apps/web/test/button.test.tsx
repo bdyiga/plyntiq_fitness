@@ -27,8 +27,12 @@ describe("sweep pill button", () => {
       <MemoryRouter>
         <ButtonLink to="/register" size="lg" arrow>Start Tracking</ButtonLink>
         <ButtonAnchor href="#explore" variant="inverse">Try it</ButtonAnchor>
+        <ButtonLink to="/register" variant="night">Join</ButtonLink>
       </MemoryRouter>,
     );
+    const night = screen.getByRole("link", { name: "Join" });
+    expect(night).toHaveClass("sweep", "sweep-night");
+    expect(night.querySelector(".sweep-fill")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Start Tracking" })).toHaveAttribute("href", "/register");
     expect(screen.getByRole("link", { name: "Try it" })).toHaveClass("sweep", "sweep-inverse");
   });

@@ -49,7 +49,7 @@ describe("saving a camera-timed sprint", () => {
     const api = mockApi({ "POST /api/assessments": { result: { id: "r1" } as AssessmentResultDto } });
     const router = renderForm(CAMERA);
     expect(screen.getByText("3.05 s")).toBeInTheDocument();
-    expect(screen.getByText(/±0\.004 s \(240 real frames per second\)/)).toBeInTheDocument();
+    expect(screen.getByText("±0.004 s · 240 fps")).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Save camera-timed sprint" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/history"));
     expect(api.sent("POST", "/api/assessments")[0]!.body).toMatchObject({ value: 3.05, unit: "s", method: "plyntiq_camera", camera: CAMERA });
@@ -57,7 +57,7 @@ describe("saving a camera-timed sprint", () => {
 
   it("won't save a video with too few frames, or a slow-motion time left uncorrected", () => {
     renderForm({ ...CAMERA, fps: 30 });
-    expect(screen.getByText(/too few frames per second/)).toBeInTheDocument();
+    expect(screen.getByText(/Too few frames per second/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save camera-timed sprint" })).toBeDisabled();
   });
 

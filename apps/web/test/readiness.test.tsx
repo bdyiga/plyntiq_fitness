@@ -82,7 +82,7 @@ describe("selection readiness page", () => {
     renderRoute("/readiness");
     // Sprint 3.3 vs 3.0 = 90.9%, jump 52 vs 60 = 86.7%, average 88.8%.
     expect(await screen.findByText(/ready for club rugby union tryouts/)).toHaveTextContent("89% ready for club rugby union tryouts");
-    expect(screen.getByText("Position: Centre")).toBeInTheDocument();
+    expect(screen.getByText("Centre")).toBeInTheDocument();
     const sprint = screen.getByRole("heading", { name: "20 m sprint" }).closest("li")!;
     expect(within(sprint).getByText("91% of the benchmark")).toBeInTheDocument();
     expect(within(sprint).getByRole("link", { name: "Sample study (test data)" })).toHaveAttribute("href", "https://example.org/sample-study");

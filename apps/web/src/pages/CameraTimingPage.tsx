@@ -91,26 +91,34 @@ export function CameraTimingPage() {
     else setFinish(m);
   }
 
+  const next = !start ? "start" : !finish ? "finish" : null;
+
   return (
-    <div className="space-y-6">
-      <PageHeader title="Time a sprint with your camera" />
+    <div className="space-y-5">
+      <PageHeader title="Camera sprint" />
 
-      <Card>
-        <h2 className="font-bold">How to film it</h2>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm text-ink-2">
-          <li>Mark 0 m and 20 m with cones. Stand the phone side-on at the finish line, still (a tripod or a friend), so both the start and the finish line are in view.</li>
-          <li>Use slow motion if your phone has it. Normal video works at {CAMERA_MIN_FPS} frames per second or more.</li>
-          <li>Start from still, and keep running past the finish cone.</li>
-        </ol>
-        <label className="mt-4 block">
-          <span className="block text-sm font-semibold">Choose or record a video</span>
-          <input type="file" accept="video/*" onChange={onFile} className="mt-1.5 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-4 file:py-2 file:font-semibold" />
-        </label>
-        <p className="mt-2 text-xs text-ink-2">The video stays on your phone. Only the two frames you mark are saved, as proof of the time.</p>
-      </Card>
-
-      {url && (
+      {!url ? (
         <Card>
+          <p className="text-ink-2">Film a 20 m sprint side-on, then mark the start and finish frames.</p>
+          <label className="sweep mt-4 inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full px-5 font-bold focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-2">
+            <span>Choose or record a video</span>
+            <span className="sweep-fill" aria-hidden="true">
+              <span>Choose or record a video</span>
+            </span>
+            <input type="file" accept="video/*" onChange={onFile} className="sr-only" />
+          </label>
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-semibold text-accent">How to film it</summary>
+            <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-ink-2">
+              <li>Cones at 0 m and 20 m, both in view.</li>
+              <li>Phone still and side-on, ideally in slow motion.</li>
+              <li>Start from still and run through the finish.</li>
+            </ol>
+          </details>
+          <p className="mt-3 text-xs text-ink-2">The video stays on your phone. Only the two frames you mark are saved.</p>
+        </Card>
+      ) : (
+        <Card className="space-y-4">
           <video
             ref={video}
             src={url}
@@ -121,32 +129,8 @@ export function CameraTimingPage() {
             className="aspect-video w-full rounded-xl bg-night object-contain"
             aria-label="Your sprint video"
           />
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <SelectField
-              label={fpsDetected ? "Frame rate (measured)" : "Frame rate your phone recorded at"}
-              name="fps"
-              value={fps ?? ""}
-              onChange={(e) => {
-                setFps(Number(e.target.value) || null);
-                setFpsDetected(false);
-              }}
-            >
-              <option value="">Choose…</option>
-              {COMMON_FPS.map((f) => (
-                <option key={f} value={f}>
-                  {f} fps
-                </option>
-              ))}
-            </SelectField>
-            <SelectField label="Does it play in slow motion?" name="slowMotion" value={slowMotion} onChange={(e) => setSlowMotion(Number(e.target.value))}>
-              {CAMERA_SLOW_MOTION.map((n) => (
-                <option key={n} value={n}>
-                  {n === 1 ? "No, normal speed" : `Yes, ${n} times slower`}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          {fps && (
+
+          {fps ? (
             <>
               <input
                 type="range"
@@ -156,29 +140,60 @@ export function CameraTimingPage() {
                 value={t}
                 onChange={scrub}
                 aria-label="Position in the video"
-                className="mt-4 h-11 w-full accent-accent"
+                className="h-11 w-full accent-accent"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex gap-1.5" role="group" aria-label="Step through frames">
-                  {[-10, -1, 1, 10].map((n) => (
-                    <SecondaryButton key={n} onClick={() => go(n)} disabled={busy} aria-label={`${n > 0 ? "Forward" : "Back"} ${Math.abs(n)} ${Math.abs(n) === 1 ? "frame" : "frames"}`}>
-                      {n > 0 ? `+${n}` : `−${-n}`}
-                    </SecondaryButton>
-                  ))}
-                </div>
-                <p className="tabular text-sm text-ink-2">Frame {frameIndex(t, fps)}</p>
+              <div className="grid grid-cols-4 gap-2" role="group" aria-label="Step through frames">
+                {[-10, -1, 1, 10].map((n) => (
+                  <SecondaryButton key={n} onClick={() => go(n)} disabled={busy} aria-label={`${n > 0 ? "Forward" : "Back"} ${Math.abs(n)} ${Math.abs(n) === 1 ? "frame" : "frames"}`}>
+                    {n > 0 ? `+${n}` : `−${-n}`}
+                  </SecondaryButton>
+                ))}
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <SecondaryButton onClick={() => mark("start")} disabled={busy}>
-                  Mark start: first movement
-                </SecondaryButton>
-                <SecondaryButton onClick={() => mark("finish")} disabled={busy}>
-                  Mark finish: chest crosses 20 m
-                </SecondaryButton>
-              </div>
-              <MarkedFrames start={start} finish={finish} fps={fps} />
+              {next ? (
+                <Button onClick={() => mark(next)} disabled={busy}>
+                  {next === "start" ? "Mark start (first movement)" : "Mark finish (chest at 20 m)"}
+                </Button>
+              ) : null}
+              <MarkedFrames start={start} finish={finish} fps={fps} onRedo={(w) => (w === "start" ? setStart(null) : setFinish(null))} />
             </>
+          ) : (
+            <p className="text-sm text-ink-2">{busy ? "Reading the video…" : "Choose the frame rate below to start."}</p>
           )}
+
+          <details className="text-sm" open={!fps}>
+            <summary className="cursor-pointer font-semibold text-accent">
+              Video settings{fps ? `: ${fps} fps${slowMotion > 1 ? `, ${slowMotion}× slow motion` : ""}` : ""}
+            </summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <SelectField
+                label={fpsDetected ? "Frame rate (measured)" : "Frame rate"}
+                name="fps"
+                value={fps ?? ""}
+                onChange={(e) => {
+                  setFps(Number(e.target.value) || null);
+                  setFpsDetected(false);
+                }}
+              >
+                <option value="">Choose…</option>
+                {COMMON_FPS.map((f) => (
+                  <option key={f} value={f}>
+                    {f} fps
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField label="Plays in slow motion?" name="slowMotion" value={slowMotion} onChange={(e) => setSlowMotion(Number(e.target.value))}>
+                {CAMERA_SLOW_MOTION.map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "No" : `Yes, ${n}× slower`}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </details>
+          <label className="block text-center text-sm font-semibold text-accent underline">
+            Use a different video
+            <input type="file" accept="video/*" onChange={onFile} className="sr-only" />
+          </label>
         </Card>
       )}
 
@@ -193,16 +208,23 @@ export function CameraTimingPage() {
   );
 }
 
-function MarkedFrames({ start, finish, fps }: { start: Mark | null; finish: Mark | null; fps: number }) {
+function MarkedFrames({ start, finish, fps, onRedo }: { start: Mark | null; finish: Mark | null; fps: number; onRedo: (which: "start" | "finish") => void }) {
   if (!start && !finish) return null;
   return (
-    <div className="mt-4 grid grid-cols-2 gap-3">
-      {([["Start", start], ["Finish", finish]] as const).map(([label, m]) => (
-        <figure key={label} className="m-0">
-          {m ? <img src={m.frame} alt={`${label} frame`} className="w-full rounded-lg" /> : <div className="aspect-video rounded-lg bg-surface-2" />}
-          <figcaption className="tabular mt-1 text-xs text-ink-2">
-            {label}
-            {m ? `: frame ${frameIndex(m.t, fps)}` : ": not marked"}
+    <div className="grid grid-cols-2 gap-3">
+      {([["start", "Start", start], ["finish", "Finish", finish]] as const).map(([key, label, m]) => (
+        <figure key={key} className="m-0">
+          {m ? <img src={m.frame} alt={`${label} frame`} className="w-full rounded-lg" /> : <div className="aspect-video rounded-lg border border-dashed border-line-strong" />}
+          <figcaption className="tabular mt-1 flex justify-between gap-2 text-xs text-ink-2">
+            <span>
+              {label}
+              {m ? ` · frame ${frameIndex(m.t, fps)}` : ""}
+            </span>
+            {m && (
+              <button type="button" onClick={() => onRedo(key)} className="font-semibold text-accent underline">
+                Redo
+              </button>
+            )}
           </figcaption>
         </figure>
       ))}
@@ -252,40 +274,45 @@ export function CameraResultForm({ camera }: { camera: CameraTimingInput }) {
 
   return (
     <Card>
-      <p className="text-sm font-semibold text-ink-2">20 m sprint, camera-timed</p>
-      <p className="tabular mt-1 text-4xl font-extrabold tracking-[-0.03em]">{time.toFixed(2)} s</p>
+      <p className="text-sm font-semibold text-ink-2">20 m sprint</p>
+      <p className="tabular mt-1 text-5xl font-extrabold tracking-[-0.03em]">{time.toFixed(2)} s</p>
       <p className="tabular mt-1 text-sm text-ink-2">
-        Good to about ±{precision.toFixed(3)} s ({Math.round(realFps(camera.fps, camera.slowMotion))} real frames per second).
+        ±{precision.toFixed(3)} s · {Math.round(realFps(camera.fps, camera.slowMotion))} fps
       </p>
-      {tooSlow && <p className="mt-2 text-sm text-danger">This video has too few frames per second. Film in slow motion or at {CAMERA_MIN_FPS} fps or more.</p>}
+      {tooSlow && <p className="mt-2 text-sm text-danger">Too few frames per second. Film in slow motion or at {CAMERA_MIN_FPS} fps or more.</p>}
       {camera.finishS <= camera.startS && <p className="mt-2 text-sm text-danger">Mark the finish after the start.</p>}
       {!tooSlow && camera.finishS > camera.startS && outOfRange && (
         <p className="mt-2 text-sm text-danger">
-          {time > SPRINT.max ? "That's longer than a 20 m sprint takes. Check the slow-motion setting and your marks." : "That's quicker than a 20 m sprint can be. Check your marks."}
+          {time > SPRINT.max ? "Too long for 20 m. Check the slow-motion setting and your marks." : "Too quick for 20 m. Check your marks."}
         </p>
       )}
-      <div className="mt-4 space-y-4">
+      <div className="mt-5 space-y-4">
         <FormError message={error} />
         <Field label="Date" name="assessedOn" type="date" max={localToday()} value={details.assessedOn} onChange={(e) => setDetails({ ...details, assessedOn: e.target.value })} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SelectField label="Surface (optional)" name="surface" value={details.surface} onChange={(e) => setDetails({ ...details, surface: e.target.value })}>
-            <option value="">Not set</option>
-            {Object.entries(ASSESSMENT_SURFACES).map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </SelectField>
-          <SelectField label="Footwear (optional)" name="footwear" value={details.footwear} onChange={(e) => setDetails({ ...details, footwear: e.target.value })}>
-            <option value="">Not set</option>
-            {Object.entries(ASSESSMENT_FOOTWEAR).map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </SelectField>
-        </div>
-        <TextAreaField label="Notes (optional)" name="notes" value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
+        <details className="text-sm">
+          <summary className="cursor-pointer font-semibold text-accent">Add surface, footwear or notes</summary>
+          <div className="mt-3 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectField label="Surface" name="surface" value={details.surface} onChange={(e) => setDetails({ ...details, surface: e.target.value })}>
+                <option value="">Not set</option>
+                {Object.entries(ASSESSMENT_SURFACES).map(([id, name]) => (
+                  <option key={id} value={id}>{name}</option>
+                ))}
+              </SelectField>
+              <SelectField label="Footwear" name="footwear" value={details.footwear} onChange={(e) => setDetails({ ...details, footwear: e.target.value })}>
+                <option value="">Not set</option>
+                {Object.entries(ASSESSMENT_FOOTWEAR).map(([id, name]) => (
+                  <option key={id} value={id}>{name}</option>
+                ))}
+              </SelectField>
+            </div>
+            <TextAreaField label="Notes" name="notes" value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
+          </div>
+        </details>
         <Button onClick={onSave} disabled={tooSlow || outOfRange || save.isPending}>
           {save.isPending ? "Saving…" : "Save camera-timed sprint"}
         </Button>
-        <p className="text-xs text-ink-2">Saved with the two frames, so you and anyone you share it with can check the time. The time and date can't be edited later.</p>
+        <p className="text-xs text-ink-2">Saved with both frames as proof. The time and date can't be edited later.</p>
       </div>
     </Card>
   );

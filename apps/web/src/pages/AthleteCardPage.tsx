@@ -93,8 +93,7 @@ export function AthleteCardPage() {
           <Card>
             <h2 className="font-bold">Share it</h2>
             <p className="mt-1 text-sm text-ink-2">
-              The link shows this card, your sport, position and level, your sprint and jump results, and the video frames behind each camera time, so a coach can check them.
-              Your notes aren't shared. It lasts 180 days, and you can turn it off in Settings.
+              A read-only link with this card, your results and the frames behind each camera time. Notes stay private. Turn it off any time in Settings.
             </p>
             <FormError message={error} />
             {link ? (
@@ -105,13 +104,13 @@ export function AthleteCardPage() {
                 {note && <p>{note}</p>}
               </div>
             ) : (
-              <div className="mt-3 max-w-xs">
+              <div className="mt-4 sm:max-w-xs">
                 <Button onClick={() => share.mutate()} disabled={share.isPending} arrow>
                   {share.isPending ? "Making link…" : "Make a card link"}
                 </Button>
               </div>
             )}
-            <SecondaryButton className="mt-3" onClick={saveImage}>
+            <SecondaryButton className="mt-3 w-full sm:w-auto" onClick={saveImage}>
               Save as picture
             </SecondaryButton>
           </Card>

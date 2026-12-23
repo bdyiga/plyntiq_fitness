@@ -14,9 +14,12 @@ export function AthleteCard({ card }: { card: AthleteCardData }) {
     <article aria-label={`Athlete card for ${card.name}`} className="night-grid relative overflow-hidden rounded-3xl bg-night p-6 text-night-ink shadow-lg sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <Wordmark tone="night" />
-        <span className="rounded-full border border-sand/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-sand">Verified athlete card</span>
+        <span className="rounded-full border border-sand/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-sand">
+          <span className="sm:hidden">Verified</span>
+          <span className="hidden sm:inline">Verified athlete card</span>
+        </span>
       </div>
-      <h2 className="mt-8 text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">{card.name}</h2>
+      <h2 className="mt-6 text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">{card.name}</h2>
       <p className="mt-1 text-night-ink-2">{card.subtitle}</p>
 
       <div className="mt-6 border-t border-sand/30 pt-5">
@@ -25,8 +28,9 @@ export function AthleteCard({ card }: { card: AthleteCardData }) {
           <>
             <p className="tabular mt-1 text-6xl font-extrabold tracking-[-0.04em] text-sand sm:text-7xl">{card.sprint.value.toFixed(2)} s</p>
             <p className="tabular mt-1 text-sm text-night-ink-2">
-              Camera-timed · {realFpsLabel(card.sprint)} · {precisionLabel(card.sprint.precisionS)} · {formatTrainingDate(card.sprint.assessedOn)}
+              Camera-timed · {realFpsLabel(card.sprint)} · {precisionLabel(card.sprint.precisionS)}
             </p>
+            <p className="text-sm text-night-ink-2">{formatTrainingDate(card.sprint.assessedOn)}</p>
           </>
         ) : (
           <p className="mt-2 text-night-ink-2">No camera-timed sprint yet.</p>

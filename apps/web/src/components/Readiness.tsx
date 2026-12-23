@@ -5,7 +5,7 @@ import { formatMeasure, LEVEL_LABEL, percent, SCOPE_LABEL } from "../lib/readine
 import { ButtonLink, Flag } from "./ui";
 
 /** Drawn ring that fills to the score. Decorative: the number is always shown as text beside or inside it. */
-export function ReadinessRing({ score, size = 132, tone = "night" }: { score: number | null; size?: number; tone?: "night" | "default" }) {
+export function ReadinessRing({ score, size = 132, tone = "night", className = "" }: { score: number | null; size?: number; tone?: "night" | "default"; className?: string }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const filled = score === null ? 0 : (Math.min(100, Math.max(0, score)) / 100) * c;
@@ -13,7 +13,7 @@ export function ReadinessRing({ score, size = 132, tone = "night" }: { score: nu
   const fill = tone === "night" ? "stroke-sand" : "stroke-accent";
   const ink = tone === "night" ? "fill-night-ink" : "fill-ink";
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" className="shrink-0">
+    <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" className={`shrink-0 ${className}`}>
       <circle cx="60" cy="60" r={r} fill="none" strokeWidth="9" className={track} />
       {score !== null && (
         <circle
@@ -43,16 +43,16 @@ export function ReadinessRing({ score, size = 132, tone = "night" }: { score: nu
 export function ReadinessCard({ report, target }: { report: ReadinessReport; target: { line: string; position: string | null } }) {
   return (
     <section aria-labelledby="readiness-title" className="night-grid relative overflow-hidden rounded-3xl bg-night p-5 text-night-ink sm:p-6">
-      <div className="flex flex-wrap items-center gap-5 sm:gap-7">
-        <ReadinessRing score={report.score} />
+      <div className="flex items-center gap-4 sm:gap-6">
+        <ReadinessRing score={report.score} className="h-20 w-20 sm:h-32 sm:w-32" />
         <div className="min-w-0 flex-1">
           <p id="readiness-title" className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">Selection readiness</p>
           {report.score !== null ? (
-            <p className="mt-1 text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
+            <p className="mt-1 text-xl font-extrabold leading-tight tracking-[-0.02em] sm:text-3xl">
               <span className="tabular">{percent(report.score)}%</span> ready {target.line}
             </p>
           ) : (
-            <p className="mt-1 text-xl font-extrabold tracking-[-0.02em] sm:text-2xl">
+            <p className="mt-1 text-lg font-extrabold leading-tight tracking-[-0.02em] sm:text-2xl">
               {report.status === "no_benchmarks"
                 ? "No benchmark for your position yet"
                 : report.status === "choose_benchmarks"
@@ -60,12 +60,14 @@ export function ReadinessCard({ report, target }: { report: ReadinessReport; tar
                   : "Almost there: a few more tests"}
             </p>
           )}
-          {target.position && <p className="mt-1 text-sm text-night-ink-2">Position: {target.position}</p>}
-          <p className="mt-2 text-sm text-night-ink-2">{report.status === "ready" ? report.summary : report.nextStep}</p>
-          <TestBars report={report} />
+          {target.position && <p className="mt-1 text-sm text-night-ink-2">{target.position}</p>}
         </div>
-        <ButtonLink to="/readiness" variant="night" size="sm" arrow>See the breakdown</ButtonLink>
       </div>
+      <p className="mt-4 text-sm text-night-ink-2">{report.status === "ready" ? report.summary : report.nextStep}</p>
+      <TestBars report={report} />
+      <ButtonLink to="/readiness" variant="night" size="sm" arrow className="mt-4 w-full sm:w-auto">
+        See the breakdown
+      </ButtonLink>
     </section>
   );
 }

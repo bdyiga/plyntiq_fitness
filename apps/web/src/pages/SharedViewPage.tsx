@@ -2,17 +2,20 @@ import {
   ASSESSMENT_DEFINITIONS,
   ATHLETE_STATUSES,
   ATHLETIC_GOALS,
+  BENCHMARK_SEXES,
   COMPETITION_LEVELS,
   SPORT_POSITIONS,
   SPORTS,
   type SharedViewDto,
 } from "@plyntiq/shared";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useParams } from "react-router";
+import { ReadinessBreakdown, ReadinessRing } from "../components/Readiness";
 import { Card, Wordmark } from "../components/ui";
 import { api, ApiRequestError, queryKeys } from "../lib/api";
-import { formatDuration, formatNumber, formatTrainingDate, methodLabel } from "../lib/format";
+import { formatDuration, formatNumber, formatTrainingDate, localToday, methodLabel } from "../lib/format";
+import { buildReadiness, percent, readinessTarget, useSportTests } from "../lib/readiness";
 import { CONDITIONING_TYPE_LABELS } from "./ConditioningFormPage";
 
 /**
@@ -73,9 +76,12 @@ function SharedView({ data }: { data: SharedViewDto }) {
             <Item label="Goal" value={name(ATHLETIC_GOALS, p.primaryGoalId)} />
             <Item label="Status" value={p.athleteStatus ? ATHLETE_STATUSES[p.athleteStatus] : null} />
             <Item label="Level" value={p.competitionLevel ? COMPETITION_LEVELS[p.competitionLevel] : null} />
+            <Item label="Compared with" value={p.benchmarkSex ? BENCHMARK_SEXES[p.benchmarkSex] : null} />
           </dl>
         </Section>
       )}
+
+      {p && data.assessments && <SharedReadiness profile={p} assessments={data.assessments} />}
 
       {data.assessments && (
         <Section title="Sprint and jump results">
@@ -142,6 +148,39 @@ function SharedView({ data }: { data: SharedViewDto }) {
         Shows the most recent records the athlete chose to share. Their private notes are not included.
       </p>
     </>
+  );
+}
+
+/**
+ * Readiness is worked out from the profile and test results, so it shows only
+ * when the athlete shared both. It's calculated in the browser from what the
+ * link already returns; nothing extra is shared.
+ */
+function SharedReadiness({ profile, assessments }: { profile: NonNullable<SharedViewDto["profile"]>; assessments: NonNullable<SharedViewDto["assessments"]> }) {
+  const sportTests = useSportTests(profile.primarySportId);
+  const report = useMemo(
+    () => (sportTests.data ? buildReadiness(profile, assessments, sportTests.data, localToday()) : null),
+    [profile, assessments, sportTests.data],
+  );
+  if (!report || report.status === "no_benchmarks") return null;
+  const target = readinessTarget(profile);
+  return (
+    <Section title="Selection readiness">
+      <div className="mb-4 flex items-center gap-4">
+        <ReadinessRing score={report.score} size={88} tone="default" />
+        <p className="text-sm">
+          {report.score !== null ? (
+            <>
+              <span className="tabular text-lg font-bold">{percent(report.score)}% ready</span> {target.line}
+              {target.position ? `, as ${target.position.toLowerCase()}` : ""}.
+            </>
+          ) : (
+            "Not scored yet: some tests need more results measured the same way."
+          )}
+        </p>
+      </div>
+      <ReadinessBreakdown report={report} coachView />
+    </Section>
   );
 }
 

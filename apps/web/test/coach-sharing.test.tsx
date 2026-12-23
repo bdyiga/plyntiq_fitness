@@ -66,6 +66,7 @@ describe("read-only coach view", () => {
       positionId: "rugby_union.centre",
       athleteStatus: "on_team",
       competitionLevel: "club",
+      benchmarkSex: null,
     },
     workouts: null,
     conditioning: null,

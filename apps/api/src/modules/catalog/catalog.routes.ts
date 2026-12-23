@@ -58,11 +58,13 @@ export const catalogRoutes = new Hono<AppEnv>()
         positionId: b.positionId as SportTestsDto["benchmarks"][number]["positionId"],
         positionGroup: b.positionGroup,
         competitionLevel: b.competitionLevel as SportTestsDto["benchmarks"][number]["competitionLevel"],
+        sex: b.sex as SportTestsDto["benchmarks"][number]["sex"],
         statistic: b.statistic,
         valueCanonical: b.valueCanonical,
         sourceTitle: b.sourceTitle,
         sourceUrl: b.sourceUrl,
         sourceDoi: b.sourceDoi,
+        sampleDescription: b.sampleDescription,
       })),
     });
   });

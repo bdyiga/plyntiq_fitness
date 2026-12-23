@@ -6,6 +6,7 @@ import {
   ASSESSMENT_SURFACES,
   ATHLETE_STATUSES,
   ATHLETIC_GOALS,
+  BENCHMARK_SEXES,
   COMPETITION_LEVELS,
   CONDITIONING_TYPES,
   DISTANCE_UNITS,
@@ -49,6 +50,7 @@ export const upsertProfileSchema = z
     positionId: optionalChoice(positionIds),
     athleteStatus: optionalChoice(Object.keys(ATHLETE_STATUSES) as [string, ...string[]]),
     competitionLevel: optionalChoice(Object.keys(COMPETITION_LEVELS) as [string, ...string[]]),
+    benchmarkSex: optionalChoice(Object.keys(BENCHMARK_SEXES) as [string, ...string[]]),
   })
   .strict()
   .refine(

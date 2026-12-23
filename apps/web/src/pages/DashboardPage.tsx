@@ -3,6 +3,7 @@ import { ATHLETIC_GOALS, POSITIONS_BY_ID, SPORTS } from "@plyntiq/shared";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Line, LineChart, ResponsiveContainer, YAxis } from "recharts";
+import { ReadinessCard } from "../components/Readiness";
 import { Direction, InsightPanel } from "../components/TranslationExplorer";
 import { ButtonLink, EmptyState, Segmented, Skeleton } from "../components/ui";
 import { formatTrainingDate } from "../lib/format";
@@ -18,6 +19,7 @@ import {
   type Metric,
   type TrainingData,
 } from "../lib/metrics";
+import { buildReadiness, readinessTarget, useSportTests, type ReadinessProfile } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -68,10 +70,24 @@ export function DashboardPage() {
           <Link to="/assessments/new" className="font-semibold text-accent underline">sprint or jump test</Link>.
         </EmptyState>
       ) : (
-        <Overview data={data} weeks={Number(range)} goalId={profile.primaryGoalId} />
+        <>
+          <DashboardReadiness profile={profile} data={data} />
+          <Overview data={data} weeks={Number(range)} goalId={profile.primaryGoalId} />
+        </>
       )}
     </div>
   );
+}
+
+/** The readiness card, once the sport's benchmarks have loaded. Hidden if they can't load. */
+function DashboardReadiness({ profile, data }: { profile: ReadinessProfile; data: TrainingData }) {
+  const sportTests = useSportTests(profile.primarySportId);
+  const report = useMemo(
+    () => (sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
+    [profile, data, sportTests.data],
+  );
+  if (!report) return null;
+  return <ReadinessCard report={report} target={readinessTarget(profile)} />;
 }
 
 function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; goalId: keyof typeof GOAL_DEFAULTS }) {

@@ -74,7 +74,7 @@ describe("age and privacy confirmation", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(await screen.findByText("You must be 18 or older to use Plyntiq")).toBeInTheDocument();
     expect(api.sent("POST", "/api/me/consent")).toHaveLength(0);
 

@@ -60,6 +60,8 @@ export const positionBenchmarks = sqliteTable(
     positionGroup: text("position_group"),
     /** Null = any level. */
     competitionLevel: text("competition_level"),
+    /** male | female; null when the study doesn't say (kept for reference, never scored). */
+    sex: text("sex"),
     /** e.g. mean | median | p75 | p90, in the definition's canonical unit. */
     statistic: text("statistic").notNull(),
     valueCanonical: real("value_canonical").notNull(),
@@ -76,6 +78,7 @@ export const positionBenchmarks = sqliteTable(
     index("position_benchmarks_lookup_idx").on(t.sportId, t.definitionId),
     check("position_benchmarks_value_chk", sql`${t.valueCanonical} > 0`),
     check("position_benchmarks_source_chk", sql`${t.sourceUrl} IS NOT NULL OR ${t.sourceDoi} IS NOT NULL`),
+    check("position_benchmarks_sex_chk", sql`${t.sex} IS NULL OR ${t.sex} IN ('male', 'female')`),
     check(
       "position_benchmarks_level_chk",
       sql`${t.competitionLevel} IS NULL OR ${t.competitionLevel} IN ('varsity', 'club', 'other')`,

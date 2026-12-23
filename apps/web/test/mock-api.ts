@@ -45,6 +45,7 @@ export const ME: MeDto = {
     positionId: null,
     athleteStatus: null,
     competitionLevel: null,
+    benchmarkSex: null,
     onboardingCompletedAt: "2026-10-01T00:00:00Z",
     updatedAt: "2026-10-01T00:00:00Z",
   },

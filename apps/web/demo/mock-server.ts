@@ -5,6 +5,7 @@
  * app's own shared schemas, so the forms behave as they do for real.
  */
 import {
+  APPROVED_BENCHMARKS,
   ASSESSMENT_DEFINITIONS,
   ATHLETIC_GOALS,
   EXERCISES,
@@ -148,6 +149,7 @@ export function signInSampleAthlete() {
       positionId: "rugby_union.back_three",
       athleteStatus: "on_team",
       competitionLevel: "club",
+      benchmarkSex: "male",
       onboardingCompletedAt: now(),
       updatedAt: now(),
     };
@@ -165,7 +167,9 @@ export function signInSampleAthlete() {
     [[45, 3.28], [24, 3.21], [6, 3.16]].forEach(([d, s]) =>
       addAssessment(u!, { definitionId: "sprint_20m", assessedOn: daysAgo(d!), value: s!, unit: "s", method: "timing_gates", surface: "grass", footwear: "boots", conditionsNote: null, notes: null }),
     );
-    addAssessment(u, { definitionId: "vertical_jump", assessedOn: daysAgo(6), value: 58, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null });
+    [[45, 54], [24, 56], [6, 58]].forEach(([d, cm]) =>
+      addAssessment(u!, { definitionId: "vertical_jump", assessedOn: daysAgo(d!), value: cm!, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null }),
+    );
     addConditioning(u, { sessionDate: daysAgo(3), type: "intervals", durationS: 1500, distanceValue: 4.2, distanceUnit: "km", sessionRpe: 7, notes: null });
     addConditioning(u, { sessionDate: daysAgo(10), type: "run", durationS: 1800, distanceValue: 5, distanceUnit: "km", sessionRpe: 5, notes: null });
   }
@@ -277,6 +281,7 @@ export const demoAuth = {
   },
 };
 
+
 /* ---------- routes ---------- */
 
 async function route(method: string, url: URL, body: unknown): Promise<Response> {
@@ -294,7 +299,8 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
       sportId,
       assessments: SPORT_ASSESSMENTS[sportId],
       positions: SPORT_POSITIONS.filter((x) => x.sportId === sportId).map(({ id, name, group }) => ({ id, name, group })),
-      benchmarks: [],
+      // The same reviewed benchmarks the real app seeds (migration 0008).
+      benchmarks: APPROVED_BENCHMARKS.filter((b) => b.sportId === sportId).map(({ sportId: _s, ...b }) => b),
     });
   }
   if (method === "GET" && seg[0] === "share" && seg[1]) {
@@ -311,7 +317,7 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
         scopes: s.scopes,
         expiresAt: s.expiresAt,
         profile: has("profile") && u.profile
-          ? { primarySportId: u.profile.primarySportId, primaryGoalId: u.profile.primaryGoalId, positionId: u.profile.positionId, athleteStatus: u.profile.athleteStatus, competitionLevel: u.profile.competitionLevel }
+          ? { primarySportId: u.profile.primarySportId, primaryGoalId: u.profile.primaryGoalId, positionId: u.profile.positionId, athleteStatus: u.profile.athleteStatus, competitionLevel: u.profile.competitionLevel, benchmarkSex: u.profile.benchmarkSex ?? null }
           : null,
         workouts: has("workouts")
           ? [...u.workouts].sort(byDateDesc("workoutDate")).slice(0, 50).map((w) => ({ workoutDate: w.workoutDate, sets: w.sets.map(({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe }) => ({ exerciseName, reps, loadValue, loadUnit, loadKg, rpe })) }))

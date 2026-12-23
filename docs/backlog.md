@@ -41,5 +41,20 @@ Email provider plus verification, production deployment, monitoring and alerts, 
 ## M6: Hardening (weeks 12–14)
 Playwright E2E (register → log → report → coach), performance pass, backup and restore drill, deploy automation (GitHub Actions → `wrangler deploy` on tag), release review.
 
+## Benchmark accuracy (planned Dec 23)
+The readiness score works, but its benchmarks fit our users loosely: most of the 8 approved studies tested professional, international or academy players, measured in different ways. Two fixes, in order:
+
+1. **College club and varsity benchmarks.** Collect our own reference data from teams that agree to test, all measured the same way: 20 m sprint on timing gates (or Plyntiq camera timing, one start rule for everyone) and countermovement jump on one device type. Record position, level, sex and test date; store only group summaries in `position_benchmarks` (mean, spread, n), never one athlete's results, and only with each athlete's consent. Aim for at least 20 players per position group and level before a row is used. Until then, keep the published rows and their "another level" flag.
+2. **Score by where an athlete sits among players, not a plain ratio.** Today a test scores benchmark ÷ yours (capped at 100%), which shrinks real sprint gaps: 10% slower reads as 91%. Use each benchmark's spread (the studies report standard deviations; add an `sd_canonical` column) to place the athlete as a percentile of the studied group, and show "faster than about X% of club backs". Keep the ratio as a fallback for rows with no spread, and say which one a score uses.
+
+Known gaps to fill alongside:
+- No women's rugby union sprint benchmarks (women's union has jumps only).
+- Nothing for rugby sevens.
+- No US college data; Sato 2023 (Japanese university) is left out because it doesn't state sex.
+- Jump methods differ (force plate vs jump mat), and sprint starts differ (first movement vs breaking a beam). Match the method and start style to each benchmark, or flag the difference.
+- Smart 2013's DOI is still unconfirmed, and its data is from 2004–2007.
+
+See [readiness.md](readiness.md) for how the score works today.
+
 ## Deferred (not MVP)
 Forecasting/ML, RAG with Vectorize, MCP, Strava/Garmin/Apple Health, team plan v2 (coach roster dashboard, join codes; tables already exist), football test set, flexible CSV column mapping (unless time allows in M3), 2FA.

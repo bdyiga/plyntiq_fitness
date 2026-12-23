@@ -18,6 +18,8 @@ Optional benchmark group (2026-12-22): men's or women's benchmarks, chosen by th
 
 **Coach share links:** the athlete chooses what each link shows and for how long (30–365 days), and can turn it off at any time. A coach sees only those records, never notes or email. We store a hash of the link, its label, scopes, expiry, and a view count with the last view time (no coach IP or identity). Team tables exist for the v2 team plan; a membership shares nothing until the athlete opts in.
 
+**Camera timing (2026-12-22):** the sprint video stays on the athlete's phone. Plyntiq stores the two frames they mark (small JPEG stills, which show the athlete), the frame timing and a SHA-256 of the video file. A coach link shows the frames only when the athlete turns on "Video frames of camera-timed sprints". Frames are deleted with the result or the account and are included in the export.
+
 **Not collected:** date of birth, sex (beyond the optional benchmark group above), body measurements, location or device sensors.
 
 ## Athlete rights

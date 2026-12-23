@@ -7,6 +7,7 @@
 import {
   APPROVED_BENCHMARKS,
   ASSESSMENT_DEFINITIONS,
+  cameraPrecision,
   ATHLETIC_GOALS,
   EXERCISES,
   MAX_ACTIVE_SHARE_LINKS,
@@ -29,6 +30,8 @@ import {
   upsertProfileSchema,
   type AssessmentResultDto,
   type AthleteProfileDto,
+  type CameraFramesDto,
+  type SharedViewDto,
   type ConditioningSessionDto,
   type ExerciseDto,
   type ShareLinkDto,
@@ -48,6 +51,8 @@ interface DemoUser {
   workouts: WorkoutDto[];
   conditioning: ConditioningSessionDto[];
   assessments: AssessmentResultDto[];
+  /** Frames of camera-timed results, by result ID (missing in demo data saved before camera timing). */
+  cameraFrames?: Record<string, CameraFramesDto>;
   shares: (ShareLinkDto & { token: string })[];
 }
 
@@ -216,11 +221,18 @@ function addConditioning(u: DemoUser, input: z.infer<typeof createConditioningSc
 }
 
 function addAssessment(u: DemoUser, input: z.infer<typeof createAssessmentSchema>) {
+  const { camera, ...fields } = input;
   const r = {
-    id: id(), ...input,
-    valueCanonical: toAssessmentCanonical(input.value, input.unit as "s" | "cm" | "in"),
+    id: id(), ...fields,
+    valueCanonical: toAssessmentCanonical(fields.value, fields.unit as "s" | "cm" | "in"),
+    camera: null,
     createdAt: now(), updatedAt: now(),
   } as AssessmentResultDto;
+  if (camera) {
+    const { startFrame, finishFrame, ...rest } = camera;
+    r.camera = { ...rest, precisionS: cameraPrecision(camera.fps, camera.slowMotion) };
+    u.cameraFrames = { ...u.cameraFrames, [r.id]: { ...r.camera, startFrame, finishFrame } };
+  }
   u.assessments.push(r);
   return r;
 }
@@ -326,9 +338,15 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
           ? [...u.conditioning].sort(byDateDesc("sessionDate")).slice(0, 100).map(({ sessionDate, type, durationS, distanceValue, distanceUnit, sessionRpe }) => ({ sessionDate, type, durationS, distanceValue, distanceUnit, sessionRpe }))
           : null,
         assessments: has("assessments")
-          ? [...u.assessments].sort(byDateDesc("assessedOn")).slice(0, 100).map(({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear }) => ({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear }))
+          ? [...u.assessments].sort(byDateDesc("assessedOn")).slice(0, 100).map(({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear, camera }) => ({ definitionId, assessedOn, value, unit, valueCanonical, method, surface, footwear, camera: camera ? { fps: camera.fps, slowMotion: camera.slowMotion, precisionS: camera.precisionS } : null }))
           : null,
-      });
+        cameraProof: has("camera_proof")
+          ? [...u.assessments].filter((a) => u.cameraFrames?.[a.id]).sort(byDateDesc("assessedOn")).slice(0, 5).map((a) => {
+              const f = u.cameraFrames![a.id]!;
+              return { assessedOn: a.assessedOn, value: a.value, fps: f.fps, slowMotion: f.slowMotion, precisionS: f.precisionS, startS: f.startS, finishS: f.finishS, startFrame: f.startFrame, finishFrame: f.finishFrame };
+            })
+          : null,
+      } satisfies SharedViewDto);
     }
     return err(404, "not_found", "Share link not found");
   }
@@ -477,7 +495,7 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
     }
     if (!seg[1] && method === "GET") {
       const def = url.searchParams.get("definitionId");
-      return json(page([...u.assessments].filter((a) => !def || a.definitionId === def).sort(byDateDesc("assessedOn")), url));
+      return json(page([...u.assessments].filter((a) => !def || a.definitionId === def).sort(byDateDesc("assessedOn")).map((a) => ({ ...a, camera: a.camera ?? null })), url));
     }
     if (!seg[1] && method === "POST") {
       const r = addAssessment(u, parse(createAssessmentSchema, body));
@@ -486,16 +504,29 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
     }
     const r = u.assessments.find((x) => x.id === seg[1]);
     if (!r) return err(404, "not_found", "Assessment result not found");
-    if (method === "GET") return json({ result: r });
+    if (seg[2] === "camera" && method === "GET") {
+      const frames = u.cameraFrames?.[r.id];
+      return frames ? json({ camera: frames }) : err(404, "not_found", "Assessment result not found");
+    }
+    if (method === "GET") return json({ result: { ...r, camera: r.camera ?? null } });
+    if (method === "PATCH" && r.camera) {
+      const patch = parse(updateAssessmentSchema, body);
+      const locked = (["value", "unit", "method", "assessedOn"] as const).filter((k) => k in patch && patch[k] !== r[k]);
+      if (locked.length) throw new Invalid(locked.map((k) => ({ path: k, message: "Camera-timed results keep their time and date." })));
+      Object.assign(r, patch, { updatedAt: now() });
+      save();
+      return json({ result: r });
+    }
     if (method === "PATCH") {
       const patch = parse(updateAssessmentSchema, body);
-      const merged = parse(createAssessmentSchema, { ...r, ...patch, id: undefined, createdAt: undefined, updatedAt: undefined, valueCanonical: undefined });
+      const merged = parse(createAssessmentSchema, { ...r, ...patch, id: undefined, createdAt: undefined, updatedAt: undefined, valueCanonical: undefined, camera: undefined });
       Object.assign(r, merged, { valueCanonical: toAssessmentCanonical(merged.value, merged.unit as "s" | "cm" | "in"), updatedAt: now() });
       save();
       return json({ result: r });
     }
     if (method === "DELETE") {
       u.assessments = u.assessments.filter((x) => x !== r);
+      if (u.cameraFrames) delete u.cameraFrames[r.id];
       save();
       return json(null, 204);
     }

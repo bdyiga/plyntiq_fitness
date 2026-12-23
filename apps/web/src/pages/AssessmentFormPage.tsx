@@ -5,13 +5,14 @@ import {
   ASSESSMENT_SURFACES,
   createAssessmentSchema,
   heightUnitFor,
+  updateAssessmentSchema,
   type AssessmentDefinitionId,
   type AssessmentResultDto,
   type WeightUnit,
 } from "@plyntiq/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Button, Card, Field, FormError, PageHeader, SelectField, TextAreaField } from "../components/ui";
 import { api, ApiRequestError, queryKeys } from "../lib/api";
 import { issuesByPath, localToday, parseNumber } from "../lib/format";
@@ -70,6 +71,18 @@ export function AssessmentFormPage() {
           </button>
         ))}
       </div>
+      {definitionId === "sprint_20m" && (
+        <Link
+          to="/assessments/camera"
+          className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-surface px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>
+            <span className="block font-semibold">Time it with your phone camera</span>
+            <span className="block text-sm text-ink-2">More precise than hand timing, and saved with proof a coach can check.</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
       {previous.isPending ? (
         <p className="text-ink-2">Loading…</p>
       ) : (
@@ -97,12 +110,15 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
   const definition = definitionById(definitionId);
   const defaultUnit = definition.id === "vertical_jump" ? heightUnitFor(weightUnit) : definition.units[0];
   const base = existing ?? previous;
+  // A camera-timed result keeps the time and date it was read from the frames.
+  const locked = Boolean(existing?.camera);
 
   const [form, setForm] = useState({
     assessedOn: existing?.assessedOn ?? localToday(),
     value: existing ? String(existing.value) : "",
     unit: existing?.unit ?? defaultUnit,
-    method: base?.method ?? "",
+    // Camera timing is done on its own screen, so a new result never starts on it.
+    method: !existing && base?.method === "plyntiq_camera" ? "" : (base?.method ?? ""),
     surface: base?.surface ?? "",
     footwear: base?.footwear ?? "",
     conditionsNote: existing?.conditionsNote ?? "",
@@ -111,6 +127,15 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
+
+  const updateCamera = useMutation({
+    mutationFn: (patch: Parameters<typeof api.updateAssessment>[1]) => api.updateAssessment(existing!.id, patch),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.assessments });
+      navigate("/history?tab=assessments");
+    },
+    onError: (err) => setFormError(err.message),
+  });
 
   const save = useMutation({
     mutationFn: (input: Parameters<typeof api.createAssessment>[0]) => {
@@ -130,6 +155,23 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (locked && existing) {
+      const patch = updateAssessmentSchema.safeParse({
+        surface: form.surface || null,
+        footwear: form.footwear || null,
+        conditionsNote: form.conditionsNote,
+        notes: form.notes,
+      });
+      if (!patch.success) {
+        setErrors(issuesByPath(patch.error.issues));
+        setFormError("Please fix the highlighted fields.");
+        return;
+      }
+      setErrors({});
+      setFormError(null);
+      updateCamera.mutate(patch.data);
+      return;
+    }
     const parsed = createAssessmentSchema.safeParse({
       definitionId,
       assessedOn: form.assessedOn,
@@ -155,6 +197,11 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       {existing && <PageHeader title={`Edit ${definition.name.toLowerCase()}`} />}
       <FormError message={formError} />
+      {locked && (
+        <p className="rounded-xl bg-highlight px-4 py-3 text-sm">
+          Camera-timed: the time and date come from the frames you marked, so they can't be edited. To change them, delete this result and time the video again.
+        </p>
+      )}
       <Card>
         <div className="space-y-4">
           <Field
@@ -165,6 +212,7 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
             value={form.assessedOn}
             onChange={(e) => set({ assessedOn: e.target.value })}
             error={errors.assessedOn}
+            disabled={locked}
           />
           <div className="grid grid-cols-[1fr_auto] items-end gap-2">
             <Field
@@ -175,8 +223,9 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
               value={form.value}
               onChange={(e) => set({ value: e.target.value })}
               error={errors.value ?? errors.unit}
+              disabled={locked}
             />
-            <SelectField label="Unit" name="unit" value={form.unit} onChange={(e) => set({ unit: e.target.value as typeof form.unit })}>
+            <SelectField label="Unit" name="unit" disabled={locked} value={form.unit} onChange={(e) => set({ unit: e.target.value as typeof form.unit })}>
               {definition.units.map((u) => (
                 <option key={u} value={u}>
                   {u}
@@ -190,9 +239,10 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
             value={form.method}
             onChange={(e) => set({ method: e.target.value as typeof form.method })}
             error={errors.method}
+            disabled={locked}
           >
             <option value="">Choose…</option>
-            {definition.methods.map((m) => (
+            {definition.methods.filter((m) => m !== "plyntiq_camera" || locked).map((m) => (
               <option key={m} value={m}>
                 {ASSESSMENT_METHODS[m]}
               </option>
@@ -245,8 +295,8 @@ function AssessmentForm({ definitionId, existing, previous, weightUnit }: Assess
           />
         </div>
       </Card>
-      <Button type="submit" disabled={save.isPending}>
-        {save.isPending ? "Saving…" : existing ? "Save changes" : "Save result"}
+      <Button type="submit" disabled={save.isPending || updateCamera.isPending}>
+        {save.isPending || updateCamera.isPending ? "Saving…" : existing ? "Save changes" : "Save result"}
       </Button>
     </form>
   );

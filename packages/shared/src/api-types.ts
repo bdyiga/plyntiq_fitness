@@ -128,8 +128,26 @@ export interface AssessmentResultDto {
   footwear: AssessmentFootwear | null;
   conditionsNote: string | null;
   notes: string | null;
+  /** Set when the result was timed with Plyntiq's camera timing; the frames are at /api/assessments/:id/camera. */
+  camera: CameraTimingSummary | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CameraTimingSummary {
+  fps: number;
+  slowMotion: number;
+  startS: number;
+  finishS: number;
+  /** About one real frame, in seconds. */
+  precisionS: number;
+  videoSha256: string;
+}
+
+/** The two frames a camera time was read from (JPEG data URLs). */
+export interface CameraFramesDto extends CameraTimingSummary {
+  startFrame: string;
+  finishFrame: string;
 }
 
 /** A sport's test set, positions and any reviewed benchmarks. */
@@ -216,6 +234,22 @@ export interface SharedViewDto {
         method: AssessmentMethod;
         surface: AssessmentSurface | null;
         footwear: AssessmentFootwear | null;
+        /** Set for camera-timed results. */
+        camera: { fps: number; slowMotion: number; precisionS: number } | null;
       }[]
     | null;
+  /** The latest camera-timed sprints with the frames they were read from, newest first (scope camera_proof). */
+  cameraProof: SharedCameraProof[] | null;
+}
+
+export interface SharedCameraProof {
+  assessedOn: string;
+  value: number;
+  fps: number;
+  slowMotion: number;
+  precisionS: number;
+  startS: number;
+  finishS: number;
+  startFrame: string;
+  finishFrame: string;
 }

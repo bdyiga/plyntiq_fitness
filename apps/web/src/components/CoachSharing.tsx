@@ -98,7 +98,7 @@ export function CoachSharing() {
           <div className="mt-1 space-y-1">
             {SCOPE_IDS.map((id) => (
               <label key={id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="scopes" value={id} defaultChecked={id !== "workouts"} className="h-4 w-4 accent-accent" />
+                <input type="checkbox" name="scopes" value={id} defaultChecked={id !== "workouts" && id !== "camera_proof"} className="h-4 w-4 accent-accent" />
                 {SHARE_SCOPES[id]}
               </label>
             ))}

@@ -70,8 +70,9 @@ describe("read-only coach view", () => {
     },
     workouts: null,
     conditioning: null,
+    cameraProof: null,
     assessments: [
-      { definitionId: "sprint_20m", assessedOn: "2026-12-03", value: 3.05, unit: "s", valueCanonical: 3.05, method: "timing_gates", surface: null, footwear: null },
+      { definitionId: "sprint_20m", assessedOn: "2026-12-03", value: 3.05, unit: "s", valueCanonical: 3.05, method: "timing_gates", surface: null, footwear: null, camera: null },
     ],
   };
 

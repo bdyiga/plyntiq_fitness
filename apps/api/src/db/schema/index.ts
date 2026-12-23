@@ -7,3 +7,4 @@ export * from "./assessments";
 export * from "./sport-tests";
 export * from "./teams";
 export * from "./sharing";
+export * from "./camera";

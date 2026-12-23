@@ -48,6 +48,7 @@ const SPRINT: AssessmentResultDto = {
   footwear: "boots",
   conditionsNote: "Light headwind",
   notes: null,
+  camera: null,
   createdAt: "2026-10-18T10:00:00Z",
   updatedAt: "2026-10-18T10:00:00Z",
 };

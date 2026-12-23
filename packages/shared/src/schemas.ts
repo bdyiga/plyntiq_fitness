@@ -17,6 +17,7 @@ import {
   SPORTS,
   WEIGHT_UNITS,
 } from "./catalog";
+import { cameraResult, cameraTimingSchema } from "./camera";
 import { toAssessmentCanonical } from "./units";
 
 const sportIds = SPORTS.map((s) => s.id) as [string, ...string[]];
@@ -234,10 +235,21 @@ const assessmentShape = z
     footwear: z.enum(keysOf(ASSESSMENT_FOOTWEAR)).nullish().transform((v) => v ?? null),
     conditionsNote: z.string().trim().max(200, "Use 200 characters or fewer").nullish().transform((s) => (s ? s : null)),
     notes: optionalNotes,
+    /** Required for, and only for, method plyntiq_camera: the frames the time was read from. */
+    camera: cameraTimingSchema.optional(),
   })
   .strict();
 
 export const createAssessmentSchema = assessmentShape.superRefine((v, ctx) => {
+  if (v.method === "plyntiq_camera" && !v.camera) {
+    ctx.addIssue({ code: "custom", path: ["method"], message: "Camera timing is done with the camera screen" });
+  }
+  if (v.camera && v.method !== "plyntiq_camera") {
+    ctx.addIssue({ code: "custom", path: ["camera"], message: "Camera frames go only with camera timing" });
+  }
+  if (v.camera && v.method === "plyntiq_camera" && v.unit === "s" && Math.abs(v.value - cameraResult(v.camera)) > 0.0051) {
+    ctx.addIssue({ code: "custom", path: ["value"], message: "The time must match the marked frames" });
+  }
   const def = ASSESSMENT_DEFINITIONS.find((d) => d.id === v.definitionId);
   if (!def) return;
   if (!(def.units as readonly string[]).includes(v.unit)) {
@@ -259,7 +271,7 @@ export const createAssessmentSchema = assessmentShape.superRefine((v, ctx) => {
 
 /** The definition cannot change; delete and re-log instead. */
 export const updateAssessmentSchema = assessmentShape
-  .omit({ definitionId: true })
+  .omit({ definitionId: true, camera: true })
   .partial()
   .strict()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update");

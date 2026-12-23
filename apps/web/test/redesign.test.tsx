@@ -89,7 +89,7 @@ describe("dashboard", () => {
     const day = (n: number) => new Date(today.getTime() - n * 86_400_000).toISOString().slice(0, 10);
     const sprint = (id: string, d: string, s: number) => ({
       id, definitionId: "sprint_20m", assessedOn: d, value: s, unit: "s", valueCanonical: s, method: "timing_gates",
-      surface: null, footwear: null, conditionsNote: null, notes: null, createdAt: "", updatedAt: "",
+      surface: null, footwear: null, conditionsNote: null, notes: null, camera: null, createdAt: "", updatedAt: "",
     });
     mockApi({
       "GET /api/me": ME,

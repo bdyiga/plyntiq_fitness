@@ -21,7 +21,7 @@ const set = (exerciseId: string, reps: number, loadKg: number) => ({
 });
 const workout = (id: string, date: string, sets: ReturnType<typeof set>[]): WorkoutDto => ({ id, workoutDate: date, notes: null, sets, createdAt: "", updatedAt: "" });
 const sprint = (id: string, date: string, s: number, method: AssessmentResultDto["method"] = "timing_gates"): AssessmentResultDto => ({
-  id, definitionId: "sprint_20m", assessedOn: date, value: s, unit: "s", valueCanonical: s, method, surface: null, footwear: null, conditionsNote: null, notes: null, createdAt: "", updatedAt: "",
+  id, definitionId: "sprint_20m", assessedOn: date, value: s, unit: "s", valueCanonical: s, method, surface: null, footwear: null, conditionsNote: null, notes: null, camera: null, createdAt: "", updatedAt: "",
 });
 const pt = (date: string, value: number, method?: string): Point => ({ date, t: dayTime(date), value, ref: { kind: "assessment", id: date }, detail: "", ...(method ? { method } : {}) });
 

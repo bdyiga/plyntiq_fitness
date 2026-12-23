@@ -20,6 +20,8 @@ const landing = () => import("./pages/LandingPage").then((m) => ({ Component: m.
 const dashboard = () => import("./pages/DashboardPage").then((m) => ({ Component: m.DashboardPage }));
 const coach = () => import("./pages/CoachPage").then((m) => ({ Component: m.CoachPage }));
 const importPage = () => import("./pages/ImportPage").then((m) => ({ Component: m.ImportPage }));
+const camera = () => import("./pages/CameraTimingPage").then((m) => ({ Component: m.CameraTimingPage }));
+const athleteCard = () => import("./pages/AthleteCardPage").then((m) => ({ Component: m.AthleteCardPage }));
 const readiness = () => import("./pages/ReadinessPage").then((m) => ({ Component: m.ReadinessPage }));
 const performance = () => import("./pages/PerformancePage").then((m) => ({ Component: m.PerformancePage }));
 
@@ -49,6 +51,7 @@ export const routes: RouteObject[] = [
           { path: "/dashboard", lazy: dashboard },
           { path: "/performance", lazy: performance },
           { path: "/readiness", lazy: readiness },
+          { path: "/card", lazy: athleteCard },
           { path: "/coach", lazy: coach },
           { path: "/import", lazy: importPage },
           { path: "/log", element: <LogPage /> },
@@ -57,6 +60,7 @@ export const routes: RouteObject[] = [
           { path: "/conditioning/new", element: <ConditioningFormPage /> },
           { path: "/conditioning/:id/edit", element: <ConditioningFormPage /> },
           { path: "/assessments/new", element: <AssessmentFormPage /> },
+          { path: "/assessments/camera", lazy: camera },
           { path: "/assessments/:id/edit", element: <AssessmentFormPage /> },
           { path: "/history", element: <HistoryPage /> },
           { path: "/settings", element: <SettingsPage /> },

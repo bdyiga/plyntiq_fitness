@@ -24,7 +24,10 @@ export function ReadinessPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Selection readiness">
-        <ButtonLink to="/assessments/new" arrow>Log a test</ButtonLink>
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink to="/card" variant="secondary">Your athlete card</ButtonLink>
+          <ButtonLink to="/assessments/new" arrow>Log a test</ButtonLink>
+        </div>
       </PageHeader>
 
       {isPending || sportTests.isPending ? (

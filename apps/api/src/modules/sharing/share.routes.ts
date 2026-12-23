@@ -11,7 +11,7 @@ import { requireAuth, requireUserId } from "../../auth/middleware";
 import { users } from "../../db/schema";
 import type { AppEnv } from "../../env";
 import { apiError, parseJson } from "../../lib/http";
-import { listAssessments } from "../assessments/assessment.repository";
+import { listAssessments, listCameraProof } from "../assessments/assessment.repository";
 import { findProfile } from "../athletes/profile.repository";
 import { listConditioning } from "../conditioning/conditioning.repository";
 import { listWorkouts } from "../workouts/workout.repository";
@@ -27,6 +27,8 @@ import {
 export const SHARED_WORKOUTS = 50;
 export const SHARED_CONDITIONING = 100;
 export const SHARED_ASSESSMENTS = 100;
+/** Camera-timed sprints shown with their frames (about 40 KB each). */
+export const SHARED_CAMERA_PROOF = 5;
 
 const notFound = (c: Context) => apiError(c, 404, "not_found", "Share link not found");
 
@@ -68,12 +70,13 @@ export const publicShareRoutes = new Hono<AppEnv>().get("/:token", async (c) => 
   const has = (s: string) => (scopes as string[]).includes(s);
   const first = { after: null };
 
-  const [user, profile, workouts, conditioning, assessments] = await Promise.all([
+  const [user, profile, workouts, conditioning, assessments, cameraProof] = await Promise.all([
     db.query.users.findFirst({ where: eq(users.id, userId), columns: { name: true } }),
     has("profile") ? findProfile(db, userId) : null,
     has("workouts") ? listWorkouts(db, userId, { ...first, limit: SHARED_WORKOUTS }) : null,
     has("conditioning") ? listConditioning(db, userId, { ...first, limit: SHARED_CONDITIONING }) : null,
     has("assessments") ? listAssessments(db, userId, { ...first, limit: SHARED_ASSESSMENTS }) : null,
+    has("camera_proof") ? listCameraProof(db, userId, SHARED_CAMERA_PROOF) : null,
   ]);
   if (!user) return notFound(c);
 
@@ -123,6 +126,8 @@ export const publicShareRoutes = new Hono<AppEnv>().get("/:token", async (c) => 
         method: a.method,
         surface: a.surface,
         footwear: a.footwear,
+        camera: a.camera ? { fps: a.camera.fps, slowMotion: a.camera.slowMotion, precisionS: a.camera.precisionS } : null,
       })) ?? null,
+    cameraProof,
   });
 });

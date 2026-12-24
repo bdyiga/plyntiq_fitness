@@ -43,8 +43,15 @@ without a benchmark are listed as "No benchmark" and don't count.
 
 - Dashboard: a navy readiness card with the score, one bar per test and a link
   to the breakdown.
-- `/readiness`: the score, each test against its benchmark with the source,
-  what to do next, and how the score is worked out.
+- `/readiness`: the score, then each test on a line with the benchmark and the
+  last three results (small dots) marked, under a heading that names the biggest gap; the score worked
+  out in three drawn steps with the athlete's own numbers; and how far to trust
+  it (players in the study, and whether they match the athlete's position and
+  level). Sources, dates and what to do next are behind "Show more".
+- "Try another position" on `/readiness`: the published average for each
+  position that has its own, with the athlete's level drawn across. Picking a
+  row previews the score for that position; it never changes the profile. It is
+  hidden when fewer than three positions have their own benchmark.
 - Coach link: only when the athlete shares both their profile and their sprint
   and jump results. It is worked out in the coach's browser from what the link
   already returns, so nothing extra is shared.

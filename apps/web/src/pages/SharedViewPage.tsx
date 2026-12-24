@@ -104,7 +104,7 @@ function SharedView({ data }: { data: SharedViewDto }) {
         </Section>
       )}
 
-      {p && report && report.status !== "no_benchmarks" && report.status !== "choose_benchmarks" && <SharedReadiness profile={p} report={report} />}
+      {p && report && report.status !== "no_benchmarks" && report.status !== "choose_benchmarks" && <SharedReadiness profile={p} report={report} results={data.assessments ?? []} />}
 
       {data.cameraProof && (
         <Section title="Camera-timed sprints">
@@ -196,7 +196,7 @@ function useSharedReadiness(profile: SharedViewDto["profile"], assessments: Shar
   );
 }
 
-function SharedReadiness({ profile, report }: { profile: NonNullable<SharedViewDto["profile"]>; report: ReadinessReport }) {
+function SharedReadiness({ profile, report, results }: { profile: NonNullable<SharedViewDto["profile"]>; report: ReadinessReport; results: NonNullable<SharedViewDto["assessments"]> }) {
   const target = readinessTarget(profile);
   return (
     <Section title="Selection readiness">
@@ -213,7 +213,7 @@ function SharedReadiness({ profile, report }: { profile: NonNullable<SharedViewD
           )}
         </p>
       </div>
-      <ReadinessBreakdown report={report} coachView />
+      <ReadinessBreakdown report={report} results={results} coachView />
     </Section>
   );
 }

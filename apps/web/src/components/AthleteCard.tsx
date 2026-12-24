@@ -1,4 +1,5 @@
 import type { SharedCameraProof } from "@plyntiq/shared";
+import { useState } from "react";
 import { precisionLabel, realFpsLabel, type AthleteCardData } from "../lib/athlete-card";
 import { formatTrainingDate } from "../lib/format";
 import { ReadinessRing } from "./Readiness";
@@ -11,7 +12,7 @@ import { Wordmark } from "./ui";
  */
 export function AthleteCard({ card }: { card: AthleteCardData }) {
   return (
-    <article aria-label={`Athlete card for ${card.name}`} className="night-grid relative overflow-hidden rounded-3xl bg-night p-6 text-night-ink shadow-lg sm:p-8">
+    <article aria-label={`Athlete card for ${card.name}`} className="night-grid relative overflow-hidden rounded-[28px] bg-night p-[22px] text-night-ink shadow-lg sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <Wordmark tone="night" />
         <span className="rounded-full border border-sand/40 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-sand">
@@ -26,8 +27,8 @@ export function AthleteCard({ card }: { card: AthleteCardData }) {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">20 m sprint</p>
         {card.sprint ? (
           <>
-            <p className="tabular mt-1 text-6xl font-extrabold tracking-[-0.04em] text-sand sm:text-7xl">{card.sprint.value.toFixed(2)} s</p>
-            <p className="tabular mt-1 text-sm text-night-ink-2">
+            <p className="tabular mt-2 text-[clamp(5.25rem,26vw,7.25rem)] font-extrabold leading-[0.9] tracking-[-0.065em] text-sand">{card.sprint.value.toFixed(2)} <span className="text-[2rem] tracking-tight">s</span></p>
+            <p className="tabular mt-3 text-sm text-night-ink-2">
               Camera-timed · {realFpsLabel(card.sprint)} · {precisionLabel(card.sprint.precisionS)}
             </p>
             <p className="text-sm text-night-ink-2">{formatTrainingDate(card.sprint.assessedOn)}</p>
@@ -48,6 +49,40 @@ export function AthleteCard({ card }: { card: AthleteCardData }) {
       )}
       <p className="mt-6 text-xs text-night-ink-2">Each sprint time comes with the video frames it was read from.</p>
     </article>
+  );
+}
+
+/** The card with its proof on the back: the two video frames the time was read from. */
+export function FlipCard({ card, proof, loading, failed }: { card: AthleteCardData; proof: SharedCameraProof | null; loading: boolean; failed: boolean }) {
+  const [back, setBack] = useState(false);
+  const [turning, setTurning] = useState(false);
+  function flip() {
+    if (turning) return;
+    setTurning(true);
+    // Half a turn, swap sides, half a turn back. A plain squash keeps it reliable on every phone.
+    window.setTimeout(() => {
+      setBack((b) => !b);
+      setTurning(false);
+    }, 180);
+  }
+  return (
+    <div>
+      <div className={`transition-transform duration-[180ms] ease-in ${turning ? "scale-x-0" : ""}`}>
+        {back ? (
+          <section aria-label="Proof" className="min-h-[440px] rounded-[28px] border border-line bg-surface p-[22px] shadow-lg">
+            <h2 className="mb-4 text-[26px] font-extrabold tracking-[-0.03em]">The proof</h2>
+            {proof ? <CameraProofList proofs={[proof]} /> : <p className="text-ink-2">{loading ? "Loading the frames…" : failed ? "Couldn't load the frames. Try again in a moment." : "No camera-timed sprint yet."}</p>}
+          </section>
+        ) : (
+          <AthleteCard card={card} />
+        )}
+      </div>
+      {card.sprint && (
+        <button type="button" onClick={flip} className="mx-auto mt-2 block min-h-11 px-4 font-bold text-accent">
+          {back ? "Back to the card" : "See the proof"}
+        </button>
+      )}
+    </div>
   );
 }
 

@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { POSITIONS_BY_ID, type SportPositionId } from "@plyntiq/shared";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ReadinessBreakdown, ReadinessCard, ReadinessMethod } from "../components/Readiness";
-import { ButtonLink, EmptyState, PageHeader, Skeleton } from "../components/ui";
+import { PositionLadder, ReadinessBreakdown, ReadinessRing, ScoreSteps, TrustPanel } from "../components/Readiness";
+import { ButtonLink, EmptyState, Skeleton } from "../components/ui";
 import { buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
@@ -9,54 +10,65 @@ import { useTrainingData } from "../lib/use-training-data";
 /** Selection readiness: one number for how close the athlete's tests are to what their position needs. */
 export function ReadinessPage() {
   const { data: me } = useMe();
-  const profile = me?.profile ?? null;
+  const saved = me?.profile ?? null;
   const { data, isPending } = useTrainingData();
-  const sportTests = useSportTests(profile?.primarySportId);
+  const sportTests = useSportTests(saved?.primarySportId);
+  /** A position being tried out here; the saved profile never changes. */
+  const [trying, setTrying] = useState<SportPositionId | null>(null);
 
+  const profile = useMemo(() => (saved && trying ? { ...saved, positionId: trying } : saved), [saved, trying]);
   const report = useMemo(
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
     [profile, data, sportTests.data],
   );
 
-  if (!profile) return null;
+  if (!profile || !saved) return null;
   const target = readinessTarget(profile);
+  const weakest = report?.tests.filter((t) => t.status === "scored" && !t.met).sort((a, b) => a.score! - b.score!)[0];
+  const pick = (id: SportPositionId) => setTrying(id === saved.positionId ? null : id);
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Selection readiness">
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink to="/card" variant="secondary">Your athlete card</ButtonLink>
-          <ButtonLink to="/assessments/new" arrow>Log a test</ButtonLink>
-        </div>
-      </PageHeader>
-
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <h1 className="sr-only">Selection readiness</h1>
       {isPending || sportTests.isPending ? (
-        <Skeleton className="h-48" />
-      ) : sportTests.isError || !report ? (
-        <EmptyState title="Couldn't load the benchmarks">Please try again in a moment.</EmptyState>
+        <Skeleton className="h-80 rounded-[22px] lg:col-span-12" />
+      ) : sportTests.isError || !report || !data || !sportTests.data ? (
+        <div className="lg:col-span-12"><EmptyState title="Couldn't load the benchmarks">Please try again in a moment.</EmptyState></div>
       ) : (
         <>
-          <ReadinessCard report={report} target={target} />
-          {report.status === "choose_benchmarks" && (
-            <p className="rounded-xl bg-highlight px-4 py-3 text-sm">
-              Choose men's or women's benchmarks in your <Link to="/onboarding" className="font-semibold underline">profile</Link>.
-              It's only used to pick which published numbers to compare you with.
+          <section aria-label="Your score" className="night-grid grid content-center justify-items-center gap-2.5 rounded-[22px] bg-night px-[18px] py-6 text-center text-night-ink lg:col-span-5">
+            <ReadinessRing score={report.score} size={196} />
+            <p className="text-xl font-bold">
+              {report.status === "ready" ? `Ready ${target.line}` : report.status === "choose_benchmarks" ? "Choose your benchmarks to get a score" : report.status === "no_benchmarks" ? "No benchmark for your position yet" : "Almost there: a few more tests"}
             </p>
-          )}
-          {!profile.positionId && (
-            <p className="rounded-xl bg-highlight px-4 py-3 text-sm">
-              Add your position and level in your <Link to="/onboarding" className="font-semibold underline">profile</Link> so
-              the score uses benchmarks for players like you.
-            </p>
-          )}
-          <section aria-labelledby="by-test" className="space-y-3">
-            <h2 id="by-test" className="text-xl font-extrabold tracking-tight">Test by test</h2>
-            <ReadinessBreakdown report={report} />
+            {target.position && <p className="text-night-ink-2">{trying ? `Trying ${target.position}` : target.position}</p>}
+            {trying ? (
+              <button type="button" onClick={() => setTrying(null)} className="min-h-11 text-[15px] font-bold text-sand underline underline-offset-4">
+                {saved.positionId ? `Back to ${POSITIONS_BY_ID[saved.positionId]?.name}` : "Stop trying"}
+              </button>
+            ) : (
+              <Link to="/card" className="inline-flex min-h-11 items-center text-[15px] font-bold text-sand">See your athlete card</Link>
+            )}
           </section>
-          <p className="text-sm">
-            <span className="font-semibold">Next:</span> {report.nextStep}
-          </p>
-          <ReadinessMethod />
+
+          <section aria-labelledby="by-test" className="rounded-[22px] border border-line bg-surface p-[18px] lg:col-span-7">
+            <h2 id="by-test" className="mb-4 text-xl font-extrabold tracking-tight">
+              {weakest ? `Biggest gap: ${weakest.test.name}` : report.status === "ready" ? "Benchmark met on every test" : "Test by test"}
+            </h2>
+            {report.status !== "ready" && <p className="mb-4 font-semibold">{report.nextStep}</p>}
+            <ReadinessBreakdown report={report} results={data.assessments} />
+          </section>
+
+          {(report.status === "choose_benchmarks" || !saved.positionId) && (
+            <p className="rounded-2xl bg-highlight px-4 py-3 text-sm font-semibold lg:col-span-12">
+              {report.status === "choose_benchmarks" ? "Choose men's or women's benchmarks" : "Add your position and level"} in your <Link to="/onboarding" className="font-bold underline">profile</Link>.
+            </p>
+          )}
+
+          <div className="lg:col-span-12"><ScoreSteps report={report} results={data.assessments} /></div>
+          <div className="empty:hidden lg:col-span-12"><PositionLadder profile={profile} sportTests={sportTests.data} report={report} positionId={profile.positionId} onPick={pick} /></div>
+          <div className="empty:hidden lg:col-span-12"><TrustPanel report={report} /></div>
+          <div className="lg:col-span-12"><ButtonLink to="/assessments/new" arrow className="w-full sm:w-auto">Log a test</ButtonLink></div>
         </>
       )}
     </div>

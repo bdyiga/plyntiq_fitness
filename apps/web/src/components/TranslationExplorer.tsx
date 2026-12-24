@@ -1,15 +1,7 @@
-import {
-  comparePeriods,
-  compareTrainingAndPerformance,
-  DAY_MS,
-  inWindow,
-  type Point,
-  type TranslationInsight,
-} from "@plyntiq/analytics";
-import { ATHLETIC_GOALS, type AthleticGoalId } from "@plyntiq/shared";
-import { useId, useMemo, useState } from "react";
+import { compareTrainingAndPerformance, DAY_MS, inWindow, type Point, type TranslationInsight } from "@plyntiq/analytics";
+import type { AthleticGoalId } from "@plyntiq/shared";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   formatValue,
   GOAL_DEFAULTS,
@@ -24,7 +16,9 @@ import {
   type PeriodId,
   type TrainingData,
 } from "../lib/metrics";
-import { Flag, Segmented, SelectField } from "./ui";
+import { capital, isWeekly, MethodKey, METRIC_NAMES, MetricChart, Slope } from "./charts";
+import { Flag, Segmented, ShowMore } from "./ui";
+import { BeforeAfter, FLAG_SHORT, GhostRace, JumpCompare, methodText, sameMethodPair } from "./visuals";
 
 interface Props {
   data: TrainingData;
@@ -33,334 +27,213 @@ interface Props {
   demo?: boolean;
 }
 
-const RECORD_PATH = { workout: "/workouts", assessment: "/assessments", conditioning: "/conditioning" } as const;
+const card = "rounded-[22px] border border-line bg-surface p-[18px]";
+const TRAINING_OPTIONS = TRAINING_METRICS.map((m) => ({ id: m.id, label: { squat_e1rm: "Squat", lower_volume: "Leg volume", conditioning_load: "Conditioning" }[m.id] ?? capital(m.meta.label) }));
+const TEST_OPTIONS = PERFORMANCE_METRICS.map((m) => ({ id: m.id, label: m.id === "vertical_jump" ? "Jump" : (METRIC_NAMES[m.id] ?? capital(m.meta.label)) }));
 
 /**
  * The Performance Translation Explorer: a training metric and a performance
- * metric on one timeline, with the comparison, data-quality checks and a
+ * metric on one timeline, with the comparison, a race or jump picture and a
  * before-and-after split. Everything is calculated, nothing is predicted.
  */
 export function TranslationExplorer({ data, initialGoal, demo = false }: Props) {
-  const [goal, setGoal] = useState<AthleticGoalId>(initialGoal);
   const [trainingId, setTrainingId] = useState(GOAL_DEFAULTS[initialGoal].training);
   const [performanceId, setPerformanceId] = useState(GOAL_DEFAULTS[initialGoal].performance);
   const [period, setPeriod] = useState<PeriodId>("12");
-  const [selected, setSelected] = useState<Point | null>(null);
+  /** The moment both charts are read at; null means the latest. */
+  const [moment, setMoment] = useState<number | null>(null);
 
   const training = TRAINING_METRICS.find((m) => m.id === trainingId)!;
   const performance = PERFORMANCE_METRICS.find((m) => m.id === performanceId)!;
-  const tMeta = metaFor(training, data);
-  const pMeta = metaFor(performance, data);
 
-  const { tPoints, pPoints, domain, insight } = useMemo(() => {
+  const { tPoints, pPoints, allP, domain, times, tMeta, pMeta, insight } = useMemo(() => {
     const to = periodEnd(data.today);
+    const tMeta = metaFor(training, data);
+    const pMeta = metaFor(performance, data);
     const allT = training.series(data);
     const allP = performance.series(data);
     const earliest = Math.min(allT[0]?.t ?? to, allP[0]?.t ?? to);
     const from = Math.max(periodStart(data.today, period), period === "all" ? earliest : -Infinity);
     const tPoints = inWindow(allT, from, to);
     const pPoints = inWindow(allP, from, to);
-    const insight = compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta);
-    return { tPoints, pPoints, domain: [from, to] as [number, number], insight };
-  }, [data, training, performance, period, tMeta, pMeta]);
+    const times = [...new Set([...tPoints, ...pPoints].map((p) => p.t))].sort((a, b) => a - b);
+    return { tPoints, pPoints, allP, domain: [from, to] as [number, number], times, tMeta, pMeta, insight: compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta) };
+  }, [data, training, performance, period]);
 
-  function chooseGoal(g: AthleticGoalId) {
-    setGoal(g);
-    setTrainingId(GOAL_DEFAULTS[g].training);
-    setPerformanceId(GOAL_DEFAULTS[g].performance);
-    setSelected(null);
-  }
+  const index = moment === null ? times.length - 1 : Math.max(0, times.indexOf(moment));
+  const cursor = times[index];
+  const nearest = (t: number) => setMoment(times.reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a), times[0] ?? 0));
+  const change = (set: (id: string) => void) => (id: string) => {
+    set(id);
+    setMoment(null);
+  };
+  const pair = sameMethodPair(allP);
+  const day = (t: number) => shortDate(new Date(t).toISOString().slice(0, 10));
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SelectField label="Goal" name="explorer-goal" value={goal} onChange={(e) => chooseGoal(e.target.value as AthleticGoalId)}>
-          {ATHLETIC_GOALS.map((g) => (
-            <option key={g.id} value={g.id}>{g.name}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Training metric" name="explorer-training" value={trainingId} onChange={(e) => { setTrainingId(e.target.value); setSelected(null); }}>
-          {TRAINING_METRICS.map((m) => (
-            <option key={m.id} value={m.id}>{capital(m.meta.label)}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Performance test" name="explorer-performance" value={performanceId} onChange={(e) => { setPerformanceId(e.target.value); setSelected(null); }}>
-          {PERFORMANCE_METRICS.map((m) => (
-            <option key={m.id} value={m.id}>{capital(m.meta.label)}</option>
-          ))}
-        </SelectField>
-      </div>
-      <Segmented label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setSelected(null); }} />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ChangeCard metric={training} unit={tMeta.unit} change={insight.training} count={tPoints.length} />
-        <ChangeCard metric={performance} unit={pMeta.unit} change={insight.performance} count={pPoints.length} />
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 lg:col-span-2">
+        <Segmented wide label="Training metric" options={TRAINING_OPTIONS} value={trainingId} onChange={change(setTrainingId)} />
+        <Segmented wide label="Performance test" options={TEST_OPTIONS} value={performanceId} onChange={change(setPerformanceId)} />
+        <Segmented<PeriodId> wide label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setMoment(null); }} />
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-line bg-surface p-3 sm:p-4">
-        <SyncedChart metric={training} unit={tMeta.unit} points={tPoints} domain={domain} selected={selected} onSelect={setSelected} />
-        <SyncedChart metric={performance} unit={pMeta.unit} points={pPoints} domain={domain} selected={selected} onSelect={setSelected} />
-        <p className="px-1 text-xs text-ink-2">Tap or click a point to inspect it. Both charts share one timeline.</p>
-      </div>
-
-      {selected && (
-        <Inspector point={selected} training={tPoints} metric={[training, performance].find((m) => m.series(data).some((p) => p.ref.id === selected.ref.id && p.t === selected.t)) ?? performance} data={data} demo={demo} onClose={() => setSelected(null)} />
-      )}
-
-      <InsightPanel insight={insight} />
-      <BeforeAfter performance={pPoints} training={tPoints} metric={performance} unit={pMeta.unit} />
-    </div>
-  );
-}
-
-function capital(s: string) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function ChangeCard({ metric, unit, change, count }: { metric: Metric; unit: string; change: TranslationInsight["training"]; count: number }) {
-  const d = metric.meta.decimals;
-  return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <p className="text-sm font-semibold text-ink-2">{capital(metric.meta.label)}</p>
-      {change ? (
-        <>
-          <p className="tabular mt-1 text-3xl font-bold tracking-tight">
-            {formatValue(change.current, d)} <span className="text-base font-semibold text-ink-2">{unit}</span>
-          </p>
-          <p className="tabular mt-1 text-sm">
-            <Direction direction={change.direction} />{" "}
-            {change.absolute >= 0 ? "+" : "−"}{formatValue(Math.abs(change.absolute), d)} {unit} ({change.percent >= 0 ? "+" : "−"}{formatValue(Math.abs(change.percent), 1)}%) since {shortDate(change.baselineDate)}
-          </p>
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-ink-2">{count === 0 ? "Nothing logged in this period." : "Needs at least two data points to show a change."}</p>
-      )}
-    </div>
-  );
-}
-
-/** Direction in words and a symbol, never colour alone. */
-export function Direction({ direction }: { direction: "better" | "worse" | "same" }) {
-  if (direction === "same") return <span className="font-semibold text-ink-2">→ Steady</span>;
-  return direction === "better" ? (
-    <span className="font-semibold text-up">▲ Better</span>
-  ) : (
-    <span className="font-semibold text-down">▼ Worse</span>
-  );
-}
-
-function SyncedChart({
-  metric,
-  unit,
-  points,
-  domain,
-  selected,
-  onSelect,
-}: {
-  metric: Metric;
-  unit: string;
-  points: Point[];
-  domain: [number, number];
-  selected: Point | null;
-  onSelect: (p: Point) => void;
-}) {
-  const titleId = useId();
-  const d = metric.meta.decimals;
-  const rows = points.map((p) => ({ ...p, v: Number(p.value.toFixed(d)) }));
-  return (
-    <figure aria-labelledby={titleId} className="m-0">
-      <figcaption id={titleId} className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
-        <span className="text-sm font-semibold">{capital(metric.meta.label)} <span className="font-normal text-ink-2">({unit})</span></span>
-        <span className="text-xs text-ink-2">{metric.note}</span>
-      </figcaption>
-      {points.length === 0 ? (
-        <p className="my-6 text-center text-sm text-ink-2">No {metric.meta.label} data in this period.</p>
-      ) : (
-        <div className="h-40 sm:h-48" aria-hidden="true">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={rows}
-              syncId="translation"
-              margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
-              onClick={(state) => {
-                const p = (state as { activePayload?: { payload?: Point }[] } | null)?.activePayload?.[0]?.payload;
-                if (p) onSelect(p);
-              }}
-            >
-              <CartesianGrid stroke="var(--p-line)" strokeDasharray="2 4" vertical={false} />
-              <XAxis dataKey="t" type="number" scale="time" domain={domain} tickFormatter={(t: number) => shortDate(new Date(t).toISOString().slice(0, 10))} stroke="var(--p-ink-2)" fontSize={12} tickLine={false} minTickGap={24} />
-              <YAxis dataKey="v" domain={["auto", "auto"]} width={48} tickFormatter={(v: number) => formatValue(v, d)} stroke="var(--p-ink-2)" fontSize={12} tickLine={false} axisLine={false} reversed={metric.meta.better === "lower"} />
-              <Tooltip
-                cursor={{ stroke: "var(--p-line-strong)" }}
-                content={({ active, payload }) => {
-                  const p = active ? (payload?.[0]?.payload as (Point & { v: number }) | undefined) : undefined;
-                  if (!p) return null;
-                  return (
-                    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-lg">
-                      <p className="font-semibold">{shortDate(p.date)}</p>
-                      <p className="tabular">{formatValue(p.value, d)} {unit}</p>
-                      <p className="text-xs text-ink-2">{p.detail}</p>
-                    </div>
-                  );
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="v"
-                stroke="var(--p-accent)"
-                strokeWidth={2.5}
-                isAnimationActive={!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches}
-                animationDuration={400}
-                dot={(props: { cx?: number; cy?: number; payload?: Point; index?: number }) => {
-                  const isSel = selected && props.payload && selected.ref.id === props.payload.ref.id && selected.t === props.payload.t;
-                  return (
-                    <circle
-                      key={props.index}
-                      cx={props.cx}
-                      cy={props.cy}
-                      r={isSel ? 7 : 4.5}
-                      fill={isSel ? "var(--p-accent)" : "var(--p-surface)"}
-                      stroke="var(--p-accent)"
-                      strokeWidth={2}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => props.payload && onSelect(props.payload)}
-                    />
-                  );
-                }}
-                activeDot={{ r: 7 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-      {/* Accessible summary: the same points as a list, keyboard-reachable for inspection. */}
-      {points.length > 0 && (
-        <details className="px-1 text-sm">
-          <summary className="cursor-pointer text-xs font-semibold text-ink-2">Show {points.length} data points</summary>
-          <ul className="mt-2 space-y-1">
-            {points.map((p) => (
-              <li key={`${p.ref.id}-${p.t}`}>
-                <button type="button" onClick={() => onSelect(p)} className="tabular text-left underline-offset-2 hover:underline">
-                  {shortDate(p.date)}: {formatValue(p.value, d)} {unit}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </figure>
-  );
-}
-
-function Inspector({ point, training, metric, data, demo, onClose }: { point: Point; training: Point[]; metric: Metric; data: TrainingData; demo: boolean; onClose: () => void }) {
-  const unit = metaFor(metric, data).unit;
-  // Training in the two weeks before a test is the work most likely to be "in" that result.
-  const before = point.ref.kind === "assessment" ? training.filter((p) => p.t <= point.t && p.t > point.t - 14 * DAY_MS) : [];
-  return (
-    <section aria-label="Selected data point" className="rounded-2xl bg-surface-2 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-ink-2">{capital(metric.meta.label)} · {shortDate(point.date)}</p>
-          <p className="tabular text-2xl font-bold">{formatValue(point.value, metric.meta.decimals)} {unit}</p>
-          <p className="text-sm">{point.detail}{point.method ? ` · ${point.method.replace(/_/g, " ")}` : ""}</p>
-        </div>
-        <button type="button" onClick={onClose} className="min-h-9 rounded-lg px-2 text-sm font-semibold text-ink-2 hover:text-ink" aria-label="Close details">Close</button>
-      </div>
-      {point.ref.kind === "assessment" && (
-        <p className="mt-3 text-sm">
-          {before.length
-            ? `Training points in the 2 weeks before this test: ${before.map((p) => `${shortDate(p.date)} (${formatValue(p.value, 1)})`).join(", ")}.`
-            : "No training points in the 2 weeks before this test."}
-        </p>
-      )}
-      {!demo && (
-        <Link to={`${RECORD_PATH[point.ref.kind]}/${point.ref.id}/edit`} className="mt-3 inline-block text-sm font-semibold text-accent underline">
-          Open this record
-        </Link>
-      )}
-    </section>
-  );
-}
-
-export function InsightPanel({ insight }: { insight: TranslationInsight }) {
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5" aria-labelledby="insight-title">
-      <p className="text-xs font-semibold tracking-wide text-ink-2">Plyntiq Intelligence · calculated from your logs, not AI</p>
-      <h3 id="insight-title" className="mt-1 text-lg font-bold leading-snug">{insight.summary}</h3>
-      {insight.flags.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {insight.flags.map((f) => (
-            <Flag key={f.code} tone="warn">{f.message}</Flag>
-          ))}
-        </div>
-      )}
-      <p className="mt-3 text-sm"><span className="font-semibold">Next:</span> {insight.nextStep}</p>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-accent">What this can and can't tell you</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
-          {insight.limitations.map((l) => <li key={l}>{l}</li>)}
-        </ul>
-      </details>
-    </section>
-  );
-}
-
-function BeforeAfter({ performance, training, metric, unit }: { performance: Point[]; training: Point[]; metric: Metric; unit: string }) {
-  const [splitIndex, setSplitIndex] = useState(() => Math.max(1, Math.ceil(performance.length / 2)));
-  const sliderId = useId();
-  if (performance.length < 2) {
-    return (
-      <section className="rounded-2xl border border-line bg-surface p-5">
-        <h3 className="font-bold">Before and after</h3>
-        <p className="mt-1 text-sm text-ink-2">Log at least two {metric.meta.label} tests to compare a before and an after period.</p>
+      <section aria-label="Training and test on one timeline" className="night-grid rounded-[22px] bg-night p-[18px] text-night-ink lg:col-span-2">
+        <Reading metric={training} unit={tMeta.unit} points={tPoints} cursor={cursor} />
+        <MetricChart tone="night" metric={training} points={tPoints} domain={domain} cursor={cursor} onPoint={times.length ? nearest : undefined} />
+        <div className="h-5" />
+        <Reading metric={performance} unit={pMeta.unit} points={pPoints} cursor={cursor} />
+        <MetricChart tone="night" metric={performance} points={pPoints} domain={domain} cursor={cursor} onPoint={times.length ? nearest : undefined} />
+        <MethodKey points={pPoints} tone="night" />
+        {cursor !== undefined && (
+          <>
+            {times.length > 1 && (
+              <input type="range" min={0} max={times.length - 1} value={index} onChange={(e) => setMoment(times[Number(e.target.value)]!)} aria-label="Move through time" aria-valuetext={day(cursor)} className="slider slider-night mt-1.5" />
+            )}
+            <p className="text-center text-[15px] font-extrabold">{day(cursor)}</p>
+          </>
+        )}
+        <ShowMore tone="night">
+          <p>{training.note}</p>
+          <TestLeadIn tests={pPoints} training={tPoints} cursor={cursor} decimals={training.meta.decimals} />
+          <PointTable metric={training} unit={tMeta.unit} points={tPoints} linked={!demo} />
+          <PointTable metric={performance} unit={pMeta.unit} points={pPoints} linked={!demo} />
+        </ShowMore>
       </section>
-    );
-  }
-  const idx = Math.min(Math.max(1, splitIndex), performance.length - 1);
-  const splitT = performance[idx]!.t;
-  const r = comparePeriods(performance, training, splitT, metric.meta.better);
-  const d = metric.meta.decimals;
-  return (
-    <section className="rounded-2xl border border-line bg-surface p-5" aria-labelledby={`${sliderId}-t`}>
-      <h3 id={`${sliderId}-t`} className="font-bold">Before and after</h3>
-      <label htmlFor={sliderId} className="mt-3 block text-sm text-ink-2">
-        After period starts on <span className="tabular font-semibold text-ink">{shortDate(performance[idx]!.date)}</span>
-      </label>
-      <input
-        id={sliderId}
-        type="range"
-        min={1}
-        max={performance.length - 1}
-        step={1}
-        value={idx}
-        onChange={(e) => setSplitIndex(Number(e.target.value))}
-        aria-valuetext={`After period starts ${performance[idx]!.date}`}
-        className="mt-2 h-11 w-full accent-accent"
-      />
-      <div className="mt-2 grid grid-cols-2 gap-3">
-        <PeriodBox title="Before" s={r.baseline} d={d} unit={unit} />
-        <PeriodBox title="After" s={r.current} d={d} unit={unit} />
+
+      <InsightCard insight={insight} training={training} performance={performance} data={data} />
+
+      {pair &&
+        (performance.id === "sprint_20m" ? (
+          <section aria-labelledby="race-old-self" className={card}>
+            <h2 id="race-old-self" className="mb-2 text-xl font-extrabold tracking-tight">Race your old self</h2>
+            <GhostRace first={pair[0]} last={pair[1]} />
+            <ShowMore>
+              <p>
+                Your first and latest {methodText(pair[1].method).toLowerCase()} results, at real speed: {formatValue(pair[0].value, 2)} s then {formatValue(pair[1].value, 2)} s. It stops when the first runner crosses the line. Each is drawn at an even pace, since a 20 m time doesn't say how the speed changed along the way.
+              </p>
+            </ShowMore>
+          </section>
+        ) : (
+          <section aria-labelledby="then-now" className={card}>
+            <h2 id="then-now" className="mb-2 text-xl font-extrabold tracking-tight">Then and now</h2>
+            <JumpCompare first={pair[0]} last={pair[1]} unit={pMeta.unit} decimals={performance.meta.decimals} />
+          </section>
+        ))}
+
+      <div className="lg:col-span-2">
+        <BeforeAfter key={`${performanceId}-${period}`} performance={pPoints} training={tPoints} metric={performance} unit={pMeta.unit} />
       </div>
-      {r.absolute !== null && r.percent !== null && r.direction && (
-        <p className="tabular mt-3 text-sm">
-          <Direction direction={r.direction} /> Average {r.absolute >= 0 ? "+" : "−"}{formatValue(Math.abs(r.absolute), d)} {unit} ({r.percent >= 0 ? "+" : "−"}{formatValue(Math.abs(r.percent), 1)}%), with {r.trainingBetween} training {r.trainingBetween === 1 ? "point" : "points"} between the two periods.
-        </p>
-      )}
-      {r.flags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">{r.flags.map((f) => <Flag key={f.code} tone="warn">{f.message}</Flag>)}</div>
-      )}
-    </section>
+    </div>
   );
 }
 
-function PeriodBox({ title, s, d, unit }: { title: string; s: { count: number; mean: number | null; from: string | null; to: string | null }; d: number; unit: string }) {
+/** The metric's name and its latest value at the chosen moment. */
+function Reading({ metric, unit, points, cursor }: { metric: Metric; unit: string; points: Point[]; cursor: number | undefined }) {
+  const at = cursor === undefined ? undefined : [...points].reverse().find((p) => p.t <= cursor);
   return (
-    <div className="rounded-xl bg-surface-2 p-3">
-      <p className="text-xs font-semibold text-ink-2">{title}</p>
-      <p className="tabular text-xl font-bold">{s.mean === null ? "–" : `${formatValue(s.mean, d)} ${unit}`}</p>
-      <p className="text-xs text-ink-2">
-        {s.count} {s.count === 1 ? "test" : "tests"}{s.from ? `, ${shortDate(s.from)}–${shortDate(s.to!)}` : ""}
+    <div className="flex items-end justify-between gap-3">
+      <p className="text-sm font-bold text-night-ink-2">
+        {METRIC_NAMES[metric.id]}
+        {metric.meta.better === "lower" ? ", faster is up" : isWeekly(metric) ? ", by week" : ""}
+        {at && at.t !== cursor && <span className="block font-semibold">from {shortDate(at.date)}</span>}
+      </p>
+      <p className="whitespace-nowrap text-[27px] font-extrabold leading-tight tracking-[-0.03em]">
+        {at ? formatValue(at.value, metric.meta.decimals) : "–"} {at && <span className="text-sm tracking-normal text-night-ink-2">{unit}</span>}
       </p>
     </div>
+  );
+}
+
+/** Training in the two weeks before the test being read: the work most likely to be "in" that result. */
+function TestLeadIn({ tests, training, cursor, decimals }: { tests: Point[]; training: Point[]; cursor: number | undefined; decimals: number }) {
+  const test = cursor === undefined ? undefined : [...tests].reverse().find((p) => p.t <= cursor);
+  if (!test) return null;
+  const before = training.filter((p) => p.t <= test.t && p.t > test.t - 14 * DAY_MS);
+  return (
+    <p>
+      {before.length
+        ? `Training in the 2 weeks before the ${shortDate(test.date)} test: ${before.map((p) => `${shortDate(p.date)} (${formatValue(p.value, decimals)})`).join(", ")}.`
+        : `No training points in the 2 weeks before the ${shortDate(test.date)} test.`}
+    </p>
+  );
+}
+
+const RECORD_PATH = { workout: "/workouts", assessment: "/assessments", conditioning: "/conditioning" } as const;
+
+/** Every value in a chart, as a table; each date opens its record. */
+function PointTable({ metric, unit, points, linked }: { metric: Metric; unit: string; points: Point[]; linked: boolean }) {
+  if (!points.length) return null;
+  return (
+    <table className="tabular w-full">
+      <thead>
+        <tr className="border-b border-night-line/25 text-night-ink">
+          <th scope="col" className="py-1.5 text-left font-bold">{capital(metric.meta.label)}</th>
+          <th scope="col" className="py-1.5 text-right font-bold">{unit}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {points.map((p) => (
+          <tr key={`${p.ref.id}-${p.t}`} className="border-b border-night-line/15">
+            <td className="py-1.5">
+              {linked ? <Link to={`${RECORD_PATH[p.ref.kind]}/${p.ref.id}/edit`} className="font-bold text-sand underline underline-offset-2">{shortDate(p.date)}</Link> : shortDate(p.date)}
+              {p.method ? `, ${methodText(p.method)}` : ""}
+            </td>
+            <td className="py-1.5 text-right">{formatValue(p.value, metric.meta.decimals)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const HEADLINES: Record<TranslationInsight["relationship"], string> = {
+  moved_together: "Both improved",
+  training_only: "Training up, test not yet",
+  performance_only: "Test up, training flat",
+  neither: "Neither improved",
+  not_enough_data: "Too early to compare",
+};
+export const insightHeadline = (i: TranslationInsight) => HEADLINES[i.relationship];
+
+/** What moved, in two small pictures; the full wording, limits and next step sit behind "Show more". */
+export function InsightCard({ insight, training, performance, data, link }: { insight: TranslationInsight; training: Metric; performance: Metric; data: TrainingData; link?: boolean }) {
+  return (
+    <section aria-labelledby="insight-title" className={card}>
+      <div className="flex min-h-7 items-center justify-between gap-3">
+        <h2 id="insight-title" className="text-xl font-extrabold tracking-tight">{insightHeadline(insight)}</h2>
+        {link && <Link to="/performance" className="-my-2 inline-flex min-h-11 items-center text-[15px] font-bold text-accent">Open</Link>}
+      </div>
+      <div className="mt-3.5 grid grid-cols-2 gap-3.5">
+        {([[training, insight.training], [performance, insight.performance]] as const).map(([m, c]) => (
+          <div key={m.id} className="min-w-0 rounded-2xl bg-bg p-3">
+            <p className="text-sm font-bold text-ink-2">{METRIC_NAMES[m.id]}</p>
+            {c ? (
+              <>
+                <p className="whitespace-nowrap text-[clamp(1.375rem,7vw,1.875rem)] font-extrabold leading-tight tracking-[-0.04em]">
+                  {c.direction === "same" ? "Steady" : (
+                    <>
+                      <span aria-hidden="true" className="align-[0.15em] text-[0.6em]">{c.direction === "better" ? "▲" : "▼"}</span> {formatValue(Math.abs(c.percent), 1)}%
+                      <span className="sr-only">{c.direction === "better" ? " better" : " worse"}</span>
+                    </>
+                  )}
+                </p>
+                <Slope change={c} decimals={m.meta.decimals} unit={metaFor(m, data).unit} />
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-ink-2">Needs 2 results</p>
+            )}
+          </div>
+        ))}
+      </div>
+      {insight.flags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{insight.flags.map((f) => <Flag key={f.code} tone="warn">{FLAG_SHORT[f.code]}</Flag>)}</div>}
+      <p className="mt-2.5 text-sm font-bold text-ink-2">Same period, not proof of cause.</p>
+      <ShowMore>
+        <p className="font-bold text-ink">{insight.summary}</p>
+        <ul className="list-disc space-y-1.5 pl-5">{insight.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+        <p><b className="text-ink">Next:</b> {insight.nextStep}</p>
+        <p>Calculated from your logs, not AI.</p>
+      </ShowMore>
+    </section>
   );
 }

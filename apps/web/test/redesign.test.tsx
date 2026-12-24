@@ -19,8 +19,9 @@ describe("landing page", () => {
 
   it("races the first sprint against the latest and links the two charts by week", async () => {
     renderRoute("/");
-    expect(await screen.findByRole("img", { name: "Latest 20 m sprint 3.14 s against the first, 3.27 s" })).toBeInTheDocument();
-    expect(screen.getByText(/Latest wins by/)).toHaveTextContent("Latest wins by 0.13 s");
+    // Once in the hero, once in the explorer.
+    expect(await screen.findAllByRole("img", { name: "Latest 20 m sprint 3.14 s against the first, 3.27 s" })).toHaveLength(2);
+    expect(screen.getAllByText("s faster")[0]!.parentElement).toHaveTextContent("0.13");
 
     const linked = screen.getByRole("region", { name: "Point at a week. Both charts answer." });
     const readout = within(linked).getByText(/^Week \d+:/);
@@ -34,35 +35,40 @@ describe("landing page", () => {
 
   it("runs the explorer on fictional data with a non-causal insight and no record links", async () => {
     renderRoute("/");
-    const explore = await screen.findByRole("region", { name: "How is the training translating into performance?" });
-    const insight = within(explore).getByRole("heading", { level: 3, name: /estimated squat 1RM rose/ });
-    expect(insight).toHaveTextContent("20 m sprint time dropped");
-    expect(within(explore).getByText(/doesn't show that one caused the other/)).toBeInTheDocument();
-    // The fictional sprints mix hand timing with gates, and the explorer says so.
-    expect(within(explore).getAllByText(/hand-timed/).length).toBeGreaterThan(0);
+    const explore = await screen.findByRole("region", { name: "Is it paying off?" });
+    const insight = within(explore).getByRole("region", { name: "Both improved" });
+    // Short warnings stay in view; the full wording waits behind "Show more".
+    expect(within(insight).getByText("Same period, not proof of cause.")).toBeVisible();
+    expect(within(insight).getByText("Hand-timed result")).toBeVisible();
+    expect(within(insight).getByText(/doesn't show that one caused the other/)).not.toBeVisible();
+    fireEvent.click(within(insight).getByText("Show more"));
+    insight.querySelector("details")!.open = true;
+    expect(within(insight).getByText(/estimated squat 1RM rose .* 20 m sprint time dropped/)).toBeVisible();
+    expect(within(insight).getByText(/doesn't show that one caused the other/)).toBeVisible();
 
-    const user = userEvent.setup();
-    await user.selectOptions(within(explore).getByLabelText("Performance test"), "vertical_jump");
-    expect(within(explore).getByRole("heading", { level: 3, name: /vertical jump rose/ })).toBeInTheDocument();
-
-    await user.click(within(explore).getAllByText(/Show \d+ data points/)[1]!);
-    const point = within(explore).getAllByRole("button", { name: /cm$/ })[0]!;
-    await user.click(point);
-    const selected = within(explore).getByRole("region", { name: "Selected data point" });
-    expect(selected).toHaveTextContent("Vertical jump");
-    expect(within(selected).queryByRole("link")).toBeNull();
+    await userEvent.setup().click(within(explore).getByRole("radio", { name: "Jump" }));
+    expect(within(explore).getByText(/vertical jump rose/)).toBeInTheDocument();
+    expect(within(explore).getByRole("img", { name: "Jump 54.0 then 57.5 cm" })).toBeInTheDocument();
+    expect(within(explore).queryByRole("link")).toBeNull();
   });
 
-  it("narrows the period and keeps the before-and-after slider keyboard operable", async () => {
+  it("reads both charts at any moment, and keeps every slider keyboard operable", async () => {
     renderRoute("/");
-    const explore = await screen.findByRole("region", { name: "How is the training translating into performance?" });
+    const explore = await screen.findByRole("region", { name: "Is it paying off?" });
     const user = userEvent.setup();
+    const time = within(explore).getByRole("slider", { name: "Move through time" });
+    const panel = within(explore).getByRole("region", { name: "Training and test on one timeline" });
+    expect(panel).toHaveTextContent("125.4 kg");
+    fireEvent.change(time, { target: { value: "1" } });
+    expect(panel).toHaveTextContent("107.9 kg");
+    expect(panel).toHaveTextContent("3.27 s");
+
     await user.click(within(explore).getByRole("radio", { name: "4 wk" }));
     expect(within(explore).getByRole("radio", { name: "4 wk" })).toHaveAttribute("aria-checked", "true");
-    expect(within(explore).getByRole("heading", { level: 3, name: /Not enough data yet/ })).toBeInTheDocument();
+    expect(within(explore).getByRole("region", { name: "Too early to compare" })).toBeInTheDocument();
 
     await user.click(within(explore).getByRole("radio", { name: "All" }));
-    const slider = within(explore).getByRole("slider");
+    const slider = within(explore).getByRole("slider", { name: "Where the after period begins" });
     const before = slider.getAttribute("aria-valuetext");
     fireEvent.change(slider, { target: { value: "1" } });
     expect(slider.getAttribute("aria-valuetext")).not.toBe(before);
@@ -100,11 +106,15 @@ describe("dashboard", () => {
     });
     renderRoute("/dashboard");
     const highlights = await screen.findByRole("region", { name: "Performance highlights" });
-    await waitFor(() => expect(within(highlights).getByRole("link", { name: /20 m sprint time/ })).toHaveTextContent("3.10 s"));
-    expect(within(highlights).getByRole("link", { name: /20 m sprint time/ })).toHaveTextContent("▲ Better");
-    expect(screen.getByRole("region", { name: "Recent activity" })).toHaveTextContent("20 m sprint");
-    // The navy header card leads with the athlete and one main action.
+    await waitFor(() => expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("3.10 s"));
+    expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("▲ 3.1% faster");
+    const calendar = screen.getByRole("region", { name: "12 weeks" });
+    fireEvent.click(within(calendar).getByRole("button", { name: /20 m sprint 3.1 s/ }));
+    expect(within(calendar).getByRole("button", { name: /20 m sprint 3.1 s/ })).toHaveAttribute("aria-pressed", "true");
+    // Recent records, each linking to its own form, are one tap away.
+    expect(within(calendar).getByRole("list", { name: "Recent activity", hidden: true })).toHaveTextContent("20 m sprint 3.2 s");
+    // With no benchmarks to read, the header card still names the athlete and offers the main action.
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ME.user.name);
-    expect(screen.getByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
+    expect(await screen.findByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
   });
 });

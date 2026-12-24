@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleSize } from "../src/components/Readiness";
 import { localToday } from "../src/lib/format";
+import { nextMove, type ReadinessProfile } from "../src/lib/readiness";
+import { computeReadiness, type ReadinessInput } from "@plyntiq/analytics";
 import { ME, mockApi } from "./mock-api";
 import { renderRoute } from "./render";
 
@@ -83,6 +85,38 @@ describe("sample size", () => {
     expect(sampleSize("Outside backs, n = 172. New Zealand")).toBe(172);
     expect(sampleSize("Locks (2019), n = . international")).toBeNull();
     expect(sampleSize(null)).toBeNull();
+  });
+});
+
+describe("next step", () => {
+  const profile = PROFILE_ME.profile as ReadinessProfile;
+  const report = (over: Partial<ReadinessInput>) =>
+    computeReadiness({
+      tests: [
+        { id: "sprint_20m", name: "20 m sprint", better: "lower", unit: "s" },
+        { id: "vertical_jump", name: "vertical jump", better: "higher", unit: "cm" },
+      ],
+      results: RESULTS,
+      benchmarks: [bench({}), bench({ id: "b2", definitionId: "vertical_jump", valueCanonical: 60 })],
+      positionId: "rugby_union.centre",
+      positionGroup: "back",
+      competitionLevel: "club",
+      sex: "male",
+      today: localToday(),
+      ...over,
+    });
+
+  it("asks for a retest once three weeks have passed", () => {
+    expect(nextMove(report({}), profile, day(-10)).title).toBe("Work on your jump");
+    expect(nextMove(report({}), profile, day(-11))).toMatchObject({ title: "Retest your jump", to: "/log?open=jump" });
+  });
+
+  it("covers every benchmark met, no tests, no choice and no benchmark", () => {
+    expect(nextMove(report({ benchmarks: [bench({ valueCanonical: 4 })] }), profile, localToday()).title).toBe("Hold your level");
+    expect(nextMove(report({ results: [] }), profile, localToday())).toMatchObject({ title: "Log your first sprint test", to: "/log?open=sprint" });
+    expect(nextMove(report({ sex: null }), profile, localToday()).title).toBe("Choose your benchmarks");
+    expect(nextMove(report({ benchmarks: [] }), profile, localToday()).title).toBe("Keep logging your tests");
+    expect(nextMove(report({ benchmarks: [] }), { ...profile, positionId: null }, localToday()).title).toBe("Add your position");
   });
 });
 
@@ -167,6 +201,44 @@ describe("selection readiness page", () => {
     const card = await screen.findByRole("region", { name: "Selection readiness" });
     expect(within(card).getByRole("img", { name: "89% ready" })).toBeInTheDocument();
     expect(within(card).getByRole("link", { name: /See what's behind it/ })).toHaveAttribute("href", "/readiness");
+  });
+
+  it("opens Home with the next step", async () => {
+    mockApi(routes([bench({}), bench({ id: "b2", definitionId: "vertical_jump", valueCanonical: 60 })]));
+    renderRoute("/dashboard");
+    const next = await screen.findByRole("link", { name: /^Next step: Work on your jump\. 8\.0 cm to go\. Retest from/ });
+    expect(next).toHaveAttribute("href", "/readiness");
+    // It comes before the score.
+    const card = screen.getByRole("region", { name: "Selection readiness" });
+    expect(next.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("goes from the next step straight to logging the missing test", async () => {
+    mockApi({ ...routes([bench({})]), "GET /api/assessments": { items: RESULTS.slice(1, 3), nextCursor: null } });
+    renderRoute("/dashboard");
+    await userEvent.setup().click(await screen.findByRole("link", { name: "Next step: Log 1 more sprint test. Measured by timing gates, like before" }));
+    const sheet = await screen.findByRole("dialog", { name: "Sprint" });
+    // Starting from the last result.
+    expect(within(sheet).getByText("3.20")).toBeInTheDocument();
+  });
+
+  it("draws the score over time, and nothing before the first score", async () => {
+    const later = { ...result("s4", "sprint_20m", 2, 3.0) };
+    mockApi({ ...routes([bench({})]), "GET /api/assessments": { items: [later, ...RESULTS], nextCursor: null } });
+    renderRoute("/readiness");
+    const graph = await screen.findByRole("region", { name: "Score over time" });
+    // Middle of 3.4, 3.3, 3.2 is 91%; of 3.3, 3.2, 3.0 is 94%.
+    expect(within(graph).getByRole("img", { name: /^Readiness score: no score before .* 91%, .* 94%$/ })).toBeInTheDocument();
+    expect(within(graph).getByText("Not enough")).toBeInTheDocument();
+    expect(graph).toHaveTextContent("Up 3 points");
+    expect(within(graph).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("leaves the graph out until there is a score", async () => {
+    mockApi({ ...routes([bench({})]), "GET /api/assessments": { items: RESULTS.slice(1, 3), nextCursor: null } });
+    renderRoute("/readiness");
+    expect(await screen.findByText("Almost there: a few more tests")).toBeInTheDocument();
+    expect(screen.queryByText("Score over time")).not.toBeInTheDocument();
   });
 });
 

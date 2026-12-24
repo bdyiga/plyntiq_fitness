@@ -342,6 +342,47 @@ export function computeReadiness(input: ReadinessInput): ReadinessReport {
   };
 }
 
+/** The score as it stood after one day's tests. */
+export interface ReadinessPoint {
+  /** The day a counted test moved the score to this value, or confirmed it. */
+  date: string;
+  t: number;
+  /** 0–100, exact. */
+  score: number;
+  /** What each scored test contributed that day. */
+  tests: { id: string; name: string; unit: string; method: string; current: number; score: number }[];
+}
+
+/**
+ * The score on every day it could have changed, oldest first. Each one is
+ * worked out by the same rules as today's, using only the tests logged by that
+ * day, so nothing is filled in before there were enough. A test that didn't
+ * count (another timing method, say) adds no point. The profile is the one
+ * given: a changed position or level re-scores the past too, so every point is
+ * against the same benchmarks.
+ */
+export function readinessHistory(input: ReadinessInput): ReadinessPoint[] {
+  const counted = new Set(input.tests.map((t) => t.id));
+  const results = byDate(input.results.filter((r) => counted.has(r.definitionId)));
+  const out: ReadinessPoint[] = [];
+  let before = "";
+  for (const date of new Set(results.map((r) => r.assessedOn))) {
+    const r = computeReadiness({ ...input, results: results.filter((x) => x.assessedOn <= date), today: date });
+    if (r.score === null) continue;
+    const scored = r.tests.filter((t) => t.status === "scored");
+    const basis = JSON.stringify(scored.map((t) => [t.method, t.sameMethodCount]));
+    if (basis === before) continue;
+    before = basis;
+    out.push({
+      date,
+      t: dayTime(date),
+      score: r.score,
+      tests: scored.map((t) => ({ id: t.test.id, name: t.test.name, unit: t.test.unit, method: t.method!, current: t.current!, score: t.score! })),
+    });
+  }
+  return out;
+}
+
 function needsLine(t: TestReadiness): string {
   const n = t.testsNeeded;
   const how = t.method ? ` measured by ${t.method.replace(/_/g, " ")}` : "";

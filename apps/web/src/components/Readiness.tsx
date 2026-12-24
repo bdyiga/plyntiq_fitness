@@ -1,9 +1,10 @@
-import { matchBenchmark, MIN_TESTS, type ReadinessReport, type TestReadiness } from "@plyntiq/analytics";
+import { matchBenchmark, MIN_TESTS, type ReadinessPoint, type ReadinessReport, type TestReadiness } from "@plyntiq/analytics";
 import { ASSESSMENT_METHODS, SPORT_POSITIONS, type AssessmentMethod, type SportPositionId, type SportTestsDto } from "@plyntiq/shared";
 import { useState } from "react";
 import { formatValue } from "../lib/metrics";
 import { percent, SCOPE_LABEL, type ReadinessProfile } from "../lib/readiness";
 import { capital, useWidth } from "./charts";
+import { ScoreHistory, ScoreList } from "./ScoreHistory";
 import { ButtonLink, Flag, Segmented, ShowMore } from "./ui";
 
 /** A dated result, from the athlete's own logs or a coach link. */
@@ -71,12 +72,12 @@ function headline(report: ReadinessReport): string {
   return "Almost there: a few more tests";
 }
 
-/** Dashboard card: the one number, a bar per test, and the way to the breakdown. */
-export function ReadinessCard({ report, target }: { report: ReadinessReport; target: { line: string; position: string | null } }) {
+/** Dashboard card: the one number, how it moved, a bar per test, and the way to the breakdown. */
+export function ReadinessCard({ report, history, today, target }: { report: ReadinessReport; history: readonly ReadinessPoint[]; today: string; target: { line: string; position: string | null } }) {
   const flags = shortFlags(report.tests);
   const rows = report.tests.filter((t) => t.match);
   return (
-    <section aria-label="Selection readiness" className="night-grid grid gap-4 rounded-[22px] bg-night p-[18px] text-night-ink">
+    <section aria-label="Selection readiness" className={`night-grid grid grid-cols-1 gap-4 rounded-[22px] bg-night p-[18px] text-night-ink ${history.length ? "lg:grid-cols-2 lg:gap-x-10" : ""}`}>
       <div className="flex items-center gap-[18px]">
         <ReadinessRing score={report.score} size={132} />
         <div className="min-w-0">
@@ -85,8 +86,11 @@ export function ReadinessCard({ report, target }: { report: ReadinessReport; tar
           {target.position && <p className="text-sm text-night-ink-2">{target.position}</p>}
         </div>
       </div>
+      {history.length > 0 && (
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1"><ScoreHistory history={history} today={today} tone="night" /></div>
+      )}
       {rows.length > 0 && (
-        <ul className="grid gap-3">
+        <ul className="grid content-start gap-3">
           {rows.map((t) => (
             <li key={t.test.id} className="text-[15px] font-bold">
               <span className="flex items-center justify-between gap-2">
@@ -103,12 +107,12 @@ export function ReadinessCard({ report, target }: { report: ReadinessReport; tar
           ))}
         </ul>
       )}
-      {flags.length > 0 && <div className="flex flex-wrap gap-2">{flags.map((f) => <Flag key={f} tone="night">{f}</Flag>)}</div>}
-      <div>
+      {flags.length > 0 && <div className="flex flex-wrap gap-2 lg:col-span-full">{flags.map((f) => <Flag key={f} tone="night">{f}</Flag>)}</div>}
+      <div className="lg:col-span-full">
         <ButtonLink to="/readiness" variant="night" arrow wide>See what's behind it</ButtonLink>
         <ShowMore tone="night">
           <p>{report.summary}</p>
-          <p>{report.nextStep}</p>
+          {history.length > 0 && <ScoreList history={history} today={today} />}
           {report.flags.map((f) => <p key={f.message}>{f.message}</p>)}
         </ShowMore>
       </div>

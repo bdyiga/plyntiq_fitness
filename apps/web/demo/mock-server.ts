@@ -66,7 +66,7 @@ interface Store {
   pendingDelete: boolean;
 }
 
-const KEY = "plyntiq-demo-v2";
+const KEY = "plyntiq-demo-v3";
 const listeners = new Set<() => void>();
 let store: Store = load();
 
@@ -141,6 +141,37 @@ function daysAgo(n: number) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** A drawn stand-in for a video frame: a runner at `at` (0 to 1) across the picture, labelled as a drawing. */
+function drawnFrame(at: number): string {
+  const c = document.createElement("canvas");
+  c.width = 320;
+  c.height = 240;
+  const g = c.getContext("2d");
+  if (!g) return "";
+  g.fillStyle = "#34485b";
+  g.fillRect(0, 0, 320, 240);
+  g.strokeStyle = "#a9c5d6";
+  g.lineWidth = 2;
+  g.strokeRect(-2, 190, 324, 60);
+  g.fillStyle = "#eadfc4";
+  g.fillRect(320 * at - 1, 40, 3, 150);
+  g.strokeStyle = "#f5f1e8";
+  g.lineWidth = 11;
+  g.lineCap = g.lineJoin = "round";
+  g.translate(320 * at - 62, 76);
+  g.scale(2.6, 2.6);
+  g.lineWidth = 4.6;
+  g.stroke(new Path2D("M23 13L18 27M22 15l8 5 5-5M22 15l-8 4-3 6M18 27l10 4-2 10M18 27l-6 9-10 1"));
+  g.fillStyle = "#f5f1e8";
+  g.beginPath();
+  g.arc(25, 6.5, 4.6, 0, Math.PI * 2);
+  g.fill();
+  g.resetTransform();
+  g.font = "600 14px sans-serif";
+  g.fillText("Drawn sample frame", 12, 24);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+
 export function signInSampleAthlete() {
   let u = store.users.find((x) => x.email === "jordan@example.com");
   if (!u) {
@@ -158,25 +189,29 @@ export function signInSampleAthlete() {
       onboardingCompletedAt: now(),
       updatedAt: now(),
     };
-    const squat = (days: number, kg: number) =>
-      addWorkout(u!, {
-        workoutDate: daysAgo(days),
-        notes: null,
-        sets: [
-          { exerciseId: "back_squat", reps: 5, loadValue: kg, loadUnit: "kg", rpe: 7 },
-          { exerciseId: "back_squat", reps: 5, loadValue: kg, loadUnit: "kg", rpe: 8 },
-          { exerciseId: "romanian_deadlift", reps: 8, loadValue: 80, loadUnit: "kg", rpe: null },
-        ],
+    // Twelve weeks: a steady squat build with one easy week, a few missed sessions, and tests along the way.
+    const set = (exerciseId: string, reps: number, loadValue: number, rpe: number | null = null) => ({ exerciseId, reps, loadValue, loadUnit: "kg" as const, rpe });
+    [92.5, 95, 95, 97.5, 100, 100, 92.5, 100, 102.5, 105, 105, 107.5].forEach((kg, i) => {
+      const w = (11 - i) * 7;
+      addWorkout(u!, { workoutDate: daysAgo(w + 1), notes: null, sets: [set("back_squat", 5, kg, 7), set("back_squat", 5, kg, 8), set("romanian_deadlift", 8, 70 + i)] });
+      if (![2, 6, 9].includes(i)) addWorkout(u!, { workoutDate: daysAgo(w + 4), notes: null, sets: [set("front_squat", 4, kg * 0.8), set("walking_lunge", 10, 30), set("box_jump", 5, 0)] });
+      if (![4, 8].includes(i))
+        addConditioning(u!, { sessionDate: daysAgo(w + 5), type: i % 2 ? "intervals" : "run", durationS: (24 + i) * 60, distanceValue: null, distanceUnit: null, sessionRpe: i % 2 ? 7 : 5, notes: null });
+    });
+    const sprint = (days: number, value: number, method: "timing_gates" | "hand_timed" | "plyntiq_camera") =>
+      addAssessment(u!, {
+        definitionId: "sprint_20m", assessedOn: daysAgo(days), value, unit: "s", method, surface: "grass", footwear: "boots", conditionsNote: null, notes: null,
+        ...(method === "plyntiq_camera" ? { camera: { fps: 240, slowMotion: 1, startS: 1, finishS: 1 + value, startFrame: drawnFrame(0.2), finishFrame: drawnFrame(0.75), videoSha256: "0".repeat(64) } } : {}),
       });
-    [[49, 95], [35, 100], [21, 102.5], [7, 107.5]].forEach(([d, kg]) => squat(d!, kg!));
-    [[45, 3.28], [24, 3.21], [6, 3.16]].forEach(([d, s]) =>
-      addAssessment(u!, { definitionId: "sprint_20m", assessedOn: daysAgo(d!), value: s!, unit: "s", method: "timing_gates", surface: "grass", footwear: "boots", conditionsNote: null, notes: null }),
-    );
-    [[45, 54], [24, 56], [6, 58]].forEach(([d, cm]) =>
+    sprint(79, 3.27, "timing_gates");
+    sprint(58, 3.24, "timing_gates");
+    sprint(37, 3.2, "timing_gates");
+    sprint(23, 3.18, "hand_timed");
+    sprint(9, 3.17, "plyntiq_camera");
+    sprint(2, 3.14, "timing_gates");
+    [[79, 54], [51, 55.5], [23, 56], [2, 57.5]].forEach(([d, cm]) =>
       addAssessment(u!, { definitionId: "vertical_jump", assessedOn: daysAgo(d!), value: cm!, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null }),
     );
-    addConditioning(u, { sessionDate: daysAgo(3), type: "intervals", durationS: 1500, distanceValue: 4.2, distanceUnit: "km", sessionRpe: 7, notes: null });
-    addConditioning(u, { sessionDate: daysAgo(10), type: "run", durationS: 1800, distanceValue: 5, distanceUnit: "km", sessionRpe: 5, notes: null });
   }
   store.sessionUserId = u.id;
   save();

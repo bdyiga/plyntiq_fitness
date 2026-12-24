@@ -269,21 +269,25 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  wide = false,
 }: {
   label: string;
   options: readonly { id: T; label: string }[];
-  value: T;
+  /** null while nothing is chosen yet. */
+  value: T | null;
   onChange: (v: T) => void;
+  /** Stretch to the full width, options sharing it equally. */
+  wide?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={label} className={`${wide ? "flex" : "inline-flex"} gap-[3px] rounded-full bg-surface-2 p-[3px]`}>
       {options.map((o, i) => (
         <button
           key={o.id}
           type="button"
           role="radio"
           aria-checked={o.id === value}
-          tabIndex={o.id === value ? 0 : -1}
+          tabIndex={o.id === value || (value === null && i === 0) ? 0 : -1}
           onClick={() => onChange(o.id)}
           onKeyDown={(e) => {
             const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -293,7 +297,7 @@ export function Segmented<T extends string>({
             onChange(next.id);
             (e.currentTarget.parentElement?.children[(i + d + options.length) % options.length] as HTMLElement | undefined)?.focus();
           }}
-          className={`min-h-9 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors duration-150 ${focusRing} ${
+          className={`min-h-10 rounded-full text-sm font-bold leading-tight transition-colors duration-150 ${wide ? "min-w-0 flex-1 px-1.5 py-1 max-[360px]:px-0.5 max-[360px]:text-[13px]" : "whitespace-nowrap px-3.5"} ${focusRing} ${
             o.id === value ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:text-ink"
           }`}
         >
@@ -305,16 +309,38 @@ export function Segmented<T extends string>({
 }
 
 /** Small label for data-quality and status notes. Never colour alone: always has text. */
-export function Flag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "warn" }) {
+export function Flag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "warn" | "night" }) {
+  const look = { neutral: "bg-surface-2 text-ink-2", warn: "bg-highlight text-ink", night: "bg-sand/15 text-sand" }[tone];
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        tone === "warn" ? "bg-highlight text-ink" : "bg-surface-2 text-ink-2"
-      }`}
-    >
-      {tone === "warn" && <span aria-hidden="true">!</span>}
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold ${look}`}>
+      {tone !== "neutral" && (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 21V4h13l-3 4.5 3 4.5H5" />
+        </svg>
+      )}
       {children}
     </span>
+  );
+}
+
+/**
+ * Keeps a screen short: the detail waits behind "Show more". Use it for
+ * explanations, sources and tables; a warning always keeps a short label
+ * outside it. Native <details>, so it works with a keyboard and find-in-page.
+ */
+export function ShowMore({ children, tone = "default" }: { children: ReactNode; tone?: "default" | "night" }) {
+  const night = tone === "night";
+  return (
+    <details className="group mt-2 text-sm">
+      <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold [&::-webkit-details-marker]:hidden ${night ? "text-sand" : "text-accent"} ${focusRing} rounded-lg`}>
+        <span className="group-open:hidden">Show more</span>
+        <span className="hidden group-open:inline">Show less</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3 w-3 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 4l4 4 4-4" />
+        </svg>
+      </summary>
+      <div className={`space-y-2.5 border-t pt-3 leading-relaxed ${night ? "border-night-line/25 text-night-ink-2" : "border-line text-ink-2"}`}>{children}</div>
+    </details>
   );
 }
 

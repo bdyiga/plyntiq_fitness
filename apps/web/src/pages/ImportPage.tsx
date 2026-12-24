@@ -105,6 +105,7 @@ export function ImportPage() {
       </p>
 
       <Segmented
+        wide
         label="What you're importing"
         options={(Object.keys(TEMPLATES) as ImportKind[]).map((k) => ({ id: k, label: TEMPLATES[k].label }))}
         value={kind}

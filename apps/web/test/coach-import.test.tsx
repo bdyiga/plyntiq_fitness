@@ -94,9 +94,9 @@ describe("Coach and import screens", () => {
     });
     renderRoute("/coach");
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Have my sprint times improved?" }));
-    const convo = screen.getByRole("region", { name: "Conversation" });
-    expect(within(convo).getByText(/You haven't logged any 20 m sprint time data yet/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Faster?" }));
+    const answer = screen.getByRole("region", { name: "Answer" });
+    expect(within(answer).getByText(/You haven't logged any 20 m sprint time data yet/)).toBeInTheDocument();
   });
 
   it("previews a CSV and saves only the rows confirmed", async () => {

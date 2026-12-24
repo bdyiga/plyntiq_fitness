@@ -7,9 +7,10 @@ Follows the owner's *Final UI/UX, Visual Identity & Interactive Experience Speci
 - **Contrast changes from the spec palette:** light secondary text is `#5F6C75` instead of `#66747D` (4.35:1 on the sand background, below WCAG AA); inputs use `line-strong` borders so fields meet the 3:1 non-text contrast rule. Every other value is the spec's.
 - **Themes:** Light, Dark, System (Settings → Appearance), stored in `localStorage` as `plyntiq-theme`. `public/theme-init.js` sets `data-theme` before first paint (a file, not inline, because the CSP allows only `'self'` scripts), so there is no wrong-theme flash. Colour fades are switched on only after the first frame. System mode follows OS changes live.
 - **Type:** Manrope (variable, self-hosted via `@fontsource-variable/manrope`, SIL Open Font License). Tabular numerals (`.tabular`) for every metric. Manrope only, by decision (see Decided).
-- **Primitives** (`components/ui.tsx`): `Button` (primary, secondary, danger), `SecondaryButton`, `Field`, `SelectField`, `TextAreaField`, `Card`, `PageHeader`, `Segmented` (radio group with arrow keys), `Flag` (text plus symbol, never colour alone), `EmptyState`, `Skeleton`, `Wordmark` (original mark: a rising stride line).
-- **Navigation:** sidebar on desktop (≥ 768 px), bottom tab bar on phones (Dashboard, Translate, Log, History, Settings), 44 px+ targets.
-- **Motion:** CSS only (no animation library): 150 ms button feedback, 220 ms theme fades, 400 ms chart draw, scroll reveals on the landing page. All of it is off under `prefers-reduced-motion`.
+- **Primitives** (`components/ui.tsx`): `Button` (primary, secondary, danger), `SecondaryButton`, `Field`, `SelectField`, `TextAreaField`, `Card`, `PageHeader`, `Segmented` (pill-shaped radio group with arrow keys; `wide` shares the full width), `ShowMore` (native `<details>`, closed by default), `Flag` (text plus symbol, never colour alone), `EmptyState`, `Skeleton`, `Wordmark` (original mark: a rising stride line).
+- **Navigation:** sidebar on desktop (≥ 768 px), bottom tab bar on phones (Home, Translate, Ready, Coach, Log); History and Settings are icons in the phone top bar. 44 px+ targets.
+- **Fewer words:** a screen leads with a number or a drawing and a few words. Explanations, sources, dates and exact values go in `ShowMore`. Three things are never hidden there: a data-quality flag, "Same period, not proof of cause." and an error.
+- **Motion:** CSS only (no animation library): 150 ms button feedback, 220 ms theme fades, the sprint race at its real times, the flip of the athlete card. All of it is off under `prefers-reduced-motion`.
 
 ## Buttons
 One component family in `apps/web/src/components/ui.tsx`, styled in `index.css` (`.sweep`):
@@ -29,25 +30,37 @@ To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`
 ## Screens
 | Screen | Route | Notes |
 |---|---|---|
-| Landing | `/` | **Night blueprint**: a navy hero with a faint grid (navy in both themes, darker in dark), "Decoded." unscrambling once on load in a sand block, three short lines (Log the lift. Run the test. See what moved.), a drawn rugby pitch with callout lines to three cards (squat, sprint, the calculated insight). Below it the page is graph paper (`.paper-grid`): a ghost race of the first and latest 20 m sprint at their real times, two linked charts (pick a week, both charts mark the latest value up to it), and the full explorer. All on a **fictional athlete** (`lib/sample-athlete.ts`, never touches the API). Under reduced motion nothing scrambles, floats or races |
-| App frame | all signed-in screens | Night panel side rail on desktop and navy top bar and tab bar on phones, sand pill for the current screen; the work area is faint graph paper (`.paper-grid`). Sign-in screens and the coach share page sit on graph paper too |
-| Dashboard | `/dashboard` | Navy header card with the athlete, sport, goal and a "Log a session" sweep pill (`night`), then athlete overview, highlights (estimated squat 1RM, 20 m sprint, vertical jump, sessions per week) with change over 4, 8 or 12 weeks, translation insight, recent activity linking to records |
-| Performance Translation Explorer | `/performance` | Goal, training metric, performance test, period; two synchronized charts on one timeline; point inspection with the training in the 2 weeks before a test and a link to the record; insight with data-quality flags and limitations; before-and-after split (native range input: touch, mouse, keyboard) |
-| Coach | `/coach` | Six suggested questions plus free text (300 characters). Each answer is calculated from the athlete's own logs (`lib/coach.ts`): the answer first, the numbers behind it, a small chart, what it means, limits and evidence, a next step and follow-up questions. Two data points get "Too early to say for sure"; questions it can't calculate get a plain "I can only answer questions I can calculate". No AI yet; the M4 backend can replace the wording later without changing the screen |
+| Landing | `/` | **Night blueprint**: a navy hero with a faint grid (navy in both themes, darker in dark), "Decoded." unscrambling once on load in a sand block, three drawn steps (Log the lift, Run the test, See what moved) and a race of the first and latest 20 m sprint at their real times. Below it the page is graph paper (`.paper-grid`): two linked charts (pick a week, both charts mark the latest value up to it), and the full explorer. All on a **fictional athlete** (`lib/sample-athlete.ts`, never touches the API). Under reduced motion nothing scrambles or races |
+| App frame | all signed-in screens | Night panel side rail on desktop (sand pill for the current screen), navy top bar and tab bar on phones; the work area is faint graph paper (`.paper-grid`). Sign-in screens and the coach share page sit on graph paper too |
+| Dashboard | `/dashboard` | Readiness card, then four tiles (estimated squat max, 20 m sprint, vertical jump, sessions per week) each with its change and a small graph over 4, 8 or 12 weeks, the translation insight, and a 12-week calendar (tap a day for what was logged; recent activity behind Show more). After a quick log it shows the score before and after, with Undo |
+| Performance Translation Explorer | `/performance` | Titled "Is it paying off?". Training metric, performance test and period as pills (the profile goal sets the starting pair); two charts on one timeline with a slider that reads both at any date; Show more lists every value, linked to its record, and the training in the 2 weeks before each test; insight with data-quality flags and limitations; a race between the first and latest sprint timed the same way, or a jump comparison; before-and-after split. Both sliders are native range inputs: touch, mouse, keyboard |
+| Selection readiness | `/readiness` | See [readiness.md](readiness.md) |
+| Athlete card | `/card` | The card turns over to show the two video frames behind the time. See [camera-timing.md](camera-timing.md) |
+| Coach | `/coach` | Titled "Ask your data". Six picture buttons plus free text (300 characters), one answer at a time. Each answer is calculated from the athlete's own logs (`lib/coach.ts`): the answer in a word or two and a chart first; what it means, the numbers behind it, limits, evidence and a next step behind Show more. Two data points get "Too early to say for sure"; questions it can't calculate get a plain "I can only answer questions I can calculate". No AI yet; the M4 backend can replace the wording later without changing the screen |
 | Import | `/import` | CSV import for tests, conditioning or strength workouts: template to download or copy, file up to 1 MB and 1,000 rows, a preview of every row with problems and possible duplicates flagged, nothing saved until the athlete confirms. Rows are checked with the same shared schemas as the forms and saved through the existing create endpoints (`lib/csv-import.ts`) |
-| Log hub | `/log` | Large one-handed entry points to the workout, conditioning and assessment forms, plus a link to Import |
-| Settings | `/settings` | Adds Appearance (theme) |
+| Log hub | `/log` | Titled "Log it". Lift, Sprint, Jump and Conditioning open a sheet with big steppers and sliders that start from the last entry (`components/QuickLog.tsx`); the timing method must be chosen the first time. Saves use the same schemas and endpoints as the full forms. Below: Whole workout, Camera sprint, Import past records |
+| Settings | `/settings` | Profile (sport, position, goal, units), Appearance (theme), coach links, export, delete |
 
-Chart-heavy routes (`/`, `/dashboard`, `/performance`, `/coach`) and `/import` are lazy-loaded, so Recharts stays out of the sign-in and logging bundle.
+Chart-heavy routes (`/`, `/dashboard`, `/performance`, `/readiness`, `/card`, `/coach`), camera timing and `/import` are lazy-loaded, so they stay out of the sign-in bundle.
+
+## Charts
+`components/charts.tsx` (lines, bars, sparklines) and `components/visuals.tsx` (race, jump, before and after, calendar) are drawn as SVG with no chart library.
+
+- One series per chart, never two scales on one plot. Two measures get two charts on the same timeline.
+- Up is always better: sprint times are plotted with faster at the top, and the label says so.
+- The marker's shape shows how a test was measured: filled for gates, mats and other devices, hollow for hand timing, diamond for camera timing. A key names the ones in view.
+- Weekly totals are bars from zero; everything else is a line on its own range.
+- Every drawing has a text label, and its values are in a table or list behind Show more.
+- A race or before-and-after compares only results measured the same way, or carries a "Mixed methods" flag.
 
 ## Analytics (`packages/analytics`)
 Deterministic and AI-independent: Epley e1RM (sets of 1–10 reps only), per-session strength series, weekly volume, weekly session-RPE load, assessment series in canonical units, changes and their direction, data-quality rules (fewer than 3 tests, under 4 weeks, mixed methods, hand timing, gaps over 6 weeks), `compareTrainingAndPerformance` and `comparePeriods`. Insight text states what moved together and always says that this doesn't show cause. The squat metric uses the athlete's most-logged squat variation so swapping back and front squats doesn't read as a strength change. Calculated client-side for now; the same functions can back `/api/analytics/*` later.
 
 ## Accessibility
-Semantic landmarks and headings, labelled controls, visible focus rings, radio-group semantics with arrow keys, charts wrapped in `<figure>` with a caption plus an expandable list of every point (keyboard-selectable), direction shown as ▲/▼ and words.
+Semantic landmarks and headings, labelled controls, visible focus rings, radio-group semantics with arrow keys, drawings labelled in text with their values listed behind Show more, direction shown as ▲/▼ and words.
 
 ## Tests
-`apps/web/test/coach-import.test.tsx` (CSV parsing, validation and grouping; Coach intents, answers, two-point and can't-answer cases; both screens end to end), `apps/web/test/redesign.test.tsx` (landing, explorer on fictional data, period and slider, theme persistence, dashboard from API data) and `packages/analytics/tests/analytics.test.ts` (including the spec's squat +12% / sprint −3.1% example and a check that insight text makes no causal claim).
+`apps/web/test/coach-import.test.tsx` (CSV parsing, validation and grouping; Coach intents, answers, two-point and can't-answer cases; both screens end to end), `apps/web/test/redesign.test.tsx` (landing, explorer on fictional data, period and slider, theme persistence, dashboard from API data), `apps/web/test/quick-log.test.tsx` (saving, choosing a method, undo, chart ticks), `apps/web/test/readiness.test.tsx` and `packages/analytics/tests/analytics.test.ts` (including the spec's squat +12% / sprint −3.1% example and a check that insight text makes no causal claim).
 
 ## Not built yet (spec phases 5–7)
 - AI-written Coach explanations and the reviewed evidence library (M4). The Coach screen is built; its answers are calculated today.
@@ -56,7 +69,7 @@ Semantic landmarks and headings, labelled controls, visible focus rings, radio-g
 - Formal WCAG audit and measured Core Web Vitals on a deployed build.
 
 ## Screenshots
-`docs/screenshots/` holds the current screens on made-up data (test user "Jordan Test"): dashboard, translation explorer and Coach on desktop; dashboard (dark), Log, Import and the sprint test form on a phone.
+`docs/screenshots/` holds the current screens on made-up data (the demo's "Jordan Sample"): landing, dashboard, translation explorer and Coach on desktop; dashboard (light and dark), translation explorer, readiness, athlete card, Log, the sprint sheet (dark) and Import on a phone.
 
 ## Decided (Dec 21)
 - **Type:** Manrope only, no separate display face.

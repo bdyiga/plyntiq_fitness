@@ -1,20 +1,26 @@
-import { compareTrainingAndPerformance } from "@plyntiq/analytics";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { TranslationExplorer } from "../components/TranslationExplorer";
 import { ButtonLink, Wordmark } from "../components/ui";
-import { formatValue, metaFor, PERFORMANCE_METRICS, shortDate, TRAINING_METRICS } from "../lib/metrics";
+import { GhostRace } from "../components/visuals";
+import { formatValue, PERFORMANCE_METRICS, TRAINING_METRICS } from "../lib/metrics";
 import { SAMPLE_ATHLETE } from "../lib/sample-athlete";
 
 /*
  * Landing page, "Night blueprint" direction (docs/ui.md, Landing):
- * a navy hero with a faint grid, a drawn pitch and callout cards, then
- * graph-paper sections for the ghost race, linked charts and the explorer.
+ * a navy hero with a faint grid and the ghost race, then graph-paper
+ * sections for the linked charts and the explorer.
  */
 
 const squat = TRAINING_METRICS.find((m) => m.id === "squat_e1rm")!;
 const sprint = PERFORMANCE_METRICS.find((m) => m.id === "sprint_20m")!;
 type Pts = ReturnType<typeof squat.series>;
+
+const BEATS = [
+  ["Log the lift", "M2 9v6M5 6.5v11M19 6.5v11M22 9v6M5 12h14"],
+  ["Run the test", "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 13.5l3-3.5M10 2.5h4M12 2.5V6"],
+  ["See what moved", "M3 17l5-5 4 3 8-9M3 21h18"],
+] as const;
 
 const GLYPHS = "abcdefghkmnopqrsuvwxyz0123456789";
 
@@ -42,19 +48,7 @@ function useDecode(target: string) {
 
 export function LandingPage() {
   const decoded = useDecode("Decoded.");
-  const { squatPts, sprintPts, insight } = useMemo(() => {
-    const squatPts = squat.series(SAMPLE_ATHLETE);
-    const sprintPts = sprint.series(SAMPLE_ATHLETE);
-    return {
-      squatPts,
-      sprintPts,
-      insight: compareTrainingAndPerformance(squatPts, sprintPts, metaFor(squat, SAMPLE_ATHLETE), metaFor(sprint, SAMPLE_ATHLETE)),
-    };
-  }, []);
-  const squatFirst = squatPts[0]!;
-  const squatLast = squatPts.at(-1)!;
-  const sprintFirst = sprintPts[0]!;
-  const sprintLast = sprintPts.at(-1)!;
+  const { squatPts, sprintPts } = useMemo(() => ({ squatPts: squat.series(SAMPLE_ATHLETE), sprintPts: sprint.series(SAMPLE_ATHLETE) }), []);
 
   return (
     <div className="overflow-x-clip">
@@ -63,18 +57,18 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between border-b border-night-line/25 px-4 py-5 sm:px-6">
           <Wordmark tone="night" />
           <nav aria-label="Account" className="flex items-center gap-2">
-            <Link to="/login" className="min-h-11 content-center rounded-xl px-3 text-sm font-semibold text-night-ink-2 hover:text-night-ink">Sign in</Link>
+            <Link to="/login" className="min-h-11 content-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-night-ink-2 hover:text-night-ink">Sign in</Link>
             <ButtonLink to="/register" variant="night" size="sm">Start Tracking</ButtonLink>
           </nav>
         </div>
 
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pb-12 pt-8 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-night-line">Fig. 01 · For college athletes, 18+</p>
-            <h1 className="mt-4 text-[clamp(3rem,8vw,5.25rem)] font-extrabold leading-[0.96] tracking-[-0.04em]">
+            <p className="text-sm font-bold text-night-line">For college athletes, 18+</p>
+            <h1 className="mt-3 text-[clamp(2.6rem,13.5vw,5.75rem)] font-extrabold leading-[0.98] tracking-[-0.05em]">
               Your Training.
               <br />
-              <span className="mt-2 inline-block rounded-xl bg-sand px-3.5 pb-1.5 text-on-sand -ml-3.5">
+              <span className="-ml-1.5 mt-1.5 inline-block rounded-[14px] bg-sand px-3.5 pb-2 text-on-sand">
                 <span className="sr-only">Decoded.</span>
                 <span aria-hidden="true" className="relative inline-block whitespace-nowrap">
                   <span className="invisible">Decoded.</span>
@@ -82,67 +76,36 @@ export function LandingPage() {
                 </span>
               </span>
             </h1>
-            <ol className="mt-8 grid grid-cols-3 border-t border-night-line/35">
-              {["Log the lift.", "Run the test.", "See what moved."].map((beat, i) => (
-                <li key={beat} className={`pt-4 ${i ? "border-l border-night-line/35 pl-4" : "pr-4"}`}>
-                  <p className="tabular text-xs font-bold text-night-line">0{i + 1}</p>
-                  <p className="mt-1 text-base font-bold sm:text-lg">{beat}</p>
+            <ol className="mt-8 grid max-w-xl grid-cols-3 gap-2.5 border-t border-night-line/35 pt-4">
+              {BEATS.map(([beat, d]) => (
+                <li key={beat} className="grid gap-1.5 text-[15px] font-bold leading-tight sm:text-lg">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[30px] w-[30px] text-night-line" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+                  {beat}
                 </li>
               ))}
             </ol>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <ButtonLink to="/register" variant="night" size="lg" arrow>Start Tracking</ButtonLink>
               <a href="#explore" className="min-h-11 content-center px-2 font-bold text-night-ink-2 underline-offset-4 hover:text-night-ink hover:underline">Explore Plyntiq</a>
             </div>
           </div>
-
-          <div className="relative grid gap-3 sm:grid-cols-2 xl:block xl:h-[480px]">
-            <PitchLines />
-            <NightCard className="float-in xl:absolute xl:left-0 xl:top-8 xl:w-60" label="A · Strength">
-              <p className="tabular mt-1.5 text-4xl font-extrabold tracking-tight">{formatValue(squatLast.value, 1)} kg</p>
-              <p className="mt-1 text-sm text-night-ink-2">Est. squat 1RM, from {formatValue(squatFirst.value, 1)} kg</p>
-            </NightCard>
-            <div className="float-in rounded-[20px] bg-sand p-4 text-on-sand [animation-delay:150ms] xl:absolute xl:right-0 xl:top-28 xl:w-60">
-              <p className="text-xs font-bold tracking-[0.12em] text-on-sand-2">B · 20 M SPRINT</p>
-              <p className="tabular mt-1.5 text-4xl font-extrabold tracking-tight">{formatValue(sprintLast.value, 2)} s</p>
-              <p className="tabular mt-2 border-t border-dashed border-on-sand-2 pt-2 text-sm">
-                From {formatValue(sprintFirst.value, 2)} s on {shortDate(sprintFirst.date)}
-              </p>
-            </div>
-            <NightCard className="float-in [animation-delay:300ms] sm:col-span-2 xl:absolute xl:bottom-0 xl:left-5 xl:w-[340px]" label="C · Plyntiq read">
-              <p className="mt-1.5 text-[15px] leading-relaxed">{insight.summary}</p>
-            </NightCard>
+          <div>
+            <GhostRace first={sprintPts[0]!} last={sprintPts.at(-1)!} tone="night" />
+            <p className="mt-1 text-sm text-night-ink-2">Numbers from a fictional athlete</p>
           </div>
         </div>
-        <p className="mx-auto max-w-6xl px-4 pb-5 text-xs text-night-ink-2 sm:px-6">Numbers from a fictional athlete.</p>
       </header>
 
       <div className="paper-grid bg-bg">
-        <section aria-labelledby="race-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <FigLabel n={2}>Ghost race</FigLabel>
-              <h2 id="race-title" className="mt-2 text-4xl font-extrabold tracking-[-0.035em] sm:text-6xl">Race your old self.</h2>
-              <p className="mt-3 max-w-xl text-lg text-ink-2">Your first sprint runs as a ghost beside your latest, at real speed, so progress you can't feel becomes something you can see.</p>
-            </div>
-            <p className="rounded-2xl border border-accent-strong bg-surface px-4 py-3 text-xl font-extrabold">
-              Latest wins by <span className="tabular">{formatValue(sprintFirst.value - sprintLast.value, 2)} s</span>
-            </p>
-          </div>
-          <GhostRace first={sprintFirst} last={sprintLast} />
-        </section>
-
-        <section aria-labelledby="linked-title" className="mx-auto max-w-6xl border-t border-accent-strong px-4 py-16 sm:px-6">
-          <FigLabel n={3}>Linked charts</FigLabel>
-          <h2 id="linked-title" className="mt-2 max-w-3xl text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">Point at a week. Both charts answer.</h2>
+        <section aria-labelledby="linked-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+          <h2 id="linked-title" className="max-w-3xl text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">Point at a week. Both charts answer.</h2>
           <LinkedCharts squatPts={squatPts} sprintPts={sprintPts} />
         </section>
 
-        <section id="explore" aria-labelledby="explore-title" className="mx-auto max-w-6xl scroll-mt-6 border-t border-accent-strong px-4 py-16 sm:px-6 sm:py-20">
-          <FigLabel n={4}>Interactive demo · fictional athlete, no real records</FigLabel>
-          <h2 id="explore-title" className="mt-2 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">How is the training translating into performance?</h2>
-          <p className="mt-4 max-w-2xl text-ink-2">Pick a goal, a training metric and a test, change the period, and tap any point. This is the same explorer athletes use on their own data.</p>
-          <div className="mt-10">
+        <section id="explore" aria-labelledby="explore-title" className="mx-auto max-w-6xl scroll-mt-6 border-t border-accent-strong px-4 py-12 sm:px-6 sm:py-16">
+          <h2 id="explore-title" className="max-w-3xl text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">Is it paying off?</h2>
+          <p className="mt-2 font-semibold text-ink-2">Try it on a fictional athlete.</p>
+          <div className="mt-6">
             <TranslationExplorer data={SAMPLE_ATHLETE} initialGoal="acceleration" demo />
           </div>
         </section>
@@ -165,94 +128,17 @@ export function LandingPage() {
   );
 }
 
-function FigLabel({ n, children }: { n: number; children: ReactNode }) {
-  return (
-    <p className="text-xs font-bold uppercase tracking-[0.2em] text-ink-2">
-      Fig. 0{n} · {children}
-    </p>
-  );
-}
-
-function NightCard({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={`rounded-[20px] border border-night-ink/20 bg-night-ink/[0.08] p-4 backdrop-blur-md ${className}`}>
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-night-line">{label}</p>
-      {children}
-    </div>
-  );
-}
-
 /** Two soft floodlight beams; decoration only. */
 function Floodlights() {
   return (
     <svg aria-hidden="true" viewBox="0 0 1280 760" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
-      <polygon points="120,0 250,0 760,760 -200,760" fill="var(--p-sand)" opacity="0.05" />
-      <polygon points="1030,0 1160,0 1480,760 560,760" fill="var(--p-sand)" opacity="0.05" />
-    </svg>
-  );
-}
-
-/** Original drawing: a rugby pitch seen from the try line, with callout lines to cards A, B and C. */
-function PitchLines() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 560 480" className="pointer-events-none absolute inset-0 hidden h-full w-full xl:block">
-      <g fill="none" stroke="var(--p-night-line)" strokeWidth="1.4" opacity="0.55">
-        <path d="M40 460 L200 80 M520 460 L360 80" />
-        <path d="M40 460 H520 M86 350 H474 M128 250 H432 M162 170 H398 M200 80 H360" />
-        <path d="M65 400 H495 M145 210 H415" strokeDasharray="6 8" />
-        <path d="M266 80 V34 M294 80 V34 M266 66 H294" strokeWidth="2.4" />
-      </g>
-      <g fill="none" stroke="var(--p-sand)" strokeWidth="1.2">
-        <path d="M150 128 L196 128 L240 250" />
-        <path d="M440 300 L440 340 L380 400" />
-        <path d="M120 372 L150 350" />
-        <circle cx="240" cy="250" r="5" fill="var(--p-sand)" />
-        <circle cx="380" cy="400" r="5" fill="var(--p-sand)" />
-        <circle cx="150" cy="350" r="5" fill="var(--p-sand)" />
-      </g>
+      <polygon points="0,0 130,0 330,760 -300,760" fill="var(--p-sand)" opacity="0.05" />
+      <polygon points="1150,0 1280,0 1580,760 950,760" fill="var(--p-sand)" opacity="0.05" />
     </svg>
   );
 }
 
 type Pt = Pts[number];
-
-/** Latest and first sprint, raced at their real times (the ghost is the first test). */
-function GhostRace({ first, last }: { first: Pt; last: Pt }) {
-  const cycle = first.value + 1.2;
-  const pct = (s: number) => ((s / cycle) * 100).toFixed(1);
-  const lanes = [
-    { key: "you", name: `Latest · ${shortDate(last.date)}`, time: last.value, ghost: false },
-    { key: "ghost", name: `First · ${shortDate(first.date)}`, time: first.value, ghost: true },
-  ];
-  return (
-    <div className="mt-9 space-y-3.5" role="img" aria-label={`Latest 20 m sprint ${formatValue(last.value, 2)} s against the first, ${formatValue(first.value, 2)} s`}>
-      <style>{lanes.map((l) => `@keyframes pq-race-${l.key}{0%{width:0}${pct(l.time)}%,100%{width:100%}}`).join("")}</style>
-      {lanes.map((l) => (
-        <div key={l.key} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[10.5rem_minmax(0,1fr)_5rem] sm:gap-4">
-          <p className={`text-sm font-bold sm:text-base ${l.ghost ? "text-ink-2" : ""}`}>{l.name}</p>
-          <div className="h-11 rounded-full" style={{ background: "var(--p-lane)" }}>
-            <div
-              className={`race-bar flex h-full w-full items-center justify-end rounded-full ${l.ghost ? "border-2 border-dashed" : ""}`}
-              style={{
-                animation: `pq-race-${l.key} ${cycle}s cubic-bezier(.35,0,.25,1) infinite`,
-                background: l.ghost ? undefined : "var(--p-runner)",
-                borderColor: l.ghost ? "var(--p-ghost)" : undefined,
-              }}
-            >
-              <span className="mr-3.5 h-3.5 w-3.5 rounded-full" style={{ background: l.ghost ? "var(--p-ghost)" : "var(--p-bg)" }} />
-            </div>
-          </div>
-          <p className={`tabular text-lg font-extrabold ${l.ghost ? "text-ink-2" : ""}`}>{formatValue(l.time, 2)} s</p>
-        </div>
-      ))}
-      <div className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_4.5rem] gap-3 text-xs text-ink-2 sm:grid-cols-[10.5rem_minmax(0,1fr)_5rem] sm:gap-4">
-        <span />
-        <div className="flex justify-between"><span>Start</span><span>10 m</span><span>20 m finish</span></div>
-        <span />
-      </div>
-    </div>
-  );
-}
 
 const WEEKS = 12;
 
@@ -316,7 +202,7 @@ function LinkedCharts({ squatPts, sprintPts }: { squatPts: Pts; sprintPts: Pts }
             onClick={() => setWeek(i)}
             className={`min-h-11 rounded-lg text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-sand ${week === i ? "bg-sand text-on-sand" : "text-night-ink-2 hover:bg-night-ink/10"}`}
           >
-            <span aria-hidden="true">W{i + 1}</span>
+            <span aria-hidden="true"><span className="hidden sm:inline">W</span>{i + 1}</span>
           </button>
         ))}
       </div>

@@ -2,9 +2,37 @@
 
 An athletic performance intelligence platform built to answer one question: **is the training I do outside my sport making me a better athlete?**
 
-Plyntiq lets athletes log strength and conditioning work and sprint and jump assessments. It then shows, with transparent and deterministic calculations, how changes in their training line up with changes in their measurable performance. An AI coach (planned for Milestone 4) explains those results using only verified numbers. It never claims that one change caused another.
+Built first for college rugby athletes, 18 and over. Athletes log lifts, conditioning, sprints and jumps, and Plyntiq shows how changes in their training line up with changes in their tests. Every number is calculated from their own records with plain, tested formulas. It never claims that one change caused another.
 
-> **Status:** Milestone 2 (tracking) is done: workout, conditioning and sprint/jump logging with history, edit and delete, on top of the Milestone 1 foundation. The 2026-12-21 product decisions add read-only coach share links, positions and sport test sets, and team tables for the v2 team plan. See [docs/decisions-2026-12-21.md](docs/decisions-2026-12-21.md), [docs/phase-2.md](docs/phase-2.md) and [docs/phase-1.md](docs/phase-1.md).
+**[Try the demo](https://bdyiga.github.io/plyntiq_fitness/)**: the web app on sample data. It runs in your browser and sends nothing to a server.
+
+<p>
+  <img src="docs/screenshots/dashboard-phone-light.png" width="190" alt="Home: a 95% readiness ring with a bar for each test, then tiles for squat, sprint, jump and sessions">
+  <img src="docs/screenshots/translate-phone-light.png" width="190" alt="Translate: squat and sprint charts on one timeline with a slider under them">
+  <img src="docs/screenshots/readiness-phone-light.png" width="190" alt="Ready: each test on a line against its published benchmark">
+  <img src="docs/screenshots/quick-log-phone-dark.png" width="190" alt="Logging a sprint time from a sheet, in dark mode">
+</p>
+
+## What it does
+
+Screens lead with a number or a picture. The explanation, sources and exact values sit behind **Show more**.
+
+- **Home:** readiness score, a tile and small graph for squat, sprint, jump and sessions, and a 12-week training calendar.
+- **Translate:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
+- **Ready:** your recent tests scored against published rugby benchmarks for your position, with the study, its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
+- **Coach:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
+- **Log:** a lift, sprint, jump or conditioning session from one sheet with undo, a full workout form, or a CSV import that shows every row before saving.
+- **Camera timing:** film a 20 m sprint and mark the first and last frames. The video stays on the phone. How it works: [docs/camera-timing.md](docs/camera-timing.md).
+- **Athlete card:** your best camera-timed sprint with the two frames that prove it, to share as a link or a picture.
+- **Coach links:** read-only and always expiring. You choose what each one shows, and your notes are never included.
+- **Your data:** export everything as JSON, or delete the account and all its records.
+
+## Status
+
+- **Working:** everything above, on phones and desktop, in light and dark.
+- **Not live yet:** only the sample-data demo is online. The real app is ready for Cloudflare and has not been deployed. See [docs/deployment.md](docs/deployment.md).
+- **Not built yet:** AI-written coach explanations, the team plan for coaches (its tables exist) and football tests. See [docs/backlog.md](docs/backlog.md).
+- **Benchmark limits:** most of the published numbers come from professional or international players, and none from US college teams. There are none yet for rugby sevens, women's union sprints or men's league sprints, so those tests show no score.
 
 ## Stack
 
@@ -14,6 +42,7 @@ Plyntiq lets athletes log strength and conditioning work and sprint and jump ass
 | API | Cloudflare Workers, Hono, Zod |
 | Database | Cloudflare D1 (SQLite), Drizzle ORM, SQL migrations |
 | Auth | Better Auth (emailed sign-in links via Resend, HTTP-only session cookies) |
+| Charts | Hand-drawn SVG components, no chart library |
 | Tests | Vitest 4 (`@cloudflare/vitest-pool-workers` for the API, jsdom + Testing Library for the web app) |
 
 One Worker serves both the SPA (Workers Static Assets) and `/api/*`. Everything is on the same origin, so there is no CORS and cookies are first-party.
@@ -21,15 +50,17 @@ One Worker serves both the SPA (Workers Static Assets) and `/api/*`. Everything 
 ## Repository layout
 
 ```
-apps/api         Cloudflare Worker: Hono routes, Better Auth, Drizzle schema, migrations
-apps/web         React SPA
-packages/shared  Zod schemas, catalog constants and DTO types used by both apps
-docs/            PRD, architecture, schema, API, security, roadmap, ADRs
+apps/api            Cloudflare Worker: Hono routes, Better Auth, Drizzle schema, migrations
+apps/web            React SPA
+apps/web/demo       The sample-data demo: an in-browser stand-in for the API
+packages/analytics  Strength, load, comparison and readiness calculations (no AI)
+packages/shared     Zod schemas, units, catalog, benchmarks and DTO types used by both apps
+docs/               PRD, architecture, schema, API, security, design, roadmap, ADRs
 ```
 
 ## Prerequisites
 
-- Node.js 24 (24.15+ recommended; see `.nvmrc`)
+- Node.js 24, the version CI uses (see `.nvmrc`); `package.json` accepts 22 and up
 - npm 12. Install with `npx npm@12.2.1 ci`. npm 11 crashes on this workspace because of an arborist peer-set bug, and npm 12 enforces the `allowScripts` list in `package.json` (only esbuild, workerd and fsevents may run install scripts).
 
 ## Local development
@@ -45,6 +76,8 @@ To try it on a phone, run `npm run dev:phone` and scan the QR code it prints. It
 
 Vite proxies `/api` to the Worker, so the browser only talks to `http://localhost:5173`. In development, sign-in links are printed to the Wrangler console.
 
+To build the demo, run `npm run build:demo --workspace @plyntiq/web` (output in `apps/web/dist-demo/`). It is published to GitHub Pages when web changes reach `main`.
+
 ## Tests
 
 ```bash
@@ -52,9 +85,12 @@ npm test          # all workspaces
 npm run typecheck
 ```
 
-- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links, the age and privacy confirmation, sign-out, rate limiting, cross-account isolation (profile and every training record type), validation, pagination, CSRF, export and cascading deletion.
-- `apps/web/test`: form validation and route guards.
-- `packages/shared`: schema tests.
+- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links, the age and privacy confirmation, sign-out, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
+- `apps/web/test`: sign-up, logging and its undo, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
+- `packages/analytics/tests`: the calculations, the readiness score, and a check that insight text never claims a cause.
+- `packages/shared/src/*.test.ts`: schemas, unit conversion and camera-timing rules.
+
+CI runs the type checks, all tests and the web build on every pull request.
 
 ## Database changes
 
@@ -74,8 +110,12 @@ See [docs/deployment.md](docs/deployment.md).
 - [Authentication and authorization](docs/auth.md)
 - [API specification](docs/api.md)
 - [Analytics engine](docs/analytics.md)
+- [Selection readiness and benchmarks](docs/readiness.md) ([the approved study table](docs/benchmarks/approved-2026-12-22.csv))
+- [Camera timing and the athlete card](docs/camera-timing.md)
+- [UI and design system](docs/ui.md)
 - [Threat model and security checklist](docs/security.md)
 - [Privacy and data handling](docs/privacy.md)
 - [Backlog and roadmap](docs/backlog.md)
-- [Phase 1 plan and status](docs/phase-1.md)
+- [Deployment](docs/deployment.md)
+- [Phase 1](docs/phase-1.md) and [Phase 2](docs/phase-2.md) plans and status
 - [2026-12-21 decisions: coach links, positions, teams](docs/decisions-2026-12-21.md)

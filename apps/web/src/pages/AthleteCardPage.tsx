@@ -1,7 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { CameraFramesDto } from "@plyntiq/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { AthleteCard } from "../components/AthleteCard";
-import { Button, ButtonLink, Card, EmptyState, FormError, PageHeader, SecondaryButton, Skeleton } from "../components/ui";
+import { FlipCard } from "../components/AthleteCard";
+import { Button, ButtonLink, Card, EmptyState, FormError, PageHeader, SecondaryButton, ShowMore, Skeleton } from "../components/ui";
 import { api, queryKeys } from "../lib/api";
 import { bestCameraSprint, cardSubtitle, drawCardImage, type AthleteCardData } from "../lib/athlete-card";
 import { buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
@@ -33,6 +34,11 @@ export function AthleteCardPage() {
       readiness: readiness?.score != null ? { score: readiness.score, line: readinessTarget(profile).line } : null,
     };
   }, [me, profile, data, sportTests.data]);
+
+  // The result behind the time on the card, for the frames on its back.
+  const best = card?.sprint ? data?.assessments.find((a) => a.definitionId === "sprint_20m" && a.camera && a.value === card.sprint!.value && a.assessedOn === card.sprint!.assessedOn) : undefined;
+  const frames = useQuery({ queryKey: [...queryKeys.assessment(best?.id ?? ""), "camera"], queryFn: () => api.cameraFrames(best!.id), enabled: !!best });
+  const proof = best && frames.data ? { assessedOn: best.assessedOn, value: best.value, ...pickFrames(frames.data) } : null;
 
   const share = useMutation({
     mutationFn: () => api.createShareLink({ label: "Athlete card", scopes: ["assessments", "camera_proof", "profile"], expiresInDays: 180 }),
@@ -82,7 +88,7 @@ export function AthleteCardPage() {
       ) : (
         <>
           <div className="mx-auto max-w-md">
-            <AthleteCard card={card} />
+            <FlipCard card={card} proof={proof} loading={frames.isPending} failed={frames.isError} />
           </div>
           {!card.sprint && (
             <EmptyState title="Add a camera-timed sprint">
@@ -92,9 +98,6 @@ export function AthleteCardPage() {
           )}
           <Card>
             <h2 className="font-bold">Share it</h2>
-            <p className="mt-1 text-sm text-ink-2">
-              A read-only link with this card, your results and the frames behind each camera time. Notes stay private. Turn it off any time in Settings.
-            </p>
             <FormError message={error} />
             {link ? (
               <div role="status" className="mt-3 space-y-2 rounded-lg bg-highlight p-3 text-sm">
@@ -113,9 +116,15 @@ export function AthleteCardPage() {
             <SecondaryButton className="mt-3 w-full sm:w-auto" onClick={saveImage}>
               Save as picture
             </SecondaryButton>
+            <ShowMore>
+              <p>A read-only link with this card, your results and the frames behind each camera time. Notes stay private. Turn it off any time in Settings.</p>
+              <p>Verified means the time comes with the two video frames it was read from, so a coach can check it.</p>
+            </ShowMore>
           </Card>
         </>
       )}
     </div>
   );
 }
+
+const pickFrames = ({ fps, slowMotion, precisionS, startS, finishS, startFrame, finishFrame }: CameraFramesDto) => ({ fps, slowMotion, precisionS, startS, finishS, startFrame, finishFrame });

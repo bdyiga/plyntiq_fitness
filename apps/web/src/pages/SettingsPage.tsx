@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CoachSharing } from "../components/CoachSharing";
-import { Button, Card, FormError, Segmented } from "../components/ui";
+import { Button, ButtonLink, Card, FormError, Segmented } from "../components/ui";
 import { downloadExport } from "../lib/export";
 import { setThemePreference, useThemePreference, type ThemePreference } from "../lib/theme";
 import { authClient } from "../lib/auth-client";
@@ -57,6 +57,11 @@ export function SettingsPage() {
             Sign out
           </Button>
         </div>
+      </Card>
+      <Card>
+        <h2 className="font-semibold">Profile</h2>
+        <p className="mt-1 text-ink-2">Your sport, position, goal, units and benchmarks.</p>
+        <ButtonLink to="/onboarding" variant="secondary" className="mt-4">Edit profile</ButtonLink>
       </Card>
       <Card>
         <h2 className="font-semibold">Appearance</h2>

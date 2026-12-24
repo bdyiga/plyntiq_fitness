@@ -1,6 +1,8 @@
 import type { AssessmentResultDto, MeDto, PositionBenchmarkDto, SharedViewDto, SportTestsDto } from "@plyntiq/shared";
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sampleSize } from "../src/components/Readiness";
 import { localToday } from "../src/lib/format";
 import { ME, mockApi } from "./mock-api";
 import { renderRoute } from "./render";
@@ -76,17 +78,65 @@ const routes = (benchmarks: PositionBenchmarkDto[], me: MeDto = PROFILE_ME) => (
   "GET /api/catalog/sports/rugby_union/tests": tests(benchmarks),
 });
 
+describe("sample size", () => {
+  it("reads the player count, and stays silent when the study row has none", () => {
+    expect(sampleSize("Outside backs, n = 172. New Zealand")).toBe(172);
+    expect(sampleSize("Locks (2019), n = . international")).toBeNull();
+    expect(sampleSize(null)).toBeNull();
+  });
+});
+
 describe("selection readiness page", () => {
   it("shows one score against the position's benchmarks, with sources", async () => {
     mockApi(routes([bench({}), bench({ id: "b2", definitionId: "vertical_jump", valueCanonical: 60 })]));
     renderRoute("/readiness");
     // Sprint 3.3 vs 3.0 = 90.9%, jump 52 vs 60 = 86.7%, average 88.8%.
-    expect(await screen.findByText(/ready for club rugby union tryouts/)).toHaveTextContent("89% ready for club rugby union tryouts");
-    expect(screen.getByText("Centre")).toBeInTheDocument();
-    const sprint = screen.getByRole("heading", { name: "20 m sprint" }).closest("li")!;
-    expect(within(sprint).getByText("91% of the benchmark")).toBeInTheDocument();
-    expect(within(sprint).getByRole("link", { name: "Sample study (test data)" })).toHaveAttribute("href", "https://example.org/sample-study");
-    expect(screen.getByText(/Your biggest gap is the vertical jump: 8 cm/)).toBeInTheDocument();
+    const score = await screen.findByRole("region", { name: "Your score" });
+    expect(within(score).getByRole("img", { name: "89% ready" })).toBeInTheDocument();
+    expect(score).toHaveTextContent("Ready for club rugby union tryouts");
+    expect(within(score).getByText("Centre")).toBeInTheDocument();
+    const gaps = screen.getByRole("region", { name: "Biggest gap: vertical jump" });
+    expect(gaps).toHaveTextContent("8.0 cm to go");
+    const sprint = within(gaps).getByRole("heading", { name: "20 m sprint" }).closest("li")!;
+    expect(sprint).toHaveTextContent("91% of the benchmark");
+    expect(within(sprint).getByRole("img", { name: "You 3.30 s, benchmark 3.00 s" })).toBeInTheDocument();
+    expect(within(gaps).getAllByText("Sample study (test data)")[0]!.closest("a")).toHaveAttribute("href", "https://example.org/sample-study");
+    // The sum is shown with the athlete's own numbers.
+    const how = screen.getByRole("region", { name: "How the score works" });
+    expect(how).toHaveTextContent("Middle of your last 3");
+    expect(how).toHaveTextContent(/3\.00.*3\.30.*91%/);
+    // And how many players stand behind each benchmark.
+    expect(screen.getByRole("region", { name: "How far to trust it" })).toHaveTextContent("20 players");
+    expect(screen.getByText("A rough guide, not a selection cut-off.")).toBeVisible();
+  });
+
+  it("keeps a short warning in view when the benchmark is from another level", async () => {
+    mockApi(routes([bench({ competitionLevel: "other" })]));
+    renderRoute("/readiness");
+    expect((await screen.findAllByText("Sprint: other-level players"))[0]).toBeVisible();
+    expect(screen.getByText("Not your level")).toBeVisible();
+    expect(screen.getByText(/compares you with players at another level/)).toBeInTheDocument();
+  });
+
+  it("previews another position without changing the profile", async () => {
+    const api = mockApi(
+      routes([
+        bench({ id: "p1", positionId: "rugby_union.centre", valueCanonical: 3.0 }),
+        bench({ id: "p2", positionId: "rugby_union.prop", positionGroup: "forward", valueCanonical: 3.3 }),
+        bench({ id: "p3", positionId: "rugby_union.lock", positionGroup: "forward", valueCanonical: 3.2 }),
+      ]),
+    );
+    renderRoute("/readiness");
+    const user = userEvent.setup();
+    const ladder = await screen.findByRole("region", { name: "Try another position" });
+    expect(within(ladder).getByRole("button", { name: /Centre/ })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(ladder).getByRole("button", { name: /Prop/ }));
+    const score = screen.getByRole("region", { name: "Your score" });
+    expect(within(score).getByRole("img", { name: "100% ready" })).toBeInTheDocument();
+    expect(score).toHaveTextContent("Trying Prop");
+    await user.click(within(score).getByRole("button", { name: "Back to Centre" }));
+    expect(within(score).getByRole("img", { name: "91% ready" })).toBeInTheDocument();
+    expect(api.calls.every((c) => c.method === "GET")).toBe(true);
   });
 
   it("says clearly when there's no benchmark, and shows no score", async () => {
@@ -114,8 +164,9 @@ describe("selection readiness page", () => {
   it("puts the card on the dashboard", async () => {
     mockApi(routes([bench({}), bench({ id: "b2", definitionId: "vertical_jump", valueCanonical: 60 })]));
     renderRoute("/dashboard");
-    expect(await screen.findByText(/89%/, { selector: "span" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /See the breakdown/ })).toHaveAttribute("href", "/readiness");
+    const card = await screen.findByRole("region", { name: "Selection readiness" });
+    expect(within(card).getByRole("img", { name: "89% ready" })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: /See what's behind it/ })).toHaveAttribute("href", "/readiness");
   });
 });
 

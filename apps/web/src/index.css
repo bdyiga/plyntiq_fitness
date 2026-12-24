@@ -66,9 +66,6 @@
   --p-on-sand: #192838;
   --p-on-sand-2: #34485b;
   --p-grid: rgb(52 72 91 / 0.09);
-  --p-lane: #e3e5e0;
-  --p-runner: #192838;
-  --p-ghost: #7e8b91;
 }
 
 :root[data-theme="dark"] {
@@ -99,9 +96,6 @@
   --p-on-sand: #192838;
   --p-on-sand-2: #34485b;
   --p-grid: rgb(169 197 214 / 0.09);
-  --p-lane: #1b2935;
-  --p-runner: #eadfc4;
-  --p-ghost: #5c7180;
 }
 
 html {
@@ -233,22 +227,6 @@ html.theme-ready .theme-fade {
     linear-gradient(var(--p-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--p-grid) 1px, transparent 1px);
 }
-@keyframes pq-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-.float-in {
-  animation: pq-rise 800ms ease-out both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .float-in,
-  .race-bar {
-    animation: none !important;
-  }
-}
-
 /* Scroll-story reveals (landing page). Hidden only when motion is allowed. */
 @media (prefers-reduced-motion: no-preference) {
   .reveal {
@@ -294,4 +272,77 @@ select {
 }
 .readiness-arc {
   animation: readiness-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Slider with a thumb big enough for a thumb (timeline, before and after, quick log). */
+.slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  background: none;
+  cursor: pointer;
+  --slider-track: var(--p-surface-2);
+  --slider-thumb: var(--p-accent);
+  --slider-ring: var(--p-surface);
+}
+.slider-night {
+  --slider-track: color-mix(in srgb, var(--p-night-ink) 20%, transparent);
+  --slider-thumb: var(--p-sand);
+  --slider-ring: var(--p-night);
+}
+.slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--slider-track);
+}
+.slider::-moz-range-track {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--slider-track);
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -11.5px;
+  border: 4px solid var(--slider-ring);
+  border-radius: 999px;
+  background: var(--slider-thumb);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+.slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 4px solid var(--slider-ring);
+  border-radius: 999px;
+  background: var(--slider-thumb);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+.slider:focus-visible {
+  outline: 2px solid var(--slider-thumb);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Quick log: a sheet from the bottom on phones, a centred panel on larger screens. */
+.sheet {
+  width: min(520px, 100%);
+  max-width: none;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 26px 26px 0 0;
+  background: var(--p-surface);
+  color: var(--p-ink);
+}
+.sheet::backdrop {
+  background: rgb(8 14 20 / 0.6);
+}
+@media (min-width: 700px) {
+  .sheet {
+    margin: auto;
+    border-radius: 26px;
+  }
 }

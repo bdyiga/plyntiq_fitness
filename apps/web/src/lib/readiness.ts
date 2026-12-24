@@ -1,6 +1,7 @@
-import { computeReadiness, round, type ReadinessReport } from "@plyntiq/analytics";
+import { computeReadiness, DAY_MS, dayTime, isoDay, MIN_TESTS, readinessHistory, round, type ReadinessInput, type ReadinessPoint, type ReadinessReport, type TestReadiness } from "@plyntiq/analytics";
 import {
   ASSESSMENT_DEFINITIONS,
+  ASSESSMENT_METHODS,
   COMPETITION_LEVELS,
   POSITIONS_BY_ID,
   SPORTS,
@@ -14,6 +15,7 @@ import {
 } from "@plyntiq/shared";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "./api";
+import { formatValue, shortDate } from "./metrics";
 
 /** The profile fields readiness reads; the coach view's shared profile has the same shape. */
 export interface ReadinessProfile {
@@ -34,18 +36,15 @@ export function useSportTests(sportId: string | undefined) {
   });
 }
 
-export function buildReadiness(
-  profile: ReadinessProfile,
-  results: readonly { definitionId: string; assessedOn: string; valueCanonical: number; method: AssessmentMethod }[],
-  sportTests: SportTestsDto,
-  today: string,
-): ReadinessReport {
+type Results = readonly { definitionId: string; assessedOn: string; valueCanonical: number; method: AssessmentMethod }[];
+
+function readinessInput(profile: ReadinessProfile, results: Results, sportTests: SportTestsDto, today: string): ReadinessInput {
   const position = profile.positionId ? POSITIONS_BY_ID[profile.positionId] : undefined;
   const tests = sportTests.assessments.flatMap((id) => {
     const d = ASSESSMENT_DEFINITIONS.find((x) => x.id === id);
     return d ? [{ id: d.id, name: lowerFirst(d.name), better: d.betterDirection, unit: d.units[0] }] : [];
   });
-  return computeReadiness({
+  return {
     tests,
     results,
     benchmarks: sportTests.benchmarks,
@@ -54,7 +53,53 @@ export function buildReadiness(
     competitionLevel: profile.competitionLevel,
     sex: profile.benchmarkSex,
     today,
-  });
+  };
+}
+
+export const buildReadiness = (profile: ReadinessProfile, results: Results, sportTests: SportTestsDto, today: string): ReadinessReport =>
+  computeReadiness(readinessInput(profile, results, sportTests, today));
+
+/** The score after each counted test day, oldest first. */
+export const buildHistory = (profile: ReadinessProfile, results: Results, sportTests: SportTestsDto, today: string): ReadinessPoint[] =>
+  readinessHistory(readinessInput(profile, results, sportTests, today));
+
+/** Days after a test when a retest starts to tell you something: 3 weeks. */
+export const RETEST_DAYS = 21;
+
+export interface NextMove {
+  title: string;
+  detail: string;
+  to: string;
+}
+
+const shortName = (t: TestReadiness) => (t.test.id === "sprint_20m" ? "sprint" : t.test.id === "vertical_jump" ? "jump" : t.test.name);
+const logLink = (t: TestReadiness) => (t.test.id === "sprint_20m" ? "/log?open=sprint" : t.test.id === "vertical_jump" ? "/log?open=jump" : "/log");
+const by = (method: string) => (method === "plyntiq_camera" ? "camera" : ASSESSMENT_METHODS[method as AssessmentMethod] ?? method.replace(/_/g, " ")).toLowerCase();
+
+/** The one thing to do next, in a few words. The same rules as the engine's `nextStep`, plus when a retest is due. */
+export function nextMove(report: ReadinessReport, profile: ReadinessProfile, today: string): NextMove {
+  if (report.status === "choose_benchmarks") return { title: "Choose your benchmarks", detail: "Men's or women's, to get a score", to: "/onboarding" };
+  if (report.status === "no_benchmarks") {
+    if (!profile.positionId && profile.primarySportId !== "other") return { title: "Add your position", detail: "Your score is measured against it", to: "/onboarding" };
+    return { title: "Keep logging your tests", detail: "No benchmark to score them against yet", to: "/log" };
+  }
+  if (report.status === "needs_tests") {
+    const t = report.tests.find((x) => x.status === "needs_tests")!;
+    const n = t.testsNeeded;
+    return t.sameMethodCount === 0
+      ? { title: `Log your first ${shortName(t)} test`, detail: `${MIN_TESTS} measured the same way count toward your score`, to: logLink(t) }
+      : { title: `Log ${n} more ${shortName(t)} ${n === 1 ? "test" : "tests"}`, detail: `Measured by ${by(t.method!)}, like before`, to: logLink(t) };
+  }
+  const scored = report.tests.filter((t) => t.status === "scored");
+  // The weakest test; when every benchmark is met, the one tested longest ago.
+  const met = scored.every((t) => t.met);
+  const t = [...scored].sort((a, b) => (met ? a.currentTo!.localeCompare(b.currentTo!) : a.score! - b.score!))[0]!;
+  const due = dayTime(t.currentTo!) + RETEST_DAYS * DAY_MS;
+  if (dayTime(today) >= due) return { title: `Retest your ${shortName(t)}`, detail: `Last by ${by(t.method!)}: ${shortDate(t.currentTo!)}`, to: logLink(t) };
+  const retest = `Retest from ${shortDate(isoDay(due))}`;
+  return met
+    ? { title: "Hold your level", detail: `Every benchmark met. ${retest}`, to: "/readiness" }
+    : { title: `Work on your ${shortName(t)}`, detail: `${formatValue(t.gap!, t.test.unit === "s" ? 2 : 1)} ${t.test.unit} to go. ${retest}`, to: "/readiness" };
 }
 
 /** "20 m sprint" stays as is; "Vertical jump" reads "vertical jump" mid-sentence. */

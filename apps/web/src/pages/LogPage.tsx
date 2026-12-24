@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { QUICK_LOGS, QuickLog, type QuickKind } from "../components/QuickLog";
 import { PageHeader } from "../components/ui";
 import { buildReadiness, useSportTests } from "../lib/readiness";
@@ -28,10 +28,13 @@ const MORE = [
 /** Four big tiles for one-handed logging between sets (spec §11), with the full forms below. */
 export function LogPage() {
   const { data: me } = useMe();
-  const { data } = useTrainingData();
+  const { data, isError } = useTrainingData();
   const profile = me?.profile ?? null;
   const sportTests = useSportTests(profile?.primarySportId);
-  const [open, setOpen] = useState<QuickKind | null>(null);
+  // "/log?open=sprint" goes straight to that sheet, as the next step on Home does.
+  const [params] = useSearchParams();
+  const asked = params.get("open");
+  const [open, setOpen] = useState<QuickKind | null>(asked && asked in QUICK_LOGS ? (asked as QuickKind) : null);
   const before = profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today).score : null;
 
   return (
@@ -61,7 +64,8 @@ export function LogPage() {
           </li>
         ))}
       </ul>
-      {open && profile && <QuickLog key={open} kind={open} data={data} unit={profile.preferredWeightUnit} before={before} onClose={() => setOpen(null)} />}
+      {/* Opened by a link, the sheet waits for the last result so it can start from it. */}
+      {open && profile && (data || isError || !asked) && <QuickLog key={open} kind={open} data={data} unit={profile.preferredWeightUnit} before={before} onClose={() => setOpen(null)} />}
     </div>
   );
 }

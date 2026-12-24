@@ -2,8 +2,9 @@ import { POSITIONS_BY_ID, type SportPositionId } from "@plyntiq/shared";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PositionLadder, ReadinessBreakdown, ReadinessRing, ScoreSteps, TrustPanel } from "../components/Readiness";
-import { ButtonLink, EmptyState, Skeleton } from "../components/ui";
-import { buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
+import { ScoreHistory, ScoreList } from "../components/ScoreHistory";
+import { ButtonLink, EmptyState, ShowMore, Skeleton } from "../components/ui";
+import { buildHistory, buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -19,6 +20,11 @@ export function ReadinessPage() {
   const profile = useMemo(() => (saved && trying ? { ...saved, positionId: trying } : saved), [saved, trying]);
   const report = useMemo(
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
+    [profile, data, sportTests.data],
+  );
+
+  const history = useMemo(
+    () => (profile && data && sportTests.data ? buildHistory(profile, data.assessments, sportTests.data, data.today) : []),
     [profile, data, sportTests.data],
   );
 
@@ -63,6 +69,16 @@ export function ReadinessPage() {
             <p className="rounded-2xl bg-highlight px-4 py-3 text-sm font-semibold lg:col-span-12">
               {report.status === "choose_benchmarks" ? "Choose men's or women's benchmarks" : "Add your position and level"} in your <Link to="/onboarding" className="font-bold underline">profile</Link>.
             </p>
+          )}
+
+          {history.length > 0 && (
+            <section aria-label="Score over time" className="rounded-[22px] border border-line bg-surface p-[18px] lg:col-span-12">
+              <ScoreHistory history={history} today={data.today} />
+              <ShowMore>
+                <ScoreList history={history} today={data.today} />
+                <p>Each score uses only the tests logged by that day, and the benchmarks for {trying ? "the position you're trying" : "your position and level now"}. It holds until the next test that counts. A way of measuring counts once there are three tests with it.</p>
+              </ShowMore>
+            </section>
           )}
 
           <div className="lg:col-span-12"><ScoreSteps report={report} results={data.assessments} /></div>

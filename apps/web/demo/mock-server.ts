@@ -66,7 +66,7 @@ interface Store {
   pendingDelete: boolean;
 }
 
-const KEY = "plyntiq-demo-v3";
+const KEY = "plyntiq-demo-v4";
 const listeners = new Set<() => void>();
 let store: Store = load();
 
@@ -203,13 +203,15 @@ export function signInSampleAthlete() {
         definitionId: "sprint_20m", assessedOn: daysAgo(days), value, unit: "s", method, surface: "grass", footwear: "boots", conditionsNote: null, notes: null,
         ...(method === "plyntiq_camera" ? { camera: { fps: 240, slowMotion: 1, startS: 1, finishS: 1 + value, startFrame: drawnFrame(0.2), finishFrame: drawnFrame(0.75), videoSha256: "0".repeat(64) } } : {}),
       });
+    // Two tests from before the 12 weeks, so the score starts partway through the graph.
+    sprint(93, 3.3, "timing_gates");
     sprint(79, 3.27, "timing_gates");
     sprint(58, 3.24, "timing_gates");
     sprint(37, 3.2, "timing_gates");
     sprint(23, 3.18, "hand_timed");
     sprint(9, 3.17, "plyntiq_camera");
     sprint(2, 3.14, "timing_gates");
-    [[79, 54], [51, 55.5], [23, 56], [2, 57.5]].forEach(([d, cm]) =>
+    [[93, 35], [79, 35.5], [65, 36], [51, 36.5], [23, 37.5], [2, 38.5]].forEach(([d, cm]) =>
       addAssessment(u!, { definitionId: "vertical_jump", assessedOn: daysAgo(d!), value: cm!, unit: "cm", method: "jump_mat", surface: null, footwear: null, conditionsNote: null, notes: null }),
     );
   }

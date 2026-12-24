@@ -4,11 +4,12 @@ import { Link } from "react-router";
 import { ChangeText, changeOf, METRIC_NAMES, MetricChart, WeekBars } from "../components/charts";
 import { LoggedNotice } from "../components/QuickLog";
 import { ReadinessCard } from "../components/Readiness";
+import { NextStep } from "../components/ScoreHistory";
 import { InsightCard } from "../components/TranslationExplorer";
 import { ButtonLink, EmptyState, Segmented, Skeleton } from "../components/ui";
 import { TrainingCalendar } from "../components/visuals";
 import { formatValue, GOAL_DEFAULTS, metaFor, PERFORMANCE_METRICS, periodEnd, periodStart, TRAINING_METRICS, type Metric, type TrainingData } from "../lib/metrics";
-import { buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
+import { buildHistory, buildReadiness, nextMove, readinessTarget, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -30,6 +31,10 @@ export function DashboardPage() {
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
     [profile, data, sportTests.data],
   );
+  const history = useMemo(
+    () => (profile && data && sportTests.data ? buildHistory(profile, data.assessments, sportTests.data, data.today) : []),
+    [profile, data, sportTests.data],
+  );
   if (!me || !profile) return null;
   const empty = data && data.workouts.length + data.assessments.length + data.conditioning.length === 0;
 
@@ -38,8 +43,11 @@ export function DashboardPage() {
       <h1 className="sr-only">{me.user.name}</h1>
       {isPending || sportTests.isPending ? (
         <Skeleton className="h-80 rounded-[22px]" />
-      ) : report ? (
-        <ReadinessCard report={report} target={readinessTarget(profile)} />
+      ) : report && data ? (
+        <>
+          <NextStep move={nextMove(report, profile, data.today)} />
+          <ReadinessCard report={report} history={history} today={data.today} target={readinessTarget(profile)} />
+        </>
       ) : (
         // No benchmarks to read (offline, or the catalog didn't load): the training half still works.
         <section className="night-grid flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-night p-[18px] text-night-ink">

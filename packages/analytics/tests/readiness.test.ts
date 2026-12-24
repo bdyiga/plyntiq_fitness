@@ -3,6 +3,7 @@ import {
   computeReadiness,
   currentLevel,
   matchBenchmark,
+  readinessHistory,
   testScore,
   type ReadinessBenchmark,
   type ReadinessInput,
@@ -196,5 +197,37 @@ describe("computeReadiness", () => {
     expect(codes).toContain("hand_timing");
     expect(codes).toContain("old_tests");
     expect(codes).toContain("broad_benchmark");
+  });
+});
+
+describe("readinessHistory", () => {
+  const benchmarks = [bm({}), bm({ id: "j", definitionId: "vertical_jump", valueCanonical: 60 })];
+
+  it("starts only when every benchmarked test has three results, and ends at today's score", () => {
+    const results = [...threeSprints, ...threeJumps, res("sprint_20m", "2026-12-20", 3.1)];
+    const h = readinessHistory(input({ benchmarks, results }));
+    expect(h.map((p) => p.date)).toEqual(["2026-12-01", "2026-12-20"]);
+    // Dec 1: sprint middle 3.3 against 3.0, jump middle 52 against 60.
+    expect(h[0]!.score).toBeCloseTo((90.909 + 86.667) / 2, 2);
+    expect(h[1]!.score).toBe(computeReadiness(input({ benchmarks, results })).score);
+  });
+
+  it("never lets a later test change an earlier score", () => {
+    const early = readinessHistory(input({ benchmarks, results: [...threeSprints, ...threeJumps] }));
+    const late = readinessHistory(input({ benchmarks, results: [res("sprint_20m", "2026-12-20", 2.5), ...threeJumps, ...threeSprints] }));
+    expect(late[0]).toEqual(early[0]);
+  });
+
+  it("skips a day whose test didn't count, and records which method did", () => {
+    const hand = ["2026-12-05", "2026-12-08", "2026-12-11"].map((d) => res("sprint_20m", d, 3.0, "hand_timed"));
+    const h = readinessHistory(input({ benchmarks, results: [...threeSprints, ...threeJumps, ...hand] }));
+    // Two hand times aren't enough to use; the third is, and the method changes with it.
+    expect(h.map((p) => p.date)).toEqual(["2026-12-01", "2026-12-11"]);
+    expect(h.map((p) => p.tests[0]!.method)).toEqual(["timing_gates", "hand_timed"]);
+  });
+
+  it("is empty with too few tests or no benchmark", () => {
+    expect(readinessHistory(input({ benchmarks, results: threeSprints }))).toEqual([]);
+    expect(readinessHistory(input({ results: [...threeSprints, ...threeJumps] }))).toEqual([]);
   });
 });

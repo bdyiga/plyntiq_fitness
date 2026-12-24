@@ -39,13 +39,44 @@ sex-specific benchmarks available but no group chosen, they ask the athlete to
 choose one in their profile. Tests
 without a benchmark are listed as "No benchmark" and don't count.
 
+## The score over time
+
+`readinessHistory` works the score out again for every day a counted test was
+logged, with the same rules and only the tests logged by that day. Nothing is
+filled in: before every benchmarked test has 3 same-method results there is no
+score, and the graph marks that stretch "Not enough tests yet". A test that
+didn't count (a second hand time beside gate times, say) adds no point. Every
+point uses the athlete's current profile, so changing position or level
+re-scores the past against the new benchmarks. The last point is always
+today's score.
+
+The graph covers the last 12 weeks and is drawn in steps, because a score holds
+until the next counted test. The scale is at least 20 points tall, so a small
+move looks small. When the way a test was measured changes inside the graph,
+a flag says so, since that alone can move the score.
+
+## The next step
+
+Home opens with one line (`nextMove` in `apps/web/src/lib/readiness.ts`):
+
+| Situation | Line | Opens |
+|---|---|---|
+| A test is short of 3 same-method results | Log 1 more sprint test | that test's logging sheet |
+| A benchmark isn't met yet | Work on your sprint, the gap, and when to retest | `/readiness` |
+| That test, or the one to recheck when all are met, is 3 weeks old or more | Retest your sprint | the logging sheet |
+| Every benchmark is met | Hold your level, and when to retest | `/readiness` |
+| Men's or women's benchmarks not chosen, or no position | Choose your benchmarks / Add your position | the profile |
+| No benchmark for the position | Keep logging your tests | `/log` |
+
+When every benchmark is met, the test done longest ago sets the retest date.
+
 ## Where it shows
 
-- Dashboard: a navy readiness card with the score, one bar per test and a link
-  to the breakdown.
+- Dashboard: the next step, then a navy readiness card with the score, its
+  graph over 12 weeks, one bar per test and a link to the breakdown.
 - `/readiness`: the score, then each test on a line with the benchmark and the
   last three results (small dots) marked, under a heading that names the biggest gap; the score worked
-  out in three drawn steps with the athlete's own numbers; and how far to trust
+  out in three drawn steps with the athlete's own numbers; the score over time; and how far to trust
   it (players in the study, and whether they match the athlete's position and
   level). Sources, dates and what to do next are behind "Show more".
 - "Try another position" on `/readiness`: the published average for each

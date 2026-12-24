@@ -7,7 +7,7 @@ Built first for college rugby athletes, 18 and over. Athletes log lifts, conditi
 **[Try the demo](https://bdyiga.github.io/plyntiq_fitness/)**: the web app on sample data. It runs in your browser and sends nothing to a server.
 
 <p>
-  <img src="docs/screenshots/dashboard-phone-light.png" width="190" alt="Home: a 95% readiness ring with a bar for each test, then tiles for squat, sprint, jump and sessions">
+  <img src="docs/screenshots/dashboard-phone-light.png" width="190" alt="Home: the next step on top, then a 93% readiness ring, a graph of the score over 12 weeks and a bar for each test">
   <img src="docs/screenshots/translate-phone-light.png" width="190" alt="Translate: squat and sprint charts on one timeline with a slider under them">
   <img src="docs/screenshots/readiness-phone-light.png" width="190" alt="Ready: each test on a line against its published benchmark">
   <img src="docs/screenshots/quick-log-phone-dark.png" width="190" alt="Logging a sprint time from a sheet, in dark mode">
@@ -17,9 +17,9 @@ Built first for college rugby athletes, 18 and over. Athletes log lifts, conditi
 
 Screens lead with a number or a picture. The explanation, sources and exact values sit behind **Show more**.
 
-- **Home:** readiness score, a tile and small graph for squat, sprint, jump and sessions, and a 12-week training calendar.
+- **Home:** one line on what to do next, your readiness score and how it moved over 12 weeks, a tile and small graph for squat, sprint, jump and sessions, and a 12-week training calendar.
 - **Translate:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
-- **Ready:** your recent tests scored against published rugby benchmarks for your position, with the study, its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
+- **Ready:** your recent tests scored against published rugby benchmarks for your position, the score over time, and each study with its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
 - **Coach:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
 - **Log:** a lift, sprint, jump or conditioning session from one sheet with undo, a full workout form, or a CSV import that shows every row before saving.
 - **Camera timing:** film a 20 m sprint and mark the first and last frames. The video stays on the phone. How it works: [docs/camera-timing.md](docs/camera-timing.md).

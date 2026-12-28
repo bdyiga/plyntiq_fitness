@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ME, mockApi } from "./mock-api";
 import { renderRoute } from "./render";
 
-type Result = { data: unknown; error: { status: number; message: string } | null };
+type Result = { data: unknown; error: { status: number; message: string; code?: string } | null };
 const { magicLink, emailOtp } = vi.hoisted(() => ({
   magicLink: vi.fn(async (): Promise<Result> => ({ data: { status: true }, error: null })),
   emailOtp: vi.fn(async (): Promise<Result> => ({ data: {}, error: null })),
@@ -44,6 +44,29 @@ describe("sign-in by emailed link", () => {
     await user.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
     expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
     expect(magicLink).not.toHaveBeenCalled();
+  });
+
+  it("says it's invite-only, the same way for everyone", async () => {
+    renderRoute("/register");
+    expect(await screen.findByText(/invite-only during the beta/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Name"), "Test Athlete");
+    await user.type(screen.getByLabelText("Email"), "athlete@example.com");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText(/the address you were invited with/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["ADDRESS_LIMIT", 429, /too many links today/],
+    ["DAILY_EMAIL_LIMIT", 503, /any more sign-in emails today/],
+    [undefined, 429, /wait a few minutes/],
+  ])("explains why no email can be sent (%s)", async (code, status, text) => {
+    magicLink.mockResolvedValueOnce({ data: null, error: { status, message: "", ...(code ? { code } : {}) } });
+    renderRoute("/login");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Email"), "athlete@example.com");
+    await user.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it("asks for a tap before using the emailed link, and clears it from the address bar", async () => {

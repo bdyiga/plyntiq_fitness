@@ -12,17 +12,18 @@ export function PrivacyPage() {
   return (
     <InfoPage title="Privacy notice" note={`Version of ${VERSION_DATE}`}>
       <p>
-        Plyntiq is a training log for college athletes, 18 and over. It's run by Benedict Yiga and is in beta. You decide what goes in, and
+        Plyntiq is a training log for college athletes, 18 and over. It's run independently and is in beta. You decide what goes in, and
         you can export or delete it any time. There are no ads, and your data is never sold.
       </p>
 
       <InfoSection title="What Plyntiq stores">
         <ul className="list-disc space-y-1.5 pl-5">
           <li><b className="text-ink">Your account:</b> your name and email, that you confirmed you're 18 or older, and which version of this notice you accepted.</li>
+          <li><b className="text-ink">Your invite:</b> during the beta, the email address that was invited, until your account is deleted or the invite is taken back.</li>
           <li><b className="text-ink">Your profile:</b> your sport, goal and units. Position, level, team status and men's or women's benchmarks are optional.</li>
           <li><b className="text-ink">Your training:</b> the workouts, conditioning, sprints, jumps and notes you log or import.</li>
           <li><b className="text-ink">Camera-timed sprints:</b> the two still frames you mark, which show you, with the timing and a fingerprint of the video file. The video itself never leaves your phone.</li>
-          <li><b className="text-ink">Sign-in records:</b> your IP address and browser type while you're signed in, to keep your account safe. Counts of recent requests from an IP address help block abuse.</li>
+          <li><b className="text-ink">Sign-in records:</b> your IP address and browser type while you're signed in, to keep your account safe. Counts of recent requests, by IP address or a scrambled form of an email address, help block abuse.</li>
         </ul>
         <p>Plyntiq doesn't ask for your date of birth, body measurements or location, and it has no tracking or advertising tools.</p>
       </InfoSection>

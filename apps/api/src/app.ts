@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
@@ -42,7 +43,7 @@ export function createApp(deps: AppDependencies = {}) {
     if (!shared) {
       const db = createDb(c.env.DB);
       const mailer = deps.mailer?.(c.env) ?? mailerFor(c.env);
-      shared = { db, auth: createAuth({ env: c.env, db, mailer }) };
+      shared = { db, auth: createAuth({ env: c.env, db, mailer, background: deps.background ?? waitUntil }) };
       perEnv.set(c.env, shared);
     }
     c.set("db", shared.db);

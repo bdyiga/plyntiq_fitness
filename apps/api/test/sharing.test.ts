@@ -2,6 +2,7 @@ import type { CreatedShareLinkDto, SharedViewDto, ShareLinkDto } from "@plyntiq/
 import { MAX_ACTIVE_SHARE_LINKS } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { networkOf, SHARE_VIEWS_PER_MINUTE } from "../src/lib/limits";
 import { countRows, createTestClient, deleteAccount, registerUser, send, type TestClient, VALID_PROFILE } from "./helpers";
 
 const SHARE = { label: "Coach Ruiz", scopes: ["assessments", "profile"], expiresInDays: 90 };
@@ -171,6 +172,30 @@ describe("coach share links", () => {
     expect(unknown.status).toBe(404);
     expect(malformed.status).toBe(404);
     expect(await unknown.json()).toEqual(await malformed.json());
+  });
+
+  it("stops one network after too many tries in a minute, and leaves others alone", async () => {
+    const client = createTestClient();
+    const { cookie } = await setUpAthlete(client);
+    const { path } = await createShare(client, cookie);
+    const from = (ip: string, p: string) => client.request(`/api${p}`, { headers: { "cf-connecting-ip": ip } });
+    const guess = () => `/share/${crypto.randomUUID().replace(/-/g, "").padEnd(43, "A")}`;
+
+    // The clock can pass into a new minute part-way, so allow for two windows.
+    let last = await from("203.0.113.20", guess());
+    for (let i = 0; i < SHARE_VIEWS_PER_MINUTE * 2 && last.status === 404; i++) last = await from("203.0.113.20", guess());
+    expect(last.status).toBe(429);
+    expect(last.headers.get("retry-after")).toBe("60");
+    expect((await last.json()) as unknown).toMatchObject({ error: { code: "too_many_requests" } });
+    expect((await from("203.0.113.21", path)).status).toBe(200);
+  });
+
+  it("counts a whole IPv6 /64 as one network", () => {
+    expect(networkOf("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("2001:0DB8:0001:0002:ffff:ffff:ffff:ffff")).toBe("2001:db8:1:2::/64");
+    expect(networkOf("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(networkOf("::1")).toBe("0:0:0:0::/64");
+    expect(networkOf("203.0.113.9")).toBe("203.0.113.9");
   });
 
   it("never lets another athlete change or delete a link", async () => {

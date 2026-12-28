@@ -86,6 +86,12 @@ describe("read-only coach view", () => {
     expect(api.sent("GET", "/api/me")).toHaveLength(0);
   });
 
+  it("asks a coach to wait after too many tries", async () => {
+    mockApi({ [`GET /api/share/${TOKEN}`]: () => Response.json({ error: { code: "too_many_requests", message: "Wait" } }, { status: 429 }) });
+    renderRoute(`/share/${TOKEN}`);
+    expect(await screen.findByText(/Wait a minute, then open it again/)).toBeInTheDocument();
+  });
+
   it("explains a link that was turned off or expired", async () => {
     mockApi({});
     renderRoute(`/share/${TOKEN}`);

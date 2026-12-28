@@ -31,6 +31,7 @@ describe("privacy notice and support", () => {
     vi.stubEnv("VITE_SUPPORT_EMAIL", "help@example.com");
     renderRoute("/privacy");
     expect(await screen.findByRole("heading", { level: 1, name: "Privacy notice" })).toBeInTheDocument();
+    expect(screen.getByText(/It's run independently/)).toBeInTheDocument();
     expect(screen.getByText(/^Version of \w+ \d+, \d{4}$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "help@example.com" })).toHaveAttribute("href", "mailto:help@example.com");
   });

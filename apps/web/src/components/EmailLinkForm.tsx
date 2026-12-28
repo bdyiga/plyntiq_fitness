@@ -9,8 +9,8 @@ type FieldErrors = Partial<Record<string, string>>;
 
 /**
  * Asks for an email (and a name when creating an account) and sends a
- * one-time sign-in link and code. The same request signs in a known email and
- * creates an account for a new one, so the answer never reveals which it was.
+ * one-time sign-in link and code. The beta is invite-only, but the answer is
+ * the same for every email, so it never reveals who is invited or has an account.
  */
 export function EmailLinkForm({ withName, submitLabel }: { withName: boolean; submitLabel: string }) {
   const [sentTo, setSentTo] = useState<{ email: string; name?: string } | null>(null);
@@ -43,7 +43,7 @@ export function EmailLinkForm({ withName, submitLabel }: { withName: boolean; su
     });
     setSubmitting(false);
     if (error) {
-      setError(error.status === 429 ? "Too many links requested. Please wait a few minutes and try again." : "We couldn't send the link. Please try again.");
+      setError(linkError(error));
       return;
     }
     setSentTo({ email, ...(name ? { name } : {}) });
@@ -58,6 +58,7 @@ export function EmailLinkForm({ withName, submitLabel }: { withName: boolean; su
             Open the link we sent to <span className="font-semibold text-ink">{sentTo.email}</span>, or type the code from the same email.
             Both expire in 15 minutes.
           </p>
+          <p className="text-sm text-ink-2">Nothing after a few minutes? Check spam, and that this is the address you were invited with.</p>
         </div>
         <CodeForm email={sentTo.email} name={sentTo.name} />
         <button type="button" onClick={() => setSentTo(null)} className="text-sm font-medium text-accent underline">
@@ -75,9 +76,19 @@ export function EmailLinkForm({ withName, submitLabel }: { withName: boolean; su
       <Button type="submit" disabled={submitting} arrow>
         {submitting ? "Sending link…" : submitLabel}
       </Button>
-      <p className="text-sm text-ink-2">No password needed: we email you a link and a code to sign in.</p>
+      <p className="text-sm text-ink-2">
+        {withName && "Plyntiq is invite-only during the beta, so use the email you were invited with. "}
+        No password needed: we email you a link and a code to sign in.
+      </p>
     </form>
   );
+}
+
+function linkError({ status, code }: { status: number; code?: string | undefined }) {
+  if (code === "ADDRESS_LIMIT") return "That email has asked for too many links today. Use the newest one we sent, or try again tomorrow.";
+  if (code === "DAILY_EMAIL_LIMIT") return "Plyntiq can't send any more sign-in emails today. Please try again tomorrow.";
+  if (status === 429) return "Too many links requested. Please wait a few minutes and try again.";
+  return "We couldn't send the link. Please try again.";
 }
 
 /**

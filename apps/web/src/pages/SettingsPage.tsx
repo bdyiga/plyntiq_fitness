@@ -29,7 +29,13 @@ export function SettingsPage() {
     setDeleteError(null);
     const { error } = await authClient.deleteUser({});
     if (error) {
-      setDeleteError(error.status === 429 ? "Too many requests. Please wait a few minutes." : "We couldn't send the email. Please try again.");
+      setDeleteError(
+        error.status === 429
+          ? "Too many requests. Please wait a few minutes."
+          : error.status === 503
+            ? "Plyntiq can't send any more emails today. Please try again tomorrow."
+            : "We couldn't send the email. Please try again.",
+      );
       return;
     }
     setDeleteSent(true);

@@ -7,7 +7,8 @@ export const ORIGIN = env.APP_ORIGIN;
 
 export function createTestClient() {
   const mailer = new MemoryMailer();
-  const app = createApp({ mailer: () => mailer });
+  const pending: Promise<unknown>[] = [];
+  const app = createApp({ mailer: () => mailer, background: (work) => pending.push(work) });
 
   async function request(path: string, init: RequestInit & { cookie?: string } = {}) {
     const headers = new Headers(init.headers);
@@ -17,7 +18,9 @@ export function createTestClient() {
     if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", nextTestIp());
     if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (init.cookie) headers.set("cookie", init.cookie);
-    return app.fetch(new Request(`http://localhost${path}`, { ...init, headers }), env);
+    const res = await app.fetch(new Request(`http://localhost${path}`, { ...init, headers }), env);
+    await Promise.all(pending.splice(0)); // sign-in emails go out after the response
+    return res;
   }
 
   return { app, mailer, request };
@@ -52,8 +55,14 @@ export function codeFromMail(client: TestClient, email: string): string {
   return code;
 }
 
-/** Asks for a sign-in link and opens it, as the web app does. Returns the response that sets the session cookie. */
+/** Adds an email to the invite list, as the owner does in the Cloudflare dashboard. */
+export async function invite(email: string) {
+  await env.DB.prepare("INSERT OR IGNORE INTO invites (email) VALUES (?)").bind(email).run();
+}
+
+/** Invites an email, asks for a sign-in link and opens it, as the web app does. Returns the response that sets the session cookie. */
 export async function signInWithLink(client: TestClient, email: string, name = "Test Athlete") {
+  await invite(email);
   const requested = await client.request("/api/auth/sign-in/magic-link", { method: "POST", body: JSON.stringify({ email, name }) });
   if (requested.status !== 200) throw new Error(`link request failed: ${requested.status} ${await requested.text()}`);
   return client.request(`/api/auth/magic-link/verify?token=${encodeURIComponent(tokenFromMail(client, email))}`);

@@ -71,6 +71,13 @@
       "when": 1797981360582,
       "tag": "0009_camera_timings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798424544893,
+      "tag": "0010_invites_and_limits",
+      "breakpoints": true
     }
   ]
 }

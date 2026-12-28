@@ -1,6 +1,13 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { CONSENT, codeFromMail, cookieFrom, createTestClient, registerUser, send, signInWithLink, tokenFromMail, uniqueEmail, VALID_PROFILE } from "./helpers";
+import { CONSENT, codeFromMail, cookieFrom, createTestClient, invite, registerUser, send, signInWithLink, tokenFromMail, uniqueEmail, VALID_PROFILE } from "./helpers";
+
+/** An email on the invite list. */
+async function invitedEmail() {
+  const email = uniqueEmail();
+  await invite(email);
+  return email;
+}
 
 const requestLink = (client: ReturnType<typeof createTestClient>, email: string, headers: Record<string, string> = {}) =>
   client.request("/api/auth/sign-in/magic-link", { method: "POST", headers, body: JSON.stringify({ email, name: "Test Athlete" }) });
@@ -8,7 +15,7 @@ const requestLink = (client: ReturnType<typeof createTestClient>, email: string,
 describe("sign-in links", () => {
   it("emails a link to the web app, not to the API, and stores only a hash of the token", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     expect((await requestLink(client, email)).status).toBe(200);
     const message = client.mailer.sent.find((m) => m.to === email)!;
     expect(message.subject).toMatch(/sign-in link/i);
@@ -37,7 +44,7 @@ describe("sign-in links", () => {
 
   it("works only once", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     const token = encodeURIComponent(tokenFromMail(client, email));
     expect((await client.request(`/api/auth/magic-link/verify?token=${token}`)).status).toBe(200);
@@ -47,7 +54,7 @@ describe("sign-in links", () => {
     expect(cookieFrom(reused)).not.toContain("session_token=");
   });
 
-  it("answers the same way for new and known emails", async () => {
+  it("answers the same way for known emails and strangers", async () => {
     const client = createTestClient();
     const known = await registerUser(client);
     const a = await requestLink(client, known.email);
@@ -106,7 +113,7 @@ describe("sign-in codes", () => {
 
   it("arrive in the same email as the link, stored only as a hash", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     expect(client.mailer.sent.filter((m) => m.to === email)).toHaveLength(1);
     const code = codeFromMail(client, email);
@@ -116,7 +123,7 @@ describe("sign-in codes", () => {
 
   it("create the account on first use, with the name, a cookie and no token in the body", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     // The confirmation can't be slipped in here either.
     const res = await enterCode(client, email, codeFromMail(client, email), { name: "Code Athlete", ...CONSENT });
@@ -139,7 +146,7 @@ describe("sign-in codes", () => {
 
   it("work only once", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     const code = codeFromMail(client, email);
     expect((await enterCode(client, email, code)).status).toBe(200);
@@ -148,7 +155,7 @@ describe("sign-in codes", () => {
 
   it("stop working after three wrong tries, even for the right code", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     const code = codeFromMail(client, email);
     for (let i = 0; i < 3; i++) expect((await enterCode(client, email, wrong(code))).status).toBe(400);
@@ -159,7 +166,7 @@ describe("sign-in codes", () => {
 
   it("are replaced by the newest email's code, so asking again gives no extra tries", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await requestLink(client, email);
     await requestLink(client, email);
     const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM verifications WHERE identifier = ?").bind(`sign-in-otp-${email}`).first<{ n: number }>();
@@ -169,7 +176,7 @@ describe("sign-in codes", () => {
 
   it("can't be asked for or tested on their own", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     for (const path of ["email-otp/send-verification-otp", "email-otp/check-verification-otp", "email-otp/request-password-reset", "email-otp/reset-password", "forget-password/email-otp"]) {
       const res = await client.request(`/api/auth/${path}`, { method: "POST", body: JSON.stringify({ email, type: "sign-in", otp: "123456" }) });
       expect(res.status, path).toBe(404);
@@ -227,7 +234,7 @@ describe("age and privacy confirmation", () => {
 
   it("can't be set through the sign-in request", async () => {
     const client = createTestClient();
-    const email = uniqueEmail();
+    const email = await invitedEmail();
     await client.request("/api/auth/sign-in/magic-link", {
       method: "POST",
       body: JSON.stringify({ email, name: "A", adultConfirmed: true, privacyPolicyVersion: CONSENT.privacyPolicyVersion }),

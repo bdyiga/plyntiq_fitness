@@ -5,7 +5,8 @@ name: Deploy
 # Needs these repository settings (Settings → Secrets and variables → Actions),
 # set up as docs/deployment.md describes:
 #   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, RESEND_API_KEY
-#   Variables: MAIL_FROM, SUPPORT_EMAIL, and optionally APP_ORIGIN for another address
+#   Variables: MAIL_FROM, SUPPORT_EMAIL
+# The app's address is APP_ADDRESS in apps/api/scripts/prepare-deploy.mjs.
 on:
   workflow_dispatch:
 
@@ -19,12 +20,13 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: production
+      # Recorded with the deployment; the health check reads it from there.
+      url: ${{ steps.prepare.outputs.origin }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # The same default as health-check.yml: change both, or set the variable.
-      APP_ORIGIN: ${{ vars.APP_ORIGIN || 'https://app.bdyiga.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,8 +57,23 @@ jobs:
         run: |
           npx wrangler deploy --config wrangler.deploy.json --secrets-file "${{ steps.prepare.outputs.secrets_file }}"
           rm -f "${{ steps.prepare.outputs.secrets_file }}"
-      # A new custom domain needs a few minutes for its certificate on the first deploy.
+      # A new custom domain needs a few minutes for its certificate on its first deploy.
       - name: Check the app answers
         run: |
           curl --fail --silent --show-error --max-time 15 --retry 40 --retry-delay 15 --retry-all-errors "${{ steps.prepare.outputs.origin }}/api/health"
           echo "Plyntiq is live at ${{ steps.prepare.outputs.origin }}"
+      # After an address change, Cloudflare should drop the old one by itself. Sign-in
+      # is refused there, so say so if it's still attached.
+      - name: Check no old address is left
+        env:
+          HOSTNAME_NOW: ${{ steps.prepare.outputs.hostname }}
+        run: |
+          set -o pipefail
+          curl --fail --silent --show-error --max-time 15 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?service=plyntiq" \
+            | jq -r --arg now "$HOSTNAME_NOW" '.result[] | select(.service == "plyntiq" and .hostname != $now) | .hostname' > old-addresses.txt \
+            || { echo "::warning::Couldn't check for old addresses. The deploy itself is fine."; exit 0; }
+          while read -r old; do
+            echo "::warning::$old still opens the app, but nobody can sign in there. Remove it in Cloudflare: Workers & Pages > plyntiq > Settings > Domains & Routes."
+          done < old-addresses.txt
+          [ -s old-addresses.txt ] || echo "Only $HOSTNAME_NOW is attached."

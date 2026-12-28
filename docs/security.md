@@ -66,4 +66,4 @@ Fixed by updating:
 
 Still listed by `npm audit`, none of them in the deployed app:
 - **`esbuild` inside `drizzle-kit`** (moderate): only matters while drizzle-kit's own development server runs, and we only use `generate`. The newest drizzle-kit still brings it in; the "fix" npm offers is a years-old version.
-- **`miniflare`, `undici`, `ws`, `sharp` and `zod` inside `wrangler` and `@cloudflare/vitest-pool-workers`** (high): the local simulator used for development and tests. The newest test package still pins these versions. Update both when a new one is out.
+- **`miniflare`, `undici`, `ws`, `sharp` and `zod` inside `wrangler` and `@cloudflare/vitest-pool-workers`** (high): the local simulator used for development and tests. `@cloudflare/vitest-pool-workers` gets no more updates: it was renamed to `@cloudflare/vitest-plugin`. Moving to that and updating `wrangler` with it is the next step.

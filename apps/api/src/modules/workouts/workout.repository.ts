@@ -8,7 +8,7 @@ import {
   type WorkoutSetInput,
 } from "@plyntiq/shared";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import type { Database } from "../../db/client";
+import { isConstraintError, type Database } from "../../db/client";
 import { exercises, workouts, workoutSets } from "../../db/schema";
 import { ValidationError } from "../../lib/http";
 import { splitPage, type PageQuery } from "../../lib/pagination";
@@ -62,23 +62,53 @@ function setInserts(db: Database, workoutId: string, sets: WorkoutSetInput[]) {
   return statements;
 }
 
-export async function createWorkout(db: Database, userId: string, input: CreateWorkoutInput): Promise<WorkoutDto> {
+export class WorkoutIdTakenError extends Error {
+  override name = "WorkoutIdTakenError";
+}
+
+/**
+ * `created` is false when the ID the phone sent was saved before: the stored
+ * workout comes back unchanged, so a repeated request never makes a second
+ * one or undoes a later edit.
+ */
+export async function createWorkout(
+  db: Database,
+  userId: string,
+  input: CreateWorkoutInput,
+): Promise<{ workout: WorkoutDto; created: boolean }> {
+  const saved = input.id ? await findSaved(db, userId, input.id) : null;
+  if (saved) return { workout: saved, created: false };
+
   await assertExercisesUsable(db, userId, input.sets);
-  const id = crypto.randomUUID();
+  const id = input.id ?? crypto.randomUUID();
   const now = new Date();
-  // D1 batches run as one transaction: the workout and its sets land together or not at all.
-  await db.batch([
-    db.insert(workouts).values({
-      id,
-      userId,
-      workoutDate: input.workoutDate,
-      notes: input.notes,
-      createdAt: now,
-      updatedAt: now,
-    }),
-    ...setInserts(db, id, input.sets),
-  ]);
-  return (await getWorkout(db, userId, id))!;
+  try {
+    // D1 batches run as one transaction: the workout and its sets land together or not at all.
+    await db.batch([
+      db.insert(workouts).values({
+        id,
+        userId,
+        workoutDate: input.workoutDate,
+        notes: input.notes,
+        createdAt: now,
+        updatedAt: now,
+      }),
+      ...setInserts(db, id, input.sets),
+    ]);
+  } catch (err) {
+    // The same request arrived twice at once and the other one won.
+    const other = input.id && isConstraintError(err, "UNIQUE") ? await findSaved(db, userId, input.id) : null;
+    if (!other) throw err;
+    return { workout: other, created: false };
+  }
+  return { workout: (await getWorkout(db, userId, id))!, created: true };
+}
+
+async function findSaved(db: Database, userId: string, id: string): Promise<WorkoutDto | null> {
+  const row = await db.query.workouts.findFirst({ where: eq(workouts.id, id), columns: { userId: true } });
+  if (!row) return null;
+  if (row.userId !== userId) throw new WorkoutIdTakenError("That workout ID is already used");
+  return getWorkout(db, userId, id);
 }
 
 export async function getWorkout(db: Database, userId: string, id: string): Promise<WorkoutDto | null> {

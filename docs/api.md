@@ -6,7 +6,7 @@ Base path `/api`. JSON only. Authentication uses the session cookie set by `/api
 ```json
 { "error": { "code": "validation_failed", "message": "Request validation failed", "issues": [{ "path": "primarySportId", "message": "…" }] } }
 ```
-Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `payload_too_large` 413, `unsupported_media_type` 415, `too_many_requests` 429, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
+Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `wrong_account` 409, `payload_too_large` 413, `unsupported_media_type` 415, `too_many_requests` 429, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
 
 ## Implemented (M1)
 
@@ -37,7 +37,7 @@ All routes require a session. Request bodies are strict (unknown keys such as `u
 | POST | `/exercises` | `{ name, category, isLowerBody }` → 201 `{ exercise }`; 409 `conflict` if the name (case-insensitive) matches one of theirs or a global exercise |
 | DELETE | `/exercises/:id` | Custom exercises only → `{ result: "deleted" | "archived" }` (archived when sets reference it) |
 | GET | `/workouts` | `Page<WorkoutDto>`, newest `workoutDate` first, sets nested |
-| POST | `/workouts` | `{ workoutDate, notes?, sets: [{ exerciseId, reps, loadValue, loadUnit, rpe? }] }` (1–100 sets) → 201 `{ workout }` |
+| POST | `/workouts` | `{ id?, workoutDate, notes?, sets: [{ exerciseId, reps, loadValue, loadUnit, rpe? }] }` (1–100 sets) → 201 `{ workout }`. `id` is a UUID made on the phone: sending the same one again answers 200 with the workout already saved and changes nothing; 409 `conflict` if another account has it |
 | GET | `/workouts/:id` | `{ workout }` |
 | PATCH | `/workouts/:id` | any of `{ workoutDate, notes, sets }`; `sets` replaces every set, in order → `{ workout }` |
 | DELETE | `/workouts/:id` | 204; sets are deleted with it |
@@ -48,6 +48,8 @@ All routes require a session. Request bodies are strict (unknown keys such as `u
 | GET | `/assessments` | `Page<AssessmentResultDto>`; optional `?definitionId=` |
 | POST | `/assessments` | `{ definitionId, assessedOn, value, unit, method, surface?, footwear?, conditionsNote?, notes? }` → 201 `{ result }` |
 | GET / PATCH / DELETE | `/assessments/:id` | `{ result }` / partial update re-validated against the definition (`definitionId` cannot change) / 204 |
+
+**Workouts from the waiting list:** requests to `/workouts` may carry `x-plyntiq-athlete`, the ID of the athlete who logged the workout. If someone else is signed in, the answer is 409 `wrong_account` and nothing is saved. See [offline.md](offline.md).
 
 Validation highlights: reps are whole numbers from 1 to 100; set RPE is 1–10 in half steps (optional); load is ≥ 0 (0 = bodyweight); session RPE is 0–10 on the CR-10 scale; duration is from 0 to 24 h; dates must be real and no later than tomorrow (UTC). DTOs are in `packages/shared/src/api-types.ts` and the schemas in `schemas.ts`.
 

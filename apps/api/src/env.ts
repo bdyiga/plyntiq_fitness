@@ -18,4 +18,6 @@ export interface AppEnv {
 export interface AppDependencies {
   /** Override the mailer (tests capture reset emails in memory). */
   mailer?: (env: Env) => Mailer;
+  /** Finishes work after the response is sent (tests wait for it instead). */
+  background?: (work: Promise<unknown>) => void;
 }

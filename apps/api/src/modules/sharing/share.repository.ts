@@ -8,6 +8,7 @@ import {
 import { and, asc, count, eq, gt, sql } from "drizzle-orm";
 import type { Database } from "../../db/client";
 import { shareLinks } from "../../db/schema";
+import { sha256Hex } from "../../lib/hash";
 import { ValidationError } from "../../lib/http";
 
 /**
@@ -28,11 +29,6 @@ function owned(userId: string, id: string) {
 export function newShareToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export async function hashShareToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 export async function listShareLinks(db: Database, userId: string, now = new Date()): Promise<ShareLinkDto[]> {
@@ -65,7 +61,7 @@ export async function createShareLink(
     .values({
       id: crypto.randomUUID(),
       userId,
-      tokenHash: await hashShareToken(token),
+      tokenHash: await sha256Hex(token),
       label: input.label,
       scopes: input.scopes,
       expiresAt: new Date(now.getTime() + input.expiresInDays * DAY_MS),
@@ -99,7 +95,7 @@ export async function deleteShareLink(db: Database, userId: string, id: string):
 /** An unexpired link for this token, or null. Records the view. */
 export async function findActiveByToken(db: Database, token: string, now = new Date()) {
   const row = await db.query.shareLinks.findFirst({
-    where: and(eq(shareLinks.tokenHash, await hashShareToken(token)), gt(shareLinks.expiresAt, now)),
+    where: and(eq(shareLinks.tokenHash, await sha256Hex(token)), gt(shareLinks.expiresAt, now)),
   });
   if (!row) return null;
   await db

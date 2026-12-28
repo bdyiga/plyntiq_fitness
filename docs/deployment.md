@@ -41,12 +41,37 @@ The session-signing secret (`BETTER_AUTH_SECRET`) is generated on the first depl
 Read the privacy notice (`apps/web/src/pages/PrivacyPage.tsx`, live at `/privacy`) before the first deploy.
 
 After the first deploy, on the phone you'll use:
-1. Open the address, sign in with the link, and sign out.
+1. [Invite yourself](#inviting-testers), open the address, sign in with the link, and sign out.
 2. Share → **Add to Home Screen**, open it from there, and sign in with the code.
 3. Log a session, then time a slow-motion sprint with the camera.
 4. Do the backup drill below while the only account is yours.
 
-Free plan limits to keep in mind: 100,000 requests a day and 10 ms of CPU per request (waiting on the database doesn't count); Resend's free plan sends 3,000 emails a month, 100 a day. If Cloudflare reports CPU-limit errors, upgrading to Workers Paid fixes it with no code change.
+## Inviting testers
+The beta is invite-only. A sign-in email goes only to an address on the invite list or one that already has an account; anyone else sees the same "Check your email" page and gets nothing. The list lives in the live database, never in this repository, which is public.
+
+**In Cloudflare:** open **D1 SQL database → plyntiq → Console**, paste a line, and press **Execute**.
+
+Invite people (yourself included, if you haven't signed in yet):
+```sql
+INSERT OR IGNORE INTO invites (email) VALUES ('first@example.com'), ('second@example.com');
+```
+It works straight away, with no deploy. Plyntiq doesn't write to them: send them the app's address yourself.
+
+See who is invited, and who has joined:
+```sql
+SELECT email FROM invites;
+SELECT email, datetime(created_at / 1000, 'unixepoch') AS joined_utc FROM users;
+```
+
+Take back an invite that hasn't been used:
+```sql
+DELETE FROM invites WHERE email = 'first@example.com';
+```
+Someone who has already joined keeps their account. Deleting an account in Settings also removes its invite, so that person needs a new one to come back.
+
+**You can't be locked out:** an account that exists can always sign in, and you can always add an address in the console.
+
+Free plan limits to keep in mind: 100,000 requests a day and 10 ms of CPU per request (waiting on the database doesn't count); Resend's free plan sends 3,000 emails a month, 100 a day (a UTC day). The app stops sign-in emails at 80 a day and all emails at 95, and one address gets at most 10 sign-in emails a day; the numbers are in `apps/api/src/lib/limits.ts`. People who are already signed in aren't affected. If Cloudflare reports CPU-limit errors, upgrading to Workers Paid fixes it with no code change.
 
 ## Alerts
 **Health check** (`.github/workflows/health-check.yml`) opens `/api/health` every 30 minutes, which also reads from the database. If the app doesn't answer after several tries, the run fails, and GitHub emails you. It does nothing before the first deploy.
@@ -56,7 +81,7 @@ Set it up once, after the first deploy:
 2. **Actions → Health check → ⋯ → Disable workflow**, then **Enable workflow**. GitHub sends a scheduled workflow's emails to whoever enabled it last, so this makes sure that's you.
 3. **Run workflow** with *Fail on purpose* ticked, and check the email arrives.
 
-What it doesn't catch: an error on a single screen while the app still answers. Those are in Cloudflare under **Workers & Pages → plyntiq → Logs**. GitHub also pauses scheduled workflows in a public repository after 60 days with no activity; press **Enable workflow** to carry on.
+What it doesn't catch: an error on a single screen while the app still answers, or a sign-in email that Resend refuses (the page can't say so, because the email goes out after it answers). Those are in Cloudflare under **Workers & Pages → plyntiq → Logs**. GitHub also pauses scheduled workflows in a public repository after 60 days with no activity; press **Enable workflow** to carry on.
 
 ## Backups
 Cloudflare keeps the database's history by itself (D1 Time Travel): **7 days** on the Free plan, 30 on Workers Paid. No copies are stored in GitHub, because this repository is public and files saved by its workflows can be downloaded by others.

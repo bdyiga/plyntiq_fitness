@@ -11,7 +11,7 @@ export function SupportPage() {
       </InfoSection>
 
       <InfoSection title="Your sign-in email didn't arrive">
-        <p>Check your spam folder and the spelling of your address, then ask for a new one. Only the code in the newest email works.</p>
+        <p>Plyntiq is invite-only during the beta, so use the address you were invited with. Check its spelling and your spam folder, then ask for a new email. Only the code in the newest one works.</p>
       </InfoSection>
 
       <InfoSection title="The link signs in Safari, not the app on your Home Screen">

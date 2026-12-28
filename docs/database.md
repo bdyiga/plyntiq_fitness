@@ -22,6 +22,8 @@ erDiagram
 | `accounts` | Sign-in providers (none with passwords since ADR 0005; social providers later) | never selected outside Better Auth; cascade |
 | `verifications` | Hashed sign-in link tokens and deletion tokens | index on `identifier` |
 | `rate_limits` | Auth rate-limit counters | `key` unique |
+| `invites` (`0010`) | Emails that may create an account during the beta, added by hand in the Cloudflare console | `email` PK; compared without case or spaces; removed with the account |
+| `usage_counters` (`0010`) | Emails sent per day and coach links opened per minute | `key` PK (limit, hashed email or network, window), `expires_at` |
 | `sports`, `athletic_goals` | Seeded reference data (slug PKs) | `is_active` instead of deleting rows; seed must match `packages/shared/src/catalog.ts` (tested) |
 | `athlete_profiles` | One row per user (`user_id` PK) | sport, goal, unit preferences, `onboarding_completed_at`; CHECK constraints on units |
 

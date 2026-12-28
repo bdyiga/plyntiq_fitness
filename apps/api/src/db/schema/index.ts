@@ -8,3 +8,4 @@ export * from "./sport-tests";
 export * from "./teams";
 export * from "./sharing";
 export * from "./camera";
+export * from "./access";

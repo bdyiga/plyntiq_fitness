@@ -6,16 +6,16 @@ Base path `/api`. JSON only. Authentication uses the session cookie set by `/api
 ```json
 { "error": { "code": "validation_failed", "message": "Request validation failed", "issues": [{ "path": "primarySportId", "message": "…" }] } }
 ```
-Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `payload_too_large` 413, `unsupported_media_type` 415, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
+Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `not_found` 404, `validation_failed` 400, `conflict` 409, `payload_too_large` 413, `unsupported_media_type` 415, `too_many_requests` 429, `internal_error` 500. Better Auth routes use Better Auth's own error shape.
 
 ## Implemented (M1)
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/health` | – | `{ "status": "ok" }` when the app and its database answer, otherwise 503 `{ "status": "error" }` |
-| POST | `/auth/sign-in/magic-link` | – | `{ email, name?, callbackURL?, newUserCallbackURL?, errorCallbackURL? }` → emails a one-time link and a 6-digit code; same answer for new and known emails (replaced email + password, 2026-12-22) |
+| POST | `/auth/sign-in/magic-link` | – | `{ email, name?, callbackURL?, newUserCallbackURL?, errorCallbackURL? }` → emails a one-time link and a 6-digit code; same answer for every email, but only invited addresses and existing accounts get one. 429 `ADDRESS_LIMIT` or 503 `DAILY_EMAIL_LIMIT` when the day's emails are used up (replaced email + password, 2026-12-22) |
 | GET | `/auth/magic-link/verify` | – | `?token=…` plus the callback URLs → sets the cookie and redirects (JSON without callbacks) |
-| POST | `/auth/sign-in/email-otp` | – | `{ email, otp, name? }` → signs in with the code and sets the cookie (creates the account on first use) |
+| POST | `/auth/sign-in/email-otp` | – | `{ email, otp, name? }` → signs in with the code and sets the cookie (creates the account on first use; 403 `INVITE_REQUIRED` if the address isn't invited) |
 | POST | `/auth/sign-out` | ✓ | clears the session |
 | GET | `/auth/get-session` | – | the current session (token removed) or `null` |
 | POST | `/auth/delete-user` | ✓ | `{}` → emails a deletion link; nothing is deleted yet |
@@ -63,7 +63,7 @@ Validation highlights: reps are whole numbers from 1 to 100; set RPE is 1–10 i
 | POST | `/me/shares` | ✓ | `{ label, scopes: ("profile"\|"workouts"\|"conditioning"\|"assessments")[], expiresInDays: 30\|90\|180\|365 }` → 201 `{ share, path }`; `path` (`/share/<token>`) is returned only here. 400 past 5 active links |
 | PATCH | `/me/shares/:id` | ✓ | `{ label?, scopes? }` → `{ share }` |
 | DELETE | `/me/shares/:id` | ✓ | 204; the link stops working at once |
-| GET | `/share/:token` | token | `SharedViewDto`: athlete name, label, and only the chosen scopes; no notes, record IDs or email. Same 404 for unknown, malformed, expired and turned-off links. `X-Robots-Tag: noindex` |
+| GET | `/share/:token` | token | `SharedViewDto`: athlete name, label, and only the chosen scopes; no notes, record IDs or email. Same 404 for unknown, malformed, expired and turned-off links; 429 with `Retry-After` past 30 opens a minute from one network. `X-Robots-Tag: noindex` |
 | GET | `/me/export` | ✓ | `exportFormatVersion` 3 adds `shareLinks` (no tokens or hashes) and `teamMemberships` |
 | GET | `/me/export` | ✓ | `exportFormatVersion` 4 (2026-12-22): account, profile, custom exercises, share links and memberships, plus `pagedSections` naming the list endpoints for workouts, conditioning and test results. The web app pages those in (50 at a time) and saves one file with the same keys as v3 |
 

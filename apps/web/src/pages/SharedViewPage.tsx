@@ -45,7 +45,9 @@ export function SharedViewPage() {
           <p className="mt-2 text-ink-2">
             {error instanceof ApiRequestError && error.status === 404
               ? "The athlete may have turned it off, or it has expired. Ask them for a new link."
-              : "Something went wrong. Please try again later."}
+              : error instanceof ApiRequestError && error.status === 429
+                ? "Too many links were opened from your network. Wait a minute, then open it again."
+                : "Something went wrong. Please try again later."}
           </p>
         </Card>
       ) : (

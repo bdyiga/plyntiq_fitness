@@ -85,7 +85,7 @@ npm test          # all workspaces
 npm run typecheck
 ```
 
-- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links and codes, the age and privacy confirmation, sign-out, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
+- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links and codes, the age and privacy confirmation, sign-out, the invite list, email limits, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
 - `apps/web/test`: sign-up, the privacy and support pages, the live site's security settings, logging and its undo, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
 - `packages/analytics/tests`: the calculations, the readiness score, and a check that insight text never claims a cause.
 - `packages/shared/src/*.test.ts`: schemas, unit conversion and camera-timing rules.

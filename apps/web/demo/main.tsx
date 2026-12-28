@@ -32,7 +32,7 @@ function DemoBar() {
       <div style={{ maxWidth: 768, margin: "0 auto", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         <p style={{ marginRight: "auto", fontSize: 13, color: "#cbd5e1" }}>
           {state.pendingLink
-            ? "In the real app this link arrives by email. Here you can open it straight away."
+            ? "In the real app a link and a code arrive by email. Here, open the link or type any 6 digits."
             : state.pendingDelete
               ? "In the real app the deletion link arrives by email."
               : "Demo with sample data. Nothing leaves this browser, so use a made-up email."}

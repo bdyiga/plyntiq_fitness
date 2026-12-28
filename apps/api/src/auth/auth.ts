@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { magicLink } from "better-auth/plugins";
+import { emailOTP, magicLink } from "better-auth/plugins";
+import { eq } from "drizzle-orm";
+import { SIGN_IN_CODE_LENGTH } from "@plyntiq/shared";
 import type { Database } from "../db/client";
 import * as schema from "../db/schema";
 import type { Mailer } from "../lib/mailer";
@@ -11,13 +13,33 @@ interface CreateAuthOptions {
   mailer: Mailer;
 }
 
-/** How long a sign-in link stays valid. */
+/** How long a sign-in link and its code stay valid. */
 export const SIGN_IN_LINK_MINUTES = 15;
 
+/** Wrong guesses a code allows before it stops working. */
+export const SIGN_IN_CODE_ATTEMPTS = 3;
+
 /**
- * Sign-in is by emailed link only (ADR 0005): no passwords, so no slow
- * password hashing, which keeps every request within the Workers Free CPU
- * budget. Bindings (D1, secrets) only exist on `env`, so the app builds this
+ * The code plugin also brings endpoints this app doesn't use (sending a code on
+ * its own, checking one without signing in, password resets, changing email).
+ * They stay closed, so the sign-in email is the only way to get a code.
+ */
+const UNUSED_CODE_PATHS = [
+  "/email-otp/send-verification-otp",
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/email-otp/request-password-reset",
+  "/email-otp/reset-password",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+  "/forget-password/email-otp",
+];
+
+/**
+ * Sign-in is by email only (ADR 0005): no passwords, so no slow password
+ * hashing, which keeps every request within the Workers Free CPU budget. Each
+ * email holds a link and a 6-digit code. The code is for the app opened from
+ * an iPhone Home Screen: links open in Safari, which doesn't share its sign-in. Bindings (D1, secrets) only exist on `env`, so the app builds this
  * once per isolate and reuses it (see app.ts).
  *
  * Links in emails point at the web app (/auth/link, /account/delete), not at
@@ -25,7 +47,10 @@ export const SIGN_IN_LINK_MINUTES = 15;
  * (for example, university Safe Links) can't use up a sign-in link.
  */
 export function createAuth({ env, db, mailer }: CreateAuthOptions) {
-  return betterAuth({
+  // Set below, once `auth` exists: the link email needs a code from it.
+  let newSignInCode: (email: string) => Promise<string>;
+
+  const auth = betterAuth({
     appName: "Plyntiq",
     baseURL: env.BETTER_AUTH_URL,
     basePath: "/api/auth",
@@ -42,6 +67,7 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
       },
     }),
     emailAndPassword: { enabled: false },
+    disabledPaths: UNUSED_CODE_PATHS,
     plugins: [
       magicLink({
         expiresIn: 60 * SIGN_IN_LINK_MINUTES,
@@ -49,11 +75,22 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
         storeToken: "hashed",
         sendMagicLink: async ({ email, token }) => {
           const link = `${env.APP_ORIGIN}/auth/link#token=${encodeURIComponent(token)}`;
+          const code = await newSignInCode(email.toLowerCase());
           await mailer.send({
             to: email,
-            subject: "Your Plyntiq sign-in link",
-            text: `Use this link to sign in to Plyntiq. It works once and expires in ${SIGN_IN_LINK_MINUTES} minutes.\n\n${link}\n\nIf you didn't ask for it, you can ignore this email.`,
+            subject: "Your Plyntiq sign-in link and code",
+            text: `Open this link to sign in to Plyntiq:\n\n${link}\n\nOr type this code where you asked for it: ${code}\n\nUse the code if you open Plyntiq from your Home Screen. The link and the code each work once and expire in ${SIGN_IN_LINK_MINUTES} minutes. Don't share them with anyone.\n\nIf you didn't ask for this, you can ignore this email.`,
           });
+        },
+      }),
+      emailOTP({
+        otpLength: SIGN_IN_CODE_LENGTH,
+        expiresIn: 60 * SIGN_IN_LINK_MINUTES,
+        allowedAttempts: SIGN_IN_CODE_ATTEMPTS,
+        storeOTP: "hashed",
+        // Never called: codes only go out in the sign-in email above.
+        sendVerificationOTP: async () => {
+          throw new Error("Codes are only sent with a sign-in link");
         },
       }),
     ],
@@ -92,6 +129,7 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
         // Each request sends an email, so keep it low (Resend's free plan is 100 a day).
         "/sign-in/magic-link": { window: 60 * 10, max: 5 },
         "/magic-link/verify": { window: 60, max: 10 },
+        "/sign-in/email-otp": { window: 60 * 10, max: 15 },
         "/delete-user": { window: 60 * 10, max: 3 },
       },
     },
@@ -100,6 +138,14 @@ export function createAuth({ env, db, mailer }: CreateAuthOptions) {
       useSecureCookies: env.ENVIRONMENT === "production",
     },
   });
+
+  newSignInCode = async (email) => {
+    // Only the newest code works: older ones would each add more guesses.
+    await db.delete(schema.verifications).where(eq(schema.verifications.identifier, `sign-in-otp-${email}`));
+    return auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+  };
+
+  return auth;
 }
 
 export type Auth = ReturnType<typeof createAuth>;

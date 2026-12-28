@@ -162,6 +162,10 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
           <h1 className="mb-6 text-2xl font-extrabold tracking-tight">{title}</h1>
           {children}
         </Card>
+        <nav aria-label="Privacy and support" className="mt-6 flex justify-center gap-5 text-sm text-ink-2">
+          <Link to="/privacy" className="underline">Privacy</Link>
+          <Link to="/support" className="underline">Support</Link>
+        </nav>
       </main>
     </div>
   );

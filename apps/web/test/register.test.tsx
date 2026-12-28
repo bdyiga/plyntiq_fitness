@@ -4,11 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ME, mockApi } from "./mock-api";
 import { renderRoute } from "./render";
 
-const magicLink = vi.hoisted(() => vi.fn(async () => ({ data: { status: true }, error: null })));
+type Result = { data: unknown; error: { status: number; message: string } | null };
+const { magicLink, emailOtp } = vi.hoisted(() => ({
+  magicLink: vi.fn(async (): Promise<Result> => ({ data: { status: true }, error: null })),
+  emailOtp: vi.fn(async (): Promise<Result> => ({ data: {}, error: null })),
+}));
 vi.mock("../src/lib/auth-client", async (importOriginal) => {
   const real = await importOriginal<typeof import("../src/lib/auth-client")>();
   // Better Auth's client keeps its own fetch, so the sign-in call is stubbed here.
-  return { ...real, authClient: { signIn: { magicLink } } };
+  return { ...real, authClient: { signIn: { magicLink, emailOtp } } };
 });
 
 afterEach(() => {
@@ -60,6 +64,43 @@ describe("sign-in by emailed link", () => {
   });
 });
 
+describe("sign-in by emailed code", () => {
+  it("signs in without leaving the page, keeping the name for a new account", async () => {
+    emailOtp.mockClear();
+    mockApi({ "GET /api/me": { ...ME, user: { ...ME.user, consentRequired: true }, profile: null } });
+    const { router } = renderRoute("/register");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Name"), "Test Athlete");
+    await user.type(screen.getByLabelText("Email"), "athlete@example.com");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    const code = await screen.findByLabelText("6-digit code");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    await user.type(code, "12");
+    await user.click(screen.getByRole("button", { name: "Sign in with code" }));
+    expect(await screen.findByText("Enter the 6-digit code from your email")).toBeInTheDocument();
+    expect(emailOtp).not.toHaveBeenCalled();
+
+    await user.clear(code);
+    await user.type(code, "012 345");
+    await user.click(screen.getByRole("button", { name: "Sign in with code" }));
+    expect(emailOtp).toHaveBeenCalledWith({ email: "athlete@example.com", otp: "012345", name: "Test Athlete" });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
+  });
+
+  it("explains a wrong code and lets the athlete try again", async () => {
+    emailOtp.mockResolvedValueOnce({ data: null, error: { status: 400, message: "Invalid OTP" } });
+    renderRoute("/login");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Email"), "athlete@example.com");
+    await user.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    await user.type(await screen.findByLabelText("6-digit code"), "999999");
+    await user.click(screen.getByRole("button", { name: "Sign in with code" }));
+    expect(await screen.findByText(/That code didn't work/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in with code" })).toBeEnabled();
+  });
+});
+
 describe("age and privacy confirmation", () => {
   it("sends a new athlete to the confirmation screen first and saves both boxes", async () => {
     let consent = true;
@@ -74,6 +115,7 @@ describe("age and privacy confirmation", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/welcome"));
     const user = userEvent.setup();
 
+    expect(await screen.findByRole("link", { name: "Read the privacy notice" })).toHaveAttribute("href", "/privacy");
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(await screen.findByText("You must be 18 or older to use Plyntiq")).toBeInTheDocument();
     expect(api.sent("POST", "/api/me/consent")).toHaveLength(0);

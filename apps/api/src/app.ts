@@ -50,9 +50,19 @@ export function createApp(deps: AppDependencies = {}) {
     await next();
   });
 
-  app.get("/health", (c) => c.json({ status: "ok" }));
+  // Used after each deploy and by the scheduled health check: also proves the
+  // database answers and its tables exist.
+  app.get("/health", async (c) => {
+    try {
+      await c.env.DB.prepare("SELECT id FROM users LIMIT 1").first();
+      return c.json({ status: "ok" });
+    } catch (err) {
+      console.error(`[api] health check: ${err instanceof Error ? err.message : "database unavailable"}`);
+      return c.json({ status: "error" }, 503);
+    }
+  });
 
-  // Better Auth owns /api/auth/* (registration, sign-in, reset, deletion) and
+  // Better Auth owns /api/auth/* (sign-in links and codes, sign-out, deletion) and
   // enforces its own origin checks and rate limits.
   app.on(["GET", "POST"], "/auth/*", async (c) => stripSessionTokens(await c.var.auth.handler(c.req.raw)));
 

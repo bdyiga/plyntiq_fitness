@@ -21,3 +21,6 @@ Measured the same way (time minus database wait, 1 ms resolution, warm isolate),
 - Signing in needs access to email, and the beta needs a verified sending domain. Resend's free plan: 3,000 emails a month, 100 a day.
 - The first request after Cloudflare starts an isolate took 13–40 ms locally. Cloudflare documents "some built-in flexibility" for occasional overruns but doesn't guarantee it; if production errors show CPU limits, Workers Paid is the fallback, with no code change.
 - "Sign in with Google" can be added later as a social provider; its callback does network calls (not counted) and a signature check (well under 1 ms).
+
+## Update 2026-12-28: a code beside the link
+An app opened from an iPhone Home Screen doesn't share sign-ins with Safari, and emailed links open in Safari, so the link alone could never sign that app in. Each sign-in email now also carries a 6-digit code (Better Auth `emailOTP`), typed in the window that asked for it. It has the same 15 minutes, is stored as a hash, allows 3 wrong tries and is replaced by the next email. A 6-digit code is easier to guess than the link's 32-letter token, so entries are also limited per IP, and the plugin's other endpoints are closed. No new tables: codes use `verifications`.

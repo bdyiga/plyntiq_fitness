@@ -27,7 +27,7 @@ const goalIds = ATHLETIC_GOALS.map((g) => g.id) as [string, ...string[]];
  * Bump when the privacy notice changes materially. Registration must send the
  * current version; existing users are re-prompted (future work) when it changes.
  */
-export const PRIVACY_POLICY_VERSION = "2026-10-26";
+export const PRIVACY_POLICY_VERSION = "2026-12-28";
 
 
 /**
@@ -73,6 +73,15 @@ export type RegisterFormInput = z.infer<typeof registerFormSchema>;
 
 /** Sign in: the email to send a link to. */
 export const signInFormSchema = z.object({ email: z.email("Enter a valid email address").max(254) }).strict();
+
+/** Digits in the code that comes with every sign-in link. */
+export const SIGN_IN_CODE_LENGTH = 6;
+
+/** The code from the sign-in email; spaces and dashes from pasting are dropped. */
+export const signInCodeSchema = z
+  .string()
+  .transform((s) => s.replace(/[\s-]/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/, "Enter the 6-digit code from your email"));
 
 /** First screen after the first sign-in link: age and privacy confirmation. */
 export const consentSchema = z

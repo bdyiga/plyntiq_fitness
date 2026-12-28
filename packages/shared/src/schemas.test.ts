@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SPORT_ASSESSMENTS, SPORT_POSITIONS, SPORTS } from "./catalog";
-import { consentSchema, createShareLinkSchema, PRIVACY_POLICY_VERSION, registerFormSchema, shareTokenSchema, upsertProfileSchema } from "./schemas";
+import { consentSchema, createShareLinkSchema, PRIVACY_POLICY_VERSION, registerFormSchema, shareTokenSchema, signInCodeSchema, upsertProfileSchema } from "./schemas";
 
 const validProfile = {
   primarySportId: "rugby_union",
@@ -43,6 +43,18 @@ describe("registerFormSchema", () => {
 
   it("no longer accepts a password", () => {
     expect(registerFormSchema.safeParse({ name: "A", email: "a@example.com", password: "a-long-enough-password" }).success).toBe(false);
+  });
+});
+
+describe("signInCodeSchema", () => {
+  it("takes the six digits however they were pasted", () => {
+    expect(signInCodeSchema.parse("012345")).toBe("012345");
+    expect(signInCodeSchema.parse(" 012 345 ")).toBe("012345");
+    expect(signInCodeSchema.parse("012-345")).toBe("012345");
+  });
+
+  it("refuses anything else", () => {
+    for (const bad of ["", "12345", "1234567", "12345a"]) expect(signInCodeSchema.safeParse(bad).success, bad).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 import { consentSchema, PRIVACY_POLICY_VERSION } from "@plyntiq/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { AuthShell, Button, FormError } from "../components/ui";
 import { api, queryKeys } from "../lib/api";
 import { useMe } from "../lib/use-me";
@@ -50,6 +50,9 @@ export function ConsentPage() {
           label="I have read the privacy notice and agree to Plyntiq storing my training data to provide the service"
           error={fieldErrors.privacyPolicyVersion}
         />
+        <p className="text-sm">
+          <Link to="/privacy" className="font-semibold text-accent underline">Read the privacy notice</Link>
+        </p>
         <Button type="submit" disabled={save.isPending} arrow>
           {save.isPending ? "Saving…" : "Continue"}
         </Button>

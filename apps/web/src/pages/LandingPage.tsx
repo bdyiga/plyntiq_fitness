@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { InfoLinks } from "../components/InfoPage";
 import { TranslationExplorer } from "../components/TranslationExplorer";
 import { ButtonLink, Wordmark } from "../components/ui";
 import { GhostRace } from "../components/visuals";
@@ -122,6 +123,7 @@ export function LandingPage() {
         <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-night-line/25 px-4 py-8 text-sm text-night-ink-2 sm:px-6">
           <Wordmark tone="night" />
           <p>Your data is yours: export or delete it any time.</p>
+          <InfoLinks />
         </footer>
       </section>
     </div>

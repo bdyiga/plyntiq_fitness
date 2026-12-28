@@ -1,10 +1,12 @@
-import type {
-  AnchorHTMLAttributes,
-  ButtonHTMLAttributes,
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import {
+  useEffect,
+  useRef,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 import { Link, type LinkProps } from "react-router";
 
@@ -345,6 +347,28 @@ export function ShowMore({ children, tone = "default" }: { children: ReactNode; 
       </summary>
       <div className={`space-y-2.5 border-t pt-3 leading-relaxed ${night ? "border-night-line/25 text-night-ink-2" : "border-line text-ink-2"}`}>{children}</div>
     </details>
+  );
+}
+
+/** A panel from the bottom on phones, centred on larger screens. Tapping outside it or pressing Escape closes it. */
+export function Sheet({ title, close = "Done", onClose, children }: { title: string; close?: string; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    if (!el || el.open) return;
+    if (typeof el.showModal === "function") el.showModal();
+    else el.setAttribute("open", "");
+  }, []);
+  return (
+    <dialog ref={dialog} aria-label={title} className="sheet" onClose={onClose} onClick={(e) => e.target === dialog.current && onClose()}>
+      <div className="grid gap-4 px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+          <button type="button" onClick={onClose} className="min-h-11 px-1 text-[15px] font-bold text-accent">{close}</button>
+        </div>
+        {children}
+      </div>
+    </dialog>
   );
 }
 

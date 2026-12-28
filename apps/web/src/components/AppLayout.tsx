@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
+import { useMe } from "../lib/use-me";
 import { Wordmark } from "./ui";
+import { WaitingNotice } from "./WaitingNotice";
 
 const icon = (d: ReactNode) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -30,6 +32,7 @@ const extras = [
  * is faint graph paper.
  */
 export function AppLayout() {
+  const { data: me } = useMe();
   return (
     <div className="min-h-screen md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="night-grid sticky top-0 hidden h-screen flex-col bg-night px-4 py-6 text-night-ink md:flex">
@@ -74,6 +77,7 @@ export function AppLayout() {
 
       <div className="paper-grid min-h-screen bg-bg">
         <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-6 sm:px-6 md:pb-12 md:pt-10">
+          {me && <WaitingNotice key={me.user.id} userId={me.user.id} />}
           <Outlet />
         </main>
       </div>

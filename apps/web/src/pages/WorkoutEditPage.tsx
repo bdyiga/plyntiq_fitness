@@ -1,15 +1,16 @@
 import {
-  createExerciseSchema,
   createWorkoutSchema,
   EXERCISE_CATEGORIES,
   WEIGHT_UNITS,
   type ExerciseDto,
+  type UpdateWorkoutInput,
   type WeightUnit,
   type WorkoutDto,
 } from "@plyntiq/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
+import { categoryLabel, CustomExerciseForm } from "../components/CustomExerciseForm";
 import {
   Button,
   Card,
@@ -23,7 +24,6 @@ import {
 } from "../components/ui";
 import { api, ApiRequestError, queryKeys } from "../lib/api";
 import { issuesByPath, localToday, parseNumber } from "../lib/format";
-import { useMe } from "../lib/use-me";
 
 interface SetDraft {
   key: string;
@@ -49,58 +49,32 @@ function draftsFrom(workout: WorkoutDto): SetDraft[] {
   }));
 }
 
-/** Create (`/workouts/new`) or edit (`/workouts/:id/edit`) a workout. */
-export function WorkoutLoggerPage() {
+/** Edits a saved workout, set by set (`/workouts/:id/edit`). New ones are ticked off on TickListPage. */
+export function WorkoutEditPage() {
   const { id } = useParams();
-  const { data: me } = useMe();
-  const exercises = useQuery({ queryKey: queryKeys.exercises, queryFn: api.exercises });
+  const exercises = useQuery({ queryKey: queryKeys.exercises, queryFn: () => api.exercises() });
   const existing = useQuery({
     queryKey: queryKeys.workout(id ?? ""),
     queryFn: () => api.workout(id!),
-    enabled: Boolean(id),
-  });
-  const last = useQuery({
-    queryKey: [...queryKeys.workouts, "last"],
-    queryFn: async () => (await api.workouts({ limit: 1 })).items[0] ?? null,
-    enabled: !id,
   });
 
-  if (exercises.isPending || (id && existing.isPending)) return <p className="text-ink-2">Loading…</p>;
-  if (exercises.isError || (id && existing.isError)) {
-    return <p className="text-danger">{id ? "We couldn't find that workout." : "We couldn't load exercises."}</p>;
-  }
-
-  return (
-    <WorkoutForm
-      key={existing.data?.id ?? "new"}
-      existing={existing.data}
-      exercises={exercises.data}
-      lastWorkout={last.data ?? null}
-      weightUnit={me?.profile?.preferredWeightUnit ?? "kg"}
-    />
-  );
+  if (exercises.isPending || existing.isPending) return <p className="text-ink-2">Loading…</p>;
+  if (exercises.isError || existing.isError) return <p className="text-danger">We couldn't find that workout.</p>;
+  return <WorkoutForm key={existing.data.id} existing={existing.data} exercises={exercises.data} />;
 }
 
-interface WorkoutFormProps {
-  existing: WorkoutDto | undefined;
-  exercises: ExerciseDto[];
-  lastWorkout: WorkoutDto | null;
-  weightUnit: WeightUnit;
-}
-
-function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFormProps) {
+function WorkoutForm({ existing, exercises }: { existing: WorkoutDto; exercises: ExerciseDto[] }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [workoutDate, setWorkoutDate] = useState(existing?.workoutDate ?? localToday());
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [sets, setSets] = useState<SetDraft[]>(existing ? draftsFrom(existing) : []);
-  const [pickerId, setPickerId] = useState(existing?.sets[0]?.exerciseId ?? exercises[0]?.id ?? "");
+  const [workoutDate, setWorkoutDate] = useState(existing.workoutDate);
+  const [notes, setNotes] = useState(existing.notes ?? "");
+  const [sets, setSets] = useState<SetDraft[]>(() => draftsFrom(existing));
+  const [pickerId, setPickerId] = useState(existing.sets[0]?.exerciseId ?? exercises[0]?.id ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const save = useMutation({
-    mutationFn: (input: Parameters<typeof api.createWorkout>[0]) =>
-      existing ? api.updateWorkout(existing.id, input) : api.createWorkout(input),
+    mutationFn: (input: UpdateWorkoutInput) => api.updateWorkout(existing.id, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.workouts });
       navigate("/history?tab=workouts");
@@ -126,7 +100,7 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
             exerciseName: exercise.name,
             reps: "5",
             loadValue: "",
-            loadUnit: weightUnit,
+            loadUnit: sets.at(-1)?.loadUnit ?? existing.sets[0]?.loadUnit ?? "kg",
             rpe: "",
           },
     ]);
@@ -143,13 +117,6 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
 
   function removeSet(index: number) {
     setSets(sets.filter((_, i) => i !== index));
-    setErrors({});
-  }
-
-  function repeatLast() {
-    if (!lastWorkout) return;
-    if (sets.length > 0 && !window.confirm("Replace the sets you've entered with your last workout?")) return;
-    setSets(draftsFrom(lastWorkout));
     setErrors({});
   }
 
@@ -178,11 +145,7 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
-      <PageHeader title={existing ? "Edit workout" : "Log workout"}>
-        {!existing && lastWorkout && (
-          <SecondaryButton onClick={repeatLast}>Repeat last workout</SecondaryButton>
-        )}
-      </PageHeader>
+      <PageHeader title="Edit workout" />
       <FormError message={formError} />
 
       <Card>
@@ -240,7 +203,7 @@ function WorkoutForm({ existing, exercises, lastWorkout, weightUnit }: WorkoutFo
       </Card>
 
       <Button type="submit" disabled={save.isPending}>
-        {save.isPending ? "Saving…" : existing ? "Save changes" : "Save workout"}
+        {save.isPending ? "Saving…" : "Save changes"}
       </Button>
     </form>
   );
@@ -350,8 +313,6 @@ function SmallInput({ label, srPrefix, value, invalid, inputMode, placeholder, o
   );
 }
 
-const categoryLabel = (c: string) => c[0]!.toUpperCase() + c.slice(1);
-
 function ExerciseOptions({ exercises }: { exercises: ExerciseDto[] }) {
   const custom = exercises.filter((e) => e.isCustom);
   return (
@@ -379,63 +340,5 @@ function ExerciseOptions({ exercises }: { exercises: ExerciseDto[] }) {
         );
       })}
     </>
-  );
-}
-
-function CustomExerciseForm({ onCreated }: { onCreated: (exercise: ExerciseDto) => void }) {
-  const queryClient = useQueryClient();
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState<string>("other");
-  const [isLowerBody, setIsLowerBody] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const create = useMutation({
-    mutationFn: api.createExercise,
-    onSuccess: async (exercise) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.exercises });
-      setName("");
-      setError(null);
-      onCreated(exercise);
-    },
-    onError: (err) => setError(err.message),
-  });
-
-  function add() {
-    const parsed = createExerciseSchema.safeParse({ name, category, isLowerBody });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check the exercise details");
-      return;
-    }
-    create.mutate(parsed.data);
-  }
-
-  // Not a nested <form>: the button submits through a click handler.
-  return (
-    <details className="mt-4 text-sm">
-      <summary className="cursor-pointer text-accent underline">Can't find it? Add your own exercise</summary>
-      <div className="mt-3 space-y-3 rounded-lg bg-bg p-3">
-        <FormError message={error} />
-        <Field label="Exercise name" name="customName" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        <SelectField label="Movement" name="customCategory" value={category} onChange={(e) => setCategory(e.target.value)}>
-          {EXERCISE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {categoryLabel(c)}
-            </option>
-          ))}
-        </SelectField>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={isLowerBody}
-            onChange={(e) => setIsLowerBody(e.target.checked)}
-            className="h-4 w-4 accent-accent"
-          />
-          Mainly works the lower body
-        </label>
-        <SecondaryButton onClick={add} disabled={create.isPending}>
-          {create.isPending ? "Adding…" : "Add exercise"}
-        </SecondaryButton>
-      </div>
-    </details>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { AuthShell, Button } from "../components/ui";
 import { deleteAccountUrl, takeTokenFromHash } from "../lib/email-links";
+import { startDeletion } from "../lib/leaving";
 import { useMe } from "../lib/use-me";
 
 /**
@@ -39,7 +40,10 @@ export function DeleteAccountPage() {
         your training records. It can't be undone.
       </p>
       <div className="space-y-3">
-        <Button type="button" variant="danger" onClick={() => window.location.assign(deleteAccountUrl(token))}>
+        <Button type="button" variant="danger" onClick={() => {
+          startDeletion(me.user.id);
+          window.location.assign(deleteAccountUrl(token));
+        }}>
           Delete my account permanently
         </Button>
         <Link to="/settings" className="block text-center text-sm font-medium text-accent underline">

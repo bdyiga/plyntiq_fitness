@@ -62,7 +62,7 @@ export function DashboardPage() {
         <EmptyState title="We couldn't load your training data">Please refresh the page.</EmptyState>
       ) : empty ? (
         <EmptyState title="Your graphs fill in as you log">
-          Start with a <Link to="/workouts/new" className="font-semibold text-accent underline">workout</Link> and a{" "}
+          Start with a <Link to="/log" className="font-semibold text-accent underline">workout</Link> and a{" "}
           <Link to="/assessments/new" className="font-semibold text-accent underline">sprint or jump test</Link>.
         </EmptyState>
       ) : (

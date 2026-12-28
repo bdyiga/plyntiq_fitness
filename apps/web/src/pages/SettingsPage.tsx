@@ -5,6 +5,7 @@ import { CoachSharing } from "../components/CoachSharing";
 import { InfoLinks, SupportEmail } from "../components/InfoPage";
 import { Button, ButtonLink, Card, FormError, Segmented } from "../components/ui";
 import { downloadExport } from "../lib/export";
+import { signOut } from "../lib/leaving";
 import { setThemePreference, useThemePreference, type ThemePreference } from "../lib/theme";
 import { authClient } from "../lib/auth-client";
 import { useMe } from "../lib/use-me";
@@ -13,16 +14,21 @@ export function SettingsPage() {
   const { data: me } = useMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSent, setDeleteSent] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const theme = useThemePreference();
 
-  async function signOut() {
-    await authClient.signOut();
-    queryClient.clear();
-    navigate("/", { replace: true });
+  async function leave() {
+    if (!me) return;
+    setSigningOut(true);
+    const problem = await signOut(me.user.id, queryClient);
+    setSigningOut(false);
+    if (problem === null) navigate("/", { replace: true });
+    else setSignOutError(problem ?? null);
   }
 
   async function requestDeletion() {
@@ -59,8 +65,9 @@ export function SettingsPage() {
       <Card>
         <h2 className="font-semibold">Account</h2>
         <p className="mt-1 text-ink-2">{me?.user.email}</p>
-        <div className="mt-4 max-w-xs">
-          <Button type="button" onClick={signOut} variant="secondary">
+        <div className="mt-4 max-w-xs space-y-3">
+          <FormError message={signOutError} />
+          <Button type="button" onClick={leave} disabled={signingOut} variant="secondary">
             Sign out
           </Button>
         </div>

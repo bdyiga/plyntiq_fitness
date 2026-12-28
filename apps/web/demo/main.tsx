@@ -2,19 +2,20 @@
 import { installMockFetch, demoState, onChange, openPendingDelete, openPendingLink, resetDemo, signInSampleAthlete } from "./mock-server";
 installMockFetch();
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode, useEffect, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import "../src/index.css";
 import { routes } from "../src/router";
+import { createQueryClient } from "../src/lib/query-client";
 import { startTheme } from "../src/lib/theme";
 
 // Some preview frames block confirm(); in the demo every confirm is a yes.
 window.confirm = () => true;
 startTheme();
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 const router = createMemoryRouter(routes, { initialEntries: ["/"] });
 
 function DemoBar() {

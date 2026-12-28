@@ -2,7 +2,8 @@ name: Health check
 
 # Looks at the live app every 30 minutes. A failed run is the alert: GitHub
 # emails the person who last switched this workflow on (docs/deployment.md,
-# "Alerts"). It does nothing until the app has been deployed once.
+# "Alerts"). It checks the address of the latest successful deploy, so it does
+# nothing until there is one, and follows the app when its address changes.
 on:
   schedule:
     - cron: "13,43 * * * *"
@@ -26,27 +27,28 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      # The same default as deploy.yml: change both, or set the variable.
-      APP_ORIGIN: ${{ vars.APP_ORIGIN || 'https://app.bdyiga.com' }}
     steps:
       - name: Test alert
         if: inputs.test_alert
         run: |
           echo "::error::Test alert: the app itself wasn't checked."
           exit 1
-      - name: See whether the app is live yet
+      - name: Find where the app is live
         id: live
         run: |
-          live=false
+          origin=""
           for id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=20" --jq '.[].id'); do
-            if [ "$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'any(.[]; .state == "success")')" = "true" ]; then live=true; break; fi
+            origin="$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq '[.[] | select(.state == "success") | .environment_url | select(. != null and . != "")] | first // ""')"
+            [ -z "$origin" ] || break
           done
-          echo "live=$live" >> "$GITHUB_OUTPUT"
-          [ "$live" = "true" ] || echo "Not deployed yet, so there is nothing to check."
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
+          [ -n "$origin" ] || echo "No deploy has recorded an address yet, so there is nothing to check."
       - name: Check the app and its database
-        if: steps.live.outputs.live == 'true'
+        if: steps.live.outputs.origin != ''
+        env:
+          ORIGIN: ${{ steps.live.outputs.origin }}
         run: |
-          if ! curl --fail --silent --show-error --max-time 15 --retry 4 --retry-delay 20 --retry-all-errors "$APP_ORIGIN/api/health"; then
-            echo "::error::Plyntiq isn't answering at $APP_ORIGIN. Open Workers & Pages > plyntiq > Logs in Cloudflare to see why."
+          if ! curl --fail --silent --show-error --max-time 15 --retry 4 --retry-delay 20 --retry-all-errors "$ORIGIN/api/health"; then
+            echo "::error::Plyntiq isn't answering at $ORIGIN. Open Workers & Pages > plyntiq > Logs in Cloudflare to see why."
             exit 1
           fi

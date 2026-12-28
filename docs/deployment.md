@@ -1,8 +1,8 @@
 # Deployment
 
-The real app is one Cloudflare Worker (API and web app on the same origin) with a D1 database, at **https://app.bdyiga.com**. It fits the **Workers Free** plan: sign-in uses emailed links and codes, not passwords ([ADR 0005](adr/0005-email-link-sign-in.md)). Deploys run from GitHub Actions, so no keys are kept on anyone's computer.
+The real app is one Cloudflare Worker (API and web app on the same origin) with a D1 database, at **https://plyntiq.bdyiga.com**. It fits the **Workers Free** plan: sign-in uses emailed links and codes, not passwords ([ADR 0005](adr/0005-email-link-sign-in.md)). Deploys run from GitHub Actions, so no keys are kept on anyone's computer.
 
-The deploy adds one new address, `app.bdyiga.com`, to the bdyiga.com domain. It doesn't change bdyiga.com itself or anything served there.
+The deploy adds one address, `plyntiq.bdyiga.com`, to the bdyiga.com domain. It doesn't change bdyiga.com itself or anything served there.
 
 ## One-time setup
 
@@ -14,7 +14,7 @@ The deploy adds one new address, `app.bdyiga.com`, to the bdyiga.com domain. It 
 
 ### 2. Cloudflare
 1. **My Profile → API Tokens → Create Token**, and pick the *Edit Cloudflare Workers* template.
-2. Under Permissions, press **Add more** and add **Account · D1 · Edit**. Keep the template's other permissions: *Workers Scripts* publishes the app, and *Workers Routes* lets it use `app.bdyiga.com`.
+2. Under Permissions, press **Add more** and add **Account · D1 · Edit**. Keep the template's other permissions: *Workers Scripts* publishes the app, and *Workers Routes* lets it use `plyntiq.bdyiga.com`.
 3. Under **Account Resources**, choose your account. Under **Zone Resources**, choose **Include · Specific zone · bdyiga.com**. Without the zone, the deploy can't add the address.
 4. **Continue to summary → Create Token**. Copy it once; it goes straight into GitHub.
 5. Copy the **Account ID** from the Workers & Pages overview.
@@ -29,14 +29,25 @@ Secrets go under the **Secrets** tab and variables under the **Variables** tab.
 | Secret | `RESEND_API_KEY` | the Resend key from step 1 |
 | Variable | `MAIL_FROM` | `Plyntiq <signin@mail.bdyiga.com>` |
 | Variable | `SUPPORT_EMAIL` | the address athletes write to for help. It's **public**: it shows in the app and on `/support` and `/privacy` |
-| Variable (optional) | `APP_ORIGIN` | only to use another address, e.g. `https://app.your-domain.com`. The default is `https://app.bdyiga.com` |
+
+The app's address isn't a setting: it's written in the code ([Changing the address](#changing-the-address)).
 
 The session-signing secret (`BETTER_AUTH_SECRET`) is generated on the first deploy and kept by Cloudflare; later deploys don't change it.
 
 ## Deploying
-**Actions → Deploy → Run workflow** (`.github/workflows/deploy.yml`). It tests, builds the web app, checks the address is free, creates the D1 database on the first run (`scripts/prepare-deploy.mjs`), applies migrations, deploys with production settings (`ENVIRONMENT=production`, `APP_ORIGIN` and `BETTER_AUTH_URL` set to the app's address) and waits for `/api/health` to answer. Cloudflare creates the DNS record and certificate for the address during the first deploy, which can take a few minutes.
+**Actions → Deploy → Run workflow** (`.github/workflows/deploy.yml`). It tests, builds the web app, checks the address is free, creates the D1 database on the first run (`scripts/prepare-deploy.mjs`), applies migrations, deploys with production settings (`ENVIRONMENT=production`, and the Worker's own `APP_ORIGIN` and `BETTER_AUTH_URL` set to the app's address) and waits for `/api/health` to answer. Cloudflare creates the DNS record and certificate for the address during the first deploy, which can take a few minutes.
 
-**The address check.** When it isn't run by hand in a terminal, `wrangler deploy` takes over a custom domain without asking, even if it already serves another Worker or has its own DNS record. So the script stops first if `APP_ORIGIN` is a whole domain (`bdyiga.com`, `www.bdyiga.com`), belongs to another Worker, or already points somewhere.
+**The address check.** When it isn't run by hand in a terminal, `wrangler deploy` takes over a custom domain without asking, even if it already serves another Worker or has its own DNS record. So the script stops first if the address is a whole domain (`bdyiga.com`, `www.bdyiga.com`), belongs to another Worker, or already points somewhere.
+
+### Changing the address
+Edit `APP_ADDRESS` at the top of `apps/api/scripts/prepare-deploy.mjs`, merge, and run **Deploy**. Nothing else needs changing for another subdomain of bdyiga.com; the health check follows by itself. For a different domain, add it to the Cloudflare token's Zone Resources first.
+
+Accounts and training data stay: they're in the database, which has nothing to do with the address. What stops working:
+- **Sign-ins:** they belong to the old address, so everyone signs in again.
+- **Home Screen icons:** they open the old address, so people add the app again.
+- **Links already sent:** sign-in emails, coach links and athlete card links. People who share make new links. There's no redirect from the old address.
+
+The last step of the deploy warns if the old address is still attached to the app in Cloudflare.
 
 Read the privacy notice (`apps/web/src/pages/PrivacyPage.tsx`, live at `/privacy`) before the first deploy.
 

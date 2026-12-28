@@ -1,16 +1,23 @@
 // Prepares a production deploy for the Deploy workflow (.github/workflows/deploy.yml):
-// finds or creates the D1 database, works out the app's address, and writes
+// checks the app's address is free, finds or creates the D1 database, and writes
 //   wrangler.deploy.json  - wrangler.jsonc with production vars and the real database ID
 //   <secrets file>        - Worker secrets to upload with the deploy
-// Reads CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, RESEND_API_KEY, MAIL_FROM,
-// SUPPORT_EMAIL and, optionally, APP_ORIGIN (a custom domain) from the environment.
-// Prints no secret values.
+// Reads CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, RESEND_API_KEY, MAIL_FROM and
+// SUPPORT_EMAIL from the environment. Prints no secret values.
 //
 // Local check without Cloudflare: node scripts/prepare-deploy.mjs --offline <secrets-file>
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+/**
+ * Where the live app is. This is the only place its address is set: the Worker's
+ * APP_ORIGIN and BETTER_AUTH_URL, the sign-in links, the Cloudflare domain and the
+ * health check all follow from it. Changing it means everyone signs in again and
+ * links already sent out stop working (docs/deployment.md, "Changing the address").
+ */
+const APP_ADDRESS = "https://plyntiq.bdyiga.com";
 
 const here = path.resolve(import.meta.dirname, "..");
 const offline = process.argv.includes("--offline");
@@ -30,12 +37,10 @@ const config = JSON.parse(stripJsonComments(readFileSync(path.join(here, "wrangl
 const workerName = config.name;
 const dbConfig = config.d1_databases.find((d) => d.binding === "DB");
 
-// 1. The app's address: a custom domain if APP_ORIGIN is set, otherwise the account's workers.dev address.
-const origin = (env.APP_ORIGIN || (offline ? `https://${workerName}.example.workers.dev` : await workersDevOrigin())).trim().replace(/\/$/, "");
-if (!/^https:\/\/[a-z0-9.-]+$/i.test(origin)) fail(`APP_ORIGIN must be an https:// address with no path, like https://app.example.com (got "${origin}").`);
-const hostname = new URL(origin).hostname;
-const customDomain = !hostname.endsWith(".workers.dev");
-if (customDomain) await checkCustomDomain();
+// 1. The app's address: must be a free subdomain, or already this app's.
+if (!/^https:\/\/[a-z0-9.-]+$/.test(APP_ADDRESS)) fail(`APP_ADDRESS must be an https:// address with no path, like https://plyntiq.example.com (got "${APP_ADDRESS}").`);
+const hostname = new URL(APP_ADDRESS).hostname;
+await checkAddress();
 
 // 2. The D1 database: reuse the one named in wrangler.jsonc, or create it on the first deploy.
 let databaseId = offline ? "11111111-2222-3333-4444-555555555555" : findDatabase(dbConfig.database_name);
@@ -49,10 +54,12 @@ if (!databaseId) {
 const deployConfig = {
   ...config,
   d1_databases: config.d1_databases.map((d) => (d.binding === "DB" ? { ...d, database_id: databaseId } : d)),
-  // A custom domain gets its DNS record and certificate from Cloudflare during the
-  // deploy. The workers.dev address is then switched off, so the app has one address.
-  ...(customDomain ? { routes: [{ pattern: hostname, custom_domain: true }], workers_dev: false, preview_urls: false } : {}),
-  vars: { ...config.vars, ENVIRONMENT: "production", APP_ORIGIN: origin, BETTER_AUTH_URL: origin, MAIL_FROM: env.MAIL_FROM },
+  // Cloudflare makes the DNS record and certificate for the address during the
+  // deploy. The workers.dev address is switched off, so the app has one address.
+  routes: [{ pattern: hostname, custom_domain: true }],
+  workers_dev: false,
+  preview_urls: false,
+  vars: { ...config.vars, ENVIRONMENT: "production", APP_ORIGIN: APP_ADDRESS, BETTER_AUTH_URL: APP_ADDRESS, MAIL_FROM: env.MAIL_FROM },
 };
 writeFileSync(path.join(here, "wrangler.deploy.json"), `${JSON.stringify(deployConfig, null, 2)}\n`);
 
@@ -65,8 +72,8 @@ if (offline || !existingSecrets().includes("BETTER_AUTH_SECRET")) {
 }
 writeFileSync(secretsFile, JSON.stringify(secrets), { mode: 0o600 });
 
-console.log(`Ready to deploy "${workerName}" to ${origin} with database ${databaseId}.`);
-if (env.GITHUB_OUTPUT) writeFileSync(env.GITHUB_OUTPUT, `origin=${origin}\nsecrets_file=${secretsFile}\n`, { flag: "a" });
+console.log(`Ready to deploy "${workerName}" to ${APP_ADDRESS} with database ${databaseId}.`);
+if (env.GITHUB_OUTPUT) writeFileSync(env.GITHUB_OUTPUT, `origin=${APP_ADDRESS}\nhostname=${hostname}\nsecrets_file=${secretsFile}\n`, { flag: "a" });
 
 function wrangler(args) {
   return execFileSync("npx", ["wrangler", ...args], { cwd: here, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
@@ -86,14 +93,14 @@ function existingSecrets() {
 }
 
 /**
- * Stops the deploy if the custom domain is already used by something else.
+ * Stops the deploy if the address is already used by something else.
  * Outside a terminal, `wrangler deploy` takes over an address without asking,
  * even one that serves another Worker or has its own DNS records, so a typo in
- * APP_ORIGIN could otherwise replace another site on the same domain.
+ * APP_ADDRESS could otherwise replace another site on the same domain.
  */
-async function checkCustomDomain() {
+async function checkAddress() {
   if (hostname.split(".").length < 3 || hostname.startsWith("www.")) {
-    fail(`APP_ORIGIN is ${origin}, which looks like a whole website's address. Use a subdomain made for the app, like https://app.${hostname.replace(/^www\./, "")}.`);
+    fail(`APP_ADDRESS is ${APP_ADDRESS}, which looks like a whole website's address. Use a subdomain made for the app, like https://plyntiq.${hostname.replace(/^www\./, "")}.`);
   }
   if (offline) return;
 
@@ -106,7 +113,7 @@ async function checkCustomDomain() {
   }
   const attached = body.result.find((d) => d.hostname === hostname);
   if (attached?.service === workerName) return; // Already ours: a later deploy.
-  if (attached) fail(`${hostname} already belongs to another Worker, "${attached.service}". Nothing was changed. Set APP_ORIGIN to a free subdomain.`);
+  if (attached) fail(`${hostname} already belongs to another Worker, "${attached.service}". Nothing was changed. Set APP_ADDRESS in this script to a free subdomain.`);
 
   for (const type of ["A", "AAAA", "CNAME"]) {
     const dns = await fetch(`https://cloudflare-dns.com/dns-query?name=${hostname}&type=${type}`, { headers: { accept: "application/dns-json" } });
@@ -114,21 +121,9 @@ async function checkCustomDomain() {
     // 0 = the name exists, 3 = it doesn't; anything else is no answer at all.
     if (!dns.ok || ![0, 3].includes(answer?.Status)) fail(`Couldn't look up ${hostname} to check that it's free. Run the workflow again in a few minutes.`);
     if (answer.Answer?.length) {
-      fail(`${hostname} already points somewhere (a ${type} record, or a wildcard for the whole domain). Nothing was changed. Remove that record in Cloudflare's DNS settings if it isn't used, or set APP_ORIGIN to a free subdomain.`);
+      fail(`${hostname} already points somewhere (a ${type} record, or a wildcard for the whole domain). Nothing was changed. Remove that record in Cloudflare's DNS settings if it isn't used, or set APP_ADDRESS in this script to a free subdomain.`);
     }
   }
-}
-
-async function workersDevOrigin() {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/subdomain`, {
-    headers: { authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}` },
-  });
-  const body = await res.json().catch(() => null);
-  const sub = body?.result?.subdomain;
-  if (!res.ok || !sub) {
-    fail("Couldn't read your workers.dev address. Open Workers & Pages in the Cloudflare dashboard once to set it up, or set the APP_ORIGIN variable.");
-  }
-  return `https://${workerName}.${sub}.workers.dev`;
 }
 
 /** Removes // and /* *\/ comments outside strings, so wrangler.jsonc parses as JSON. */

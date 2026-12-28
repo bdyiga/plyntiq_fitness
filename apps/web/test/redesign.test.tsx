@@ -10,9 +10,10 @@ afterEach(() => {
 });
 
 describe("landing page", () => {
-  it("leads with the tagline and both calls to action", async () => {
+  it("says what the app does and offers both calls to action", async () => {
     renderRoute("/");
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Your Training.Decoded.");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Is your training making you better at your sport?");
+    expect(screen.getByText("Find out from your own lifts, sprints, jumps and conditioning.")).toBeVisible();
     expect(screen.getAllByRole("link", { name: "Start Tracking" })[0]).toHaveAttribute("href", "/register");
     expect(screen.getByRole("link", { name: "Explore Plyntiq" })).toHaveAttribute("href", "#explore");
   });

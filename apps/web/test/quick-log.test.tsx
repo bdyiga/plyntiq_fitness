@@ -80,7 +80,7 @@ describe("quick log", () => {
     const api = setup([]);
     renderRoute("/log");
     const user = userEvent.setup();
-    await waitFor(() => expect(api.sent("GET", "/api/exercises")).toHaveLength(1));
+    await waitFor(() => expect(api.sent("GET", "/api/conditioning")).toHaveLength(1));
     await user.click(await screen.findByRole("button", { name: "Lift" }));
     const sheet = screen.getByRole("dialog", { name: "Lift" });
     await user.click(within(sheet).getByRole("button", { name: "More, Weight" }));

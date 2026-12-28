@@ -24,6 +24,8 @@ Optional benchmark group (2026-12-22): men's or women's benchmarks, chosen by th
 
 **Camera timing (2026-12-22):** the sprint video stays on the athlete's phone. Plyntiq stores the two frames they mark (small JPEG stills, which show the athlete), the frame timing and a SHA-256 of the video file. A coach link shows the frames only when the athlete turns on "Video frames of camera-timed sprints". Frames are deleted with the result or the account and are included in the export.
 
+**Kept on the athlete's own device (2026-12-28):** so logging works with no signal, the browser keeps the athlete's name, email and profile, their 30 latest workouts, the exercise list, an unfinished workout and any workout waiting to be saved. It is filed per account and removed at sign-out and at account deletion on that device. The notice says so; its version was not bumped, because nothing new reaches Plyntiq or anyone else. See [offline.md](offline.md).
+
 **Not collected:** date of birth, sex (beyond the optional benchmark group above), body measurements, location or device sensors.
 
 ## Athlete rights

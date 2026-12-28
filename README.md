@@ -21,7 +21,7 @@ Screens lead with a number or a picture. The explanation, sources and exact valu
 - **Translate:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
 - **Ready:** your recent tests scored against published rugby benchmarks for your position, the score over time, and each study with its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
 - **Coach:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
-- **Log:** a lift, sprint, jump or conditioning session from one sheet with undo, a full workout form, or a CSV import that shows every row before saving.
+- **Log:** start from a past workout and tick off the sets, or add a lift, sprint, jump or conditioning session from one sheet with undo, or import a CSV that shows every row before saving. Workouts can be logged with no signal. How it works: [docs/offline.md](docs/offline.md).
 - **Camera timing:** film a 20 m sprint and mark the first and last frames. The video stays on the phone. How it works: [docs/camera-timing.md](docs/camera-timing.md).
 - **Athlete card:** your best camera-timed sprint with the two frames that prove it, to share as a link or a picture.
 - **Coach links:** read-only and always expiring. You choose what each one shows, and your notes are never included.
@@ -86,7 +86,7 @@ npm run typecheck
 ```
 
 - `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links and codes, the age and privacy confirmation, sign-out, the invite list, email limits, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
-- `apps/web/test`: sign-up, the privacy and support pages, the live site's security settings, logging and its undo, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
+- `apps/web/test`: sign-up, the privacy and support pages, the live site's security settings, logging and its undo, logging with no signal, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
 - `packages/analytics/tests`: the calculations, the readiness score, and a check that insight text never claims a cause.
 - `packages/shared/src/*.test.ts`: schemas, unit conversion and camera-timing rules.
 
@@ -112,6 +112,7 @@ See [docs/deployment.md](docs/deployment.md).
 - [Analytics engine](docs/analytics.md)
 - [Selection readiness and benchmarks](docs/readiness.md) ([the approved study table](docs/benchmarks/approved-2026-12-22.csv))
 - [Camera timing and the athlete card](docs/camera-timing.md)
+- [Logging with no signal](docs/offline.md)
 - [UI and design system](docs/ui.md)
 - [Threat model and security checklist](docs/security.md)
 - [Privacy and data handling](docs/privacy.md)

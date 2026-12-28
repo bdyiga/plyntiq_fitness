@@ -24,6 +24,7 @@ Browser ↔ Worker (untrusted input) · Worker ↔ D1 · Worker ↔ AI provider 
 | Prompt injection via notes or imports | Notes never go into system instructions; tool outputs are delimited as data; model can only call allow-listed, user-scoped tools; output validated against tool numbers | M4 |
 | AI data leakage | Minimum fields sent to the model; no email or name; no cross-user context; usage logged without prompt text | M4 |
 | AI cost abuse | Per-user daily request and token caps; global budget alarm | M4 |
+| Someone else using the same phone | What the browser keeps for logging with no signal is filed per account, read only for the signed-in athlete, and removed at sign-out and account deletion; a sign-in that ran out hides it; the service worker never keeps API answers; a waiting workout names its athlete, and the API refuses it for anyone else ([offline.md](offline.md)) | ✅ tested |
 | Coach share link leak or guessing | 256-bit random token; only its SHA-256 stored; links always expire (≤ 365 days); athlete can turn off instantly; same 404 for every invalid link; `noindex`, `no-referrer`, `no-store`; scopes chosen by the athlete; notes, IDs and email never shared; 30 opens a minute per network (an IPv6 /64 counts as one) | ✅ tested |
 | Account takeover through email links | Single use, short expiry, hashed at rest; landing pages need a tap so mail scanners can't use them; deletion links need the athlete's session | ✅ tested |
 

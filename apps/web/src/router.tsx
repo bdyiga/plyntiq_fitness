@@ -15,7 +15,8 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SharedViewPage } from "./pages/SharedViewPage";
 import { SupportPage } from "./pages/SupportPage";
-import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
+import { TickListPage } from "./pages/TickListPage";
+import { WorkoutEditPage } from "./pages/WorkoutEditPage";
 
 // Chart-heavy screens load on demand, so sign-in and logging stay small and fast.
 const landing = () => import("./pages/LandingPage").then((m) => ({ Component: m.LandingPage }));
@@ -50,6 +51,8 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      // The whole screen, without the tab bar, so nothing competes with the next set.
+      { path: "/workouts/new", element: <TickListPage /> },
       {
         element: <AppLayout />,
         children: [
@@ -60,8 +63,7 @@ export const routes: RouteObject[] = [
           { path: "/coach", lazy: coach },
           { path: "/import", lazy: importPage },
           { path: "/log", element: <LogPage /> },
-          { path: "/workouts/new", element: <WorkoutLoggerPage /> },
-          { path: "/workouts/:id/edit", element: <WorkoutLoggerPage /> },
+          { path: "/workouts/:id/edit", element: <WorkoutEditPage /> },
           { path: "/conditioning/new", element: <ConditioningFormPage /> },
           { path: "/conditioning/:id/edit", element: <ConditioningFormPage /> },
           { path: "/assessments/new", element: <AssessmentFormPage /> },

@@ -1,3 +1,4 @@
+import { ATHLETE_HEADER } from "@plyntiq/shared";
 import type {
   ApiError,
   AssessmentDefinitionDto,
@@ -39,21 +40,46 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** No answer came back: no signal, a timeout, or a Wi-Fi sign-in page in the way. */
+export class UnreachableError extends Error {
+  constructor(options?: ErrorOptions) {
+    super("Plyntiq can't be reached. Check your signal and try again.", options);
+  }
+}
+
+/** True when the last answer kept on the phone should stand in: no answer, or the server is in trouble. */
+export const canFallBack = (err: unknown) => err instanceof UnreachableError || (err instanceof ApiRequestError && err.status >= 500);
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    ...init,
-    credentials: "same-origin",
-    headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers },
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      credentials: "same-origin",
+      headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers },
+    });
+  } catch (cause) {
+    throw new UnreachableError({ cause });
+  }
+  // The API only ever answers in JSON, so a page here came from something in between.
+  if (res.ok && res.status !== 204 && !(res.headers.get("content-type") ?? "").includes("json")) throw new UnreachableError();
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as ApiError | null;
     throw new ApiRequestError(res.status, body);
   }
   if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  try {
+    return (await res.json()) as T;
+  } catch (cause) {
+    throw new UnreachableError({ cause }); // cut off partway
+  }
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+
+/** Gives up after `ms`: on a weak signal a request can otherwise hang for minutes. */
+const within = (ms: number): RequestInit => ({ signal: AbortSignal.timeout(ms) });
+const SEND_MS = 15_000;
 
 function pageQuery(params: Record<string, string | number | undefined>) {
   const q = new URLSearchParams();
@@ -68,21 +94,27 @@ export interface PageParams {
 }
 
 export const api = {
-  me: () => request<MeDto>("/api/me"),
+  /** `ms` is the longest to wait, when there is a kept answer to use instead. */
+  me: (ms?: number) => request<MeDto>("/api/me", ms ? within(ms) : {}),
   confirmConsent: (input: ConsentInput) => request<{ consentRequired: false }>("/api/me/consent", json("POST", input)),
   exportBase: () => request<Record<string, unknown>>("/api/me/export"),
   saveProfile: (input: UpsertProfileInput) =>
     request<{ profile: MeDto["profile"] }>("/api/me/profile", json("PUT", input)),
 
-  exercises: () => request<{ exercises: ExerciseDto[] }>("/api/exercises").then((r) => r.exercises),
+  exercises: (ms?: number) => request<{ exercises: ExerciseDto[] }>("/api/exercises", ms ? within(ms) : {}).then((r) => r.exercises),
   createExercise: (input: CreateExerciseInput) =>
     request<{ exercise: ExerciseDto }>("/api/exercises", json("POST", input)).then((r) => r.exercise),
 
-  workouts: (p: PageParams = {}) => request<Page<WorkoutDto>>(`/api/workouts${pageQuery({ ...p })}`),
+  workouts: (p: PageParams = {}, ms?: number) => request<Page<WorkoutDto>>(`/api/workouts${pageQuery({ ...p })}`, ms ? within(ms) : {}),
   workout: (id: string) =>
     request<{ workout: WorkoutDto }>(`/api/workouts/${encodeURIComponent(id)}`).then((r) => r.workout),
   createWorkout: (input: CreateWorkoutInput) =>
     request<{ workout: WorkoutDto }>("/api/workouts", json("POST", input)).then((r) => r.workout),
+  /** Sends a workout finished on this phone. Safe to repeat: the ID makes the second one find the first. */
+  sendWorkout: (athleteId: string, input: CreateWorkoutInput & { id: string }) =>
+    request<{ workout: WorkoutDto }>("/api/workouts", { ...json("POST", input), ...within(SEND_MS), headers: { [ATHLETE_HEADER]: athleteId } }),
+  sendRemoval: (athleteId: string, id: string) =>
+    request<void>(`/api/workouts/${encodeURIComponent(id)}`, { method: "DELETE", ...within(SEND_MS), headers: { [ATHLETE_HEADER]: athleteId } }),
   updateWorkout: (id: string, input: UpdateWorkoutInput) =>
     request<{ workout: WorkoutDto }>(`/api/workouts/${encodeURIComponent(id)}`, json("PATCH", input)).then(
       (r) => r.workout,

@@ -14,7 +14,7 @@ import { formatDuration, formatNumber, formatTrainingDate, methodLabel } from ".
 import { CONDITIONING_TYPE_LABELS } from "./ConditioningFormPage";
 
 const TABS = [
-  { id: "workouts", label: "Workouts", logPath: "/workouts/new", logLabel: "Log workout" },
+  { id: "workouts", label: "Workouts", logPath: "/log", logLabel: "Log workout" },
   { id: "conditioning", label: "Conditioning", logPath: "/conditioning/new", logLabel: "Log conditioning" },
   { id: "assessments", label: "Assessments", logPath: "/assessments/new", logLabel: "Log assessment" },
 ] as const;

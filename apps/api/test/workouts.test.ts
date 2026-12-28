@@ -1,4 +1,4 @@
-import type { ExerciseDto, Page, WorkoutDto } from "@plyntiq/shared";
+import { ATHLETE_HEADER, type ExerciseDto, type Page, type WorkoutDto } from "@plyntiq/shared";
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { createTestClient, deleteAccount, registerUser, send, type TestClient } from "./helpers";
@@ -272,5 +272,61 @@ describe("removing custom exercises", () => {
     const exercise = await customExercise(client, alice.cookie);
     expect((await send(client, bob.cookie, "DELETE", `/api/exercises/${exercise.id}`)).status).toBe(404);
     expect((await send(client, alice.cookie, "DELETE", "/api/exercises/back_squat")).status).toBe(404);
+  });
+});
+
+describe("sending the same workout again", () => {
+  const count = async (id: string) =>
+    (await env.DB.prepare("SELECT (SELECT COUNT(*) FROM workouts WHERE id = ?1) AS workouts, (SELECT COUNT(*) FROM workout_sets WHERE workout_id = ?1) AS sets").bind(id).first())!;
+
+  it("saves it once, one after the other or both at once", async () => {
+    const client = createTestClient();
+    const { cookie } = await registerUser(client);
+    const id = crypto.randomUUID();
+    const first = await send(client, cookie, "POST", "/api/workouts", { ...WORKOUT, id });
+    expect(first.status).toBe(201);
+    const again = await send(client, cookie, "POST", "/api/workouts", { ...WORKOUT, id });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual(await first.json());
+    expect(await count(id)).toEqual({ workouts: 1, sets: 2 });
+
+    const both = crypto.randomUUID();
+    const answers = await Promise.all([1, 2, 3].map(() => send(client, cookie, "POST", "/api/workouts", { ...WORKOUT, id: both })));
+    expect(answers.every((r) => r.ok)).toBe(true);
+    expect(await count(both)).toEqual({ workouts: 1, sets: 2 });
+  });
+
+  it("keeps an edit made after the first save", async () => {
+    const client = createTestClient();
+    const { cookie } = await registerUser(client);
+    const id = crypto.randomUUID();
+    await createWorkout(client, cookie, { ...WORKOUT, id });
+    await send(client, cookie, "PATCH", `/api/workouts/${id}`, { notes: "Edited later" });
+    const again = await send(client, cookie, "POST", "/api/workouts", { ...WORKOUT, id });
+    expect(((await again.json()) as { workout: WorkoutDto }).workout.notes).toBe("Edited later");
+  });
+
+  it("refuses another athlete's ID without showing their workout, and IDs that aren't UUIDs", async () => {
+    const client = createTestClient();
+    const a = await registerUser(client);
+    const b = await registerUser(client);
+    const id = crypto.randomUUID();
+    await createWorkout(client, a.cookie, { ...WORKOUT, id });
+    const res = await send(client, b.cookie, "POST", "/api/workouts", { ...WORKOUT, id });
+    expect(res.status).toBe(409);
+    expect(await res.text()).not.toContain("Felt strong");
+    expect((await send(client, b.cookie, "POST", "/api/workouts", { ...WORKOUT, id: "back_squat" })).status).toBe(400);
+  });
+
+  it("refuses a workout that was logged on the phone for another account", async () => {
+    const client = createTestClient();
+    const a = await registerUser(client);
+    const b = await registerUser(client);
+    const post = (cookie: string, athlete: string) =>
+      client.request("/api/workouts", { method: "POST", cookie, headers: { [ATHLETE_HEADER]: athlete }, body: JSON.stringify(WORKOUT) });
+    expect((await post(b.cookie, a.body.user.id)).status).toBe(409);
+    expect((await post(a.cookie, a.body.user.id)).status).toBe(201);
+    const list = await send(client, b.cookie, "GET", "/api/workouts");
+    expect(((await list.json()) as Page<WorkoutDto>).items).toEqual([]);
   });
 });

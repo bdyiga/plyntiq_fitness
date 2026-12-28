@@ -38,6 +38,7 @@ import {
   type WorkoutDto,
 } from "@plyntiq/shared";
 import type { z } from "zod";
+import { forgetAthlete } from "../src/lib/device-store";
 
 interface DemoUser {
   id: string;
@@ -98,6 +99,7 @@ export function onChange(l: () => void) {
 export const demoState = () => store;
 
 export function resetDemo() {
+  store.users.forEach((u) => forgetAthlete(u.id));
   store = { users: [], sessionUserId: null, lastShareToken: null, pendingLink: null, pendingDelete: false };
   save();
 }
@@ -118,7 +120,10 @@ export function openPendingLink(): string {
 /** Opens the deletion link the demo pretended to email. */
 export function openPendingDelete() {
   const u = me();
-  if (u) store.users = store.users.filter((x) => x.id !== u.id);
+  if (u) {
+    store.users = store.users.filter((x) => x.id !== u.id);
+    forgetAthlete(u.id);
+  }
   store.sessionUserId = null;
   store.pendingDelete = false;
   save();
@@ -242,7 +247,7 @@ function buildSets(u: DemoUser, sets: z.infer<typeof createWorkoutSchema>["sets"
 }
 
 function addWorkout(u: DemoUser, input: z.infer<typeof createWorkoutSchema>) {
-  const w: WorkoutDto = { id: id(), workoutDate: input.workoutDate, notes: input.notes, sets: buildSets(u, input.sets), createdAt: now(), updatedAt: now() };
+  const w: WorkoutDto = { id: input.id ?? id(), workoutDate: input.workoutDate, notes: input.notes, sets: buildSets(u, input.sets), createdAt: now(), updatedAt: now() };
   u.workouts.push(w);
   return w;
 }
@@ -482,7 +487,10 @@ async function route(method: string, url: URL, body: unknown): Promise<Response>
   if (seg[0] === "workouts") {
     if (!seg[1] && method === "GET") return json(page([...u.workouts].sort(byDateDesc("workoutDate")), url));
     if (!seg[1] && method === "POST") {
-      const w = addWorkout(u, parse(createWorkoutSchema, body));
+      const input = parse(createWorkoutSchema, body);
+      const saved = u.workouts.find((x) => x.id === input.id);
+      if (saved) return json({ workout: saved });
+      const w = addWorkout(u, input);
       save();
       return json({ workout: w }, 201);
     }

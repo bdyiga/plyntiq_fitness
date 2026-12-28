@@ -128,6 +128,13 @@ export const notesSchema = z.string().trim().max(2000, "Use 2000 characters or f
 /** Optional free text: empty strings become null. */
 const optionalNotes = notesSchema.nullish().transform((s) => (s ? s : null));
 
+/**
+ * Names the athlete a phone saved a waiting workout for. The API refuses a
+ * request whose session belongs to someone else (409 `wrong_account`), so a
+ * change of account in another tab can't put a workout in the wrong log.
+ */
+export const ATHLETE_HEADER = "x-plyntiq-athlete";
+
 export const MAX_SETS_PER_WORKOUT = 100;
 
 export const workoutSetInputSchema = z
@@ -151,6 +158,11 @@ const setsSchema = z
 
 export const createWorkoutSchema = z
   .object({
+    /**
+     * Made on the phone when a workout is finished, so sending it again after a
+     * lost connection finds the saved workout instead of making a second one.
+     */
+    id: z.uuid().optional(),
     workoutDate: trainingDateSchema,
     notes: optionalNotes,
     sets: setsSchema,

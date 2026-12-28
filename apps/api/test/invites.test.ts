@@ -153,7 +153,9 @@ describe("daily email limits", () => {
     expect((await askToDelete()).status).toBe(200);
     expect(client.mailer.sent.at(-1)).toMatchObject({ to: email, subject: expect.stringMatching(/deleting/) });
     await setEmailsSentToday(EMAILS_PER_DAY.all);
+    const sent = client.mailer.sent.length;
     expect((await askToDelete()).status).toBe(503);
+    expect(client.mailer.sent).toHaveLength(sent);
   });
 
   it("stop one address from using up the day, from any number of networks", async () => {

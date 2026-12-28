@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP, magicLink } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { SIGN_IN_CODE_LENGTH } from "@plyntiq/shared";
@@ -120,6 +120,7 @@ export function createAuth({ env, db, mailer, background }: CreateAuthOptions) {
         // Deletion always goes through an emailed link, opened in the signed-in browser.
         deleteTokenExpiresIn: 60 * 60,
         sendDeleteAccountVerification: async ({ user, token }) => {
+          // Better Auth only logs an error thrown here; the hook below is what tells the athlete.
           if (!(await takeFromLimit(db, ...dailyEmails(EMAILS_PER_DAY.all)))) throw emailsUsedUp();
           const link = `${env.APP_ORIGIN}/account/delete#token=${encodeURIComponent(token)}`;
           await mailer.send({
@@ -131,6 +132,13 @@ export function createAuth({ env, db, mailer, background }: CreateAuthOptions) {
         // The invite holds their email too, so it goes with the account.
         afterDelete: async (user) => removeInvite(db, user.email),
       },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        // Asking for a deletion email, not finishing a deletion with its token.
+        if (ctx.path !== "/delete-user" || ctx.body?.token) return;
+        if (!(await withinLimit(db, ...dailyEmails(EMAILS_PER_DAY.all)))) throw emailsUsedUp();
+      }),
     },
     databaseHooks: {
       user: {

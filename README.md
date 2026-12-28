@@ -1,8 +1,8 @@
 # Plyntiq
 
-An athletic performance intelligence platform built to answer one question: **is the training I do outside my sport making me a better athlete?**
+**Is your training making you better at your sport?** Find out from your own lifts, sprints, jumps and conditioning.
 
-Built first for college rugby athletes, 18 and over. Athletes log lifts, conditioning, sprints and jumps, and Plyntiq shows how changes in their training line up with changes in their tests. Every number is calculated from their own records with plain, tested formulas. It never claims that one change caused another.
+Built first for college rugby athletes, 18 and over. Plyntiq shows how changes in their training line up with changes in their tests. Every number is calculated from their own records with plain, tested formulas. It never claims that one change caused another.
 
 **[Try the demo](https://bdyiga.github.io/plyntiq_fitness/)**: the web app on sample data. It runs in your browser and sends nothing to a server.
 
@@ -10,7 +10,7 @@ Built first for college rugby athletes, 18 and over. Athletes log lifts, conditi
   <img src="docs/screenshots/dashboard-phone-light.png" width="190" alt="Home: the next step on top, then a 93% readiness ring, a graph of the score over 12 weeks and a bar for each test">
   <img src="docs/screenshots/translate-phone-light.png" width="190" alt="Translate: squat and sprint charts on one timeline with a slider under them">
   <img src="docs/screenshots/readiness-phone-light.png" width="190" alt="Ready: each test on a line against its published benchmark">
-  <img src="docs/screenshots/quick-log-phone-dark.png" width="190" alt="Logging a sprint time from a sheet, in dark mode">
+  <img src="docs/screenshots/tick-list-phone-dark.png" width="190" alt="Logging a workout: tick off each set, with weights filled in from last time, in dark mode">
 </p>
 
 ## What it does
@@ -29,8 +29,8 @@ Screens lead with a number or a picture. The explanation, sources and exact valu
 
 ## Status
 
+- **Live as a private beta** at [plyntiq.bdyiga.com](https://plyntiq.bdyiga.com). Only invited emails can sign up; anyone can try the demo.
 - **Working:** everything above, on phones and desktop, in light and dark.
-- **Not live yet:** only the sample-data demo is online. The real app is ready for Cloudflare and has not been deployed. See [docs/deployment.md](docs/deployment.md).
 - **Not built yet:** AI-written coach explanations, the team plan for coaches (its tables exist) and football tests. See [docs/backlog.md](docs/backlog.md).
 - **Benchmark limits:** most of the published numbers come from professional or international players, and none from US college teams. There are none yet for rugby sevens, women's union sprints or men's league sprints, so those tests show no score.
 
@@ -52,6 +52,7 @@ One Worker serves both the SPA (Workers Static Assets) and `/api/*`. Everything 
 ```
 apps/api            Cloudflare Worker: Hono routes, Better Auth, Drizzle schema, migrations
 apps/web            React SPA
+apps/web/offline    The service worker that opens the app with no signal
 apps/web/demo       The sample-data demo: an in-browser stand-in for the API
 packages/analytics  Strength, load, comparison and readiness calculations (no AI)
 packages/shared     Zod schemas, units, catalog, benchmarks and DTO types used by both apps
@@ -61,7 +62,7 @@ docs/               PRD, architecture, schema, API, security, design, roadmap, A
 ## Prerequisites
 
 - Node.js 24, the version CI uses (see `.nvmrc`); `package.json` accepts 22 and up
-- npm 12. Install with `npx npm@12.2.1 ci`. npm 11 crashes on this workspace because of an arborist peer-set bug, and npm 12 enforces the `allowScripts` list in `package.json` (only esbuild, workerd and fsevents may run install scripts).
+- npm 12, through `npx` as below. It enforces the `allowScripts` list in `package.json`: only esbuild, workerd and fsevents may run install scripts.
 
 ## Local development
 
@@ -74,9 +75,15 @@ npm run dev                                       # API on :8787, web on :5173 (
 
 To try it on a phone, run `npm run dev:phone` and scan the QR code it prints. It serves the dev app through a temporary Cloudflare quick tunnel (`https://*.trycloudflare.com`, stops on Ctrl+C), so it works on any network. Anyone with the link can reach it while it runs, so use test data only.
 
-Vite proxies `/api` to the Worker, so the browser only talks to `http://localhost:5173`. In development, sign-in links and codes are printed to the Wrangler console.
+Vite proxies `/api` to the Worker, so the browser only talks to `http://localhost:5173`.
 
-To build the demo, run `npm run build:demo --workspace @plyntiq/web` (output in `apps/web/dist-demo/`). It is published to GitHub Pages when web changes reach `main`.
+Sign-in is invite-only here too. Invite a made-up address once, then sign in with it. The link and code are printed in the terminal, not emailed.
+
+```bash
+npm exec --workspace @plyntiq/api -- wrangler d1 execute DB --local --command "INSERT INTO invites (email) VALUES ('you@example.com')"
+```
+
+To build the demo, run `npm run build:demo --workspace @plyntiq/web` (output in `apps/web/dist-demo/`). It is published to GitHub Pages when changes to the web app or shared packages reach `main`.
 
 ## Tests
 
@@ -100,7 +107,7 @@ CI runs the type checks, all tests and the web build on every pull request.
 
 ## Deployment
 
-See [docs/deployment.md](docs/deployment.md).
+Merging doesn't update the live app. To do that, run **Actions → Deploy → Run workflow** on GitHub. Setup, invites, alerts and backups are in [docs/deployment.md](docs/deployment.md).
 
 ## Documentation
 

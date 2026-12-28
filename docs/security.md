@@ -33,7 +33,7 @@ Browser ↔ Worker (untrusted input) · Worker ↔ D1 · Worker ↔ AI provider 
 - [x] Session invalidation on sign-out
 - [x] Cascade deletion verified
 - [ ] Email provider configured (Resend; accounts are only made through an emailed link or code)
-- [ ] First deploy done: it sets `BETTER_AUTH_SECRET`, and `APP_ORIGIN` and `BETTER_AUTH_URL` to `https://plyntiq.bdyiga.com`
+- [x] First deploy done: it sets `BETTER_AUTH_SECRET`, and `APP_ORIGIN` and `BETTER_AUTH_URL` to `https://plyntiq.bdyiga.com`
 - [ ] Health-check alert switched on and tested ([deployment.md](deployment.md#alerts))
 - [x] Fits the Workers Free CPU budget without passwords ([ADR 0005](adr/0005-email-link-sign-in.md))
 - [ ] Verified sending domain in Resend before the beta

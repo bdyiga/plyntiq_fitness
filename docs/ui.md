@@ -72,7 +72,7 @@ Semantic landmarks and headings, labelled controls, visible focus rings, radio-g
 - Formal WCAG audit and measured Core Web Vitals on a deployed build.
 
 ## Screenshots
-`docs/screenshots/` holds the current screens on made-up data (the demo's "Jordan Sample"): landing, dashboard, translation explorer and Coach on desktop; dashboard (light and dark), translation explorer, readiness, athlete card, Log, the sprint sheet (dark) and Import on a phone. The Log picture predates the tick list (2026-12-28) and needs taking again.
+`docs/screenshots/` holds the current screens on made-up data (the demo's "Jordan Sample"): landing, dashboard, translation explorer and Coach on desktop; dashboard (light and dark), translation explorer, readiness, athlete card, Log, the tick list (dark), the sprint sheet (dark) and Import on a phone.
 
 ## Decided (Dec 21)
 - **Type:** Manrope only, no separate display face.

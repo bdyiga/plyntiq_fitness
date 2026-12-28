@@ -9,3 +9,7 @@
   ! Referrer-Policy
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow
+
+# Always checked for a new version, so nobody is left on an old one.
+/sw.js
+  Cache-Control: no-cache

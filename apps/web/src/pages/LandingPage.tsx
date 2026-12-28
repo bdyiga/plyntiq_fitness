@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { InfoLinks } from "../components/InfoPage";
 import { TranslationExplorer } from "../components/TranslationExplorer";
@@ -17,38 +17,21 @@ const squat = TRAINING_METRICS.find((m) => m.id === "squat_e1rm")!;
 const sprint = PERFORMANCE_METRICS.find((m) => m.id === "sprint_20m")!;
 type Pts = ReturnType<typeof squat.series>;
 
+/** The hero's words. `mark` sits in the sand block. The page title and description in index.html say the same. */
+const HERO = {
+  before: "Is your training making you",
+  mark: "better",
+  after: "at your sport?",
+  line: "Find out from your own lifts, sprints, jumps and conditioning.",
+};
+
 const BEATS = [
   ["Log the lift", "M2 9v6M5 6.5v11M19 6.5v11M22 9v6M5 12h14"],
   ["Run the test", "M12 6a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM12 13.5l3-3.5M10 2.5h4M12 2.5V6"],
   ["See what moved", "M3 17l5-5 4 3 8-9M3 21h18"],
 ] as const;
 
-const GLYPHS = "abcdefghkmnopqrsuvwxyz0123456789";
-
-/** Unscrambles `target` once on load. Shows it as-is under reduced motion. */
-function useDecode(target: string) {
-  const [text, setText] = useState(target);
-  useEffect(() => {
-    const mq = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-    if (!mq || mq.matches) return;
-    let frame = 0;
-    const id = window.setInterval(() => {
-      frame += 1;
-      const shown = Math.floor(frame / 3);
-      if (shown >= target.length) {
-        setText(target);
-        window.clearInterval(id);
-        return;
-      }
-      setText(Array.from(target, (c, i) => (i < shown || c === "." ? c : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]!)).join(""));
-    }, 45);
-    return () => window.clearInterval(id);
-  }, [target]);
-  return text;
-}
-
 export function LandingPage() {
-  const decoded = useDecode("Decoded.");
   const { squatPts, sprintPts } = useMemo(() => ({ squatPts: squat.series(SAMPLE_ATHLETE), sprintPts: sprint.series(SAMPLE_ATHLETE) }), []);
 
   return (
@@ -66,17 +49,12 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pb-12 pt-8 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-16">
           <div>
             <p className="text-sm font-bold text-night-line">For college athletes, 18+</p>
-            <h1 className="mt-3 text-[clamp(2.6rem,13.5vw,5.75rem)] font-extrabold leading-[0.98] tracking-[-0.05em]">
-              Your Training.
-              <br />
-              <span className="-ml-1.5 mt-1.5 inline-block rounded-[14px] bg-sand px-3.5 pb-2 text-on-sand">
-                <span className="sr-only">Decoded.</span>
-                <span aria-hidden="true" className="relative inline-block whitespace-nowrap">
-                  <span className="invisible">Decoded.</span>
-                  <span className="absolute inset-0">{decoded}</span>
-                </span>
-              </span>
+            <h1 className="mt-3 text-balance text-[clamp(1.875rem,9.6vw,4.5rem)] font-extrabold leading-[1.16] tracking-[-0.045em] lg:text-[clamp(3.125rem,5vw,3.75rem)]">
+              {HERO.before}{" "}
+              <span className="inline-block rounded-[0.18em] bg-sand px-[0.18em] pb-[0.08em] leading-none text-on-sand">{HERO.mark}</span>{" "}
+              {HERO.after}
             </h1>
+            <p className="mt-4 max-w-xl text-lg font-medium leading-snug text-night-ink-2 sm:text-xl">{HERO.line}</p>
             <ol className="mt-8 grid max-w-xl grid-cols-3 gap-2.5 border-t border-night-line/35 pt-4">
               {BEATS.map(([beat, d]) => (
                 <li key={beat} className="grid gap-1.5 text-[15px] font-bold leading-tight sm:text-lg">

@@ -1,13 +1,14 @@
 # Authentication and Authorization Design
 
 ## Authentication (implemented)
-- **Library:** Better Auth 1.7 with the magic-link plugin: sign-in by one-time emailed link, no passwords ([ADR 0005](adr/0005-email-link-sign-in.md)). No custom crypto.
+- **Library:** Better Auth 1.7 with the magic-link and email-OTP plugins: sign-in by one-time emailed link or code, no passwords ([ADR 0005](adr/0005-email-link-sign-in.md)). No custom crypto.
 - **Sessions:** a random token stored server-side in `sessions` and sent as an `HttpOnly`, `SameSite=Lax` cookie. The cookie is `Secure` with a `__Secure-` prefix in production. Sessions last 7 days and refresh daily. The token is never present in JSON response bodies.
 - **Sign-in links:** `POST /api/auth/sign-in/magic-link` emails a link to `/auth/link#token=…` that works once and expires in 15 minutes. Only a SHA-256 hash of the token is stored. The page asks for a tap, then opens `/api/auth/magic-link/verify`, which creates the account on first use (email marked verified) and sets the session cookie. The response is the same for new and known emails.
+- **Sign-in codes:** the same email carries a 6-digit code for `POST /api/auth/sign-in/email-otp` (`{ email, otp, name? }`). It is for the app opened from an iPhone Home Screen, where emailed links open in Safari and sign in there instead. Codes expire with the link, are stored as a SHA-256 hash, work once and stop after 3 wrong tries. A new email replaces the old code, so asking again gives no extra tries at the old one. The plugin's other endpoints are closed (`disabledPaths`).
 - **Age and privacy:** new accounts start with `adultConfirmed = false`. The first screen after the link (`/welcome`) posts `{ adultConfirmed: true, privacyPolicyVersion }` to `POST /api/me/consent`, which accepts only the current version. Until then `requireConsent` answers 403 `consent_required` on every route except `GET /api/me`, the consent route and the export. The sign-in request can't set these fields (`input: false`).
 - **Account deletion:** `POST /api/auth/delete-user` only sends an email. Its link (`/account/delete#token=…`, valid 1 hour) works only in a browser that holds the athlete's session; opened anywhere else it does nothing and stays usable. It cascades all data.
-- **Rate limits** (per IP via `cf-connecting-ip`, stored in D1): link requests 5/10 min, link opens 10/min, deletion requests 3/10 min, other auth routes 100/min.
-- **Email:** a `Mailer` interface. Production sends through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set and **fails closed** otherwise. Development prints links to the Wrangler console.
+- **Rate limits** (per IP via `cf-connecting-ip`, stored in D1): link requests 5/10 min, link opens 10/min, code entries 15/10 min, deletion requests 3/10 min, other auth routes 100/min.
+- **Email:** a `Mailer` interface. Production sends through Resend when `RESEND_API_KEY` and `MAIL_FROM` are set and **fails closed** otherwise. Development prints links and codes to the Wrangler console.
 
 ## Authorization (implemented pattern)
 1. `loadSession` resolves the user **only** from the cookie through Better Auth.

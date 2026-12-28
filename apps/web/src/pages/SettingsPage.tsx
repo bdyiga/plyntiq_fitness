@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { CoachSharing } from "../components/CoachSharing";
+import { InfoLinks, SupportEmail } from "../components/InfoPage";
 import { Button, ButtonLink, Card, FormError, Segmented } from "../components/ui";
 import { downloadExport } from "../lib/export";
 import { setThemePreference, useThemePreference, type ThemePreference } from "../lib/theme";
@@ -89,6 +90,11 @@ export function SettingsPage() {
             {exporting ? "Preparing your file…" : "Export my data"}
           </Button>
         </div>
+      </Card>
+      <Card>
+        <h2 className="font-semibold">Help and privacy</h2>
+        <p className="mt-1 text-ink-2">Questions or problems: <SupportEmail /></p>
+        <InfoLinks className="mt-3 font-semibold text-accent" />
       </Card>
       <Card>
         <h2 className="font-semibold text-danger">Delete account</h2>

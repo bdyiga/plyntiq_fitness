@@ -10,9 +10,11 @@ import { LoginPage } from "./pages/LoginPage";
 import { LogPage } from "./pages/LogPage";
 import { MagicLinkPage } from "./pages/MagicLinkPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SharedViewPage } from "./pages/SharedViewPage";
+import { SupportPage } from "./pages/SupportPage";
 import { WorkoutLoggerPage } from "./pages/WorkoutLoggerPage";
 
 // Chart-heavy screens load on demand, so sign-in and logging stay small and fast.
@@ -29,6 +31,9 @@ export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
   { path: "/register", element: <RegisterPage /> },
   { path: "/login", element: <LoginPage /> },
+  // Open to everyone, signed in or not.
+  { path: "/privacy", element: <PrivacyPage /> },
+  { path: "/support", element: <SupportPage /> },
   // Landing pages for emailed links (sign-in and account deletion).
   { path: "/auth/link", element: <MagicLinkPage /> },
   { path: "/account/delete", element: <DeleteAccountPage /> },

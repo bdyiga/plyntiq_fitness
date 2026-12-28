@@ -41,7 +41,7 @@ Screens lead with a number or a picture. The explanation, sources and exact valu
 | Frontend | React 19, TypeScript, Vite 8, Tailwind 4, React Router 8, TanStack Query |
 | API | Cloudflare Workers, Hono, Zod |
 | Database | Cloudflare D1 (SQLite), Drizzle ORM, SQL migrations |
-| Auth | Better Auth (emailed sign-in links via Resend, HTTP-only session cookies) |
+| Auth | Better Auth (emailed sign-in links and codes via Resend, HTTP-only session cookies) |
 | Charts | Hand-drawn SVG components, no chart library |
 | Tests | Vitest 4 (`@cloudflare/vitest-pool-workers` for the API, jsdom + Testing Library for the web app) |
 
@@ -74,7 +74,7 @@ npm run dev                                       # API on :8787, web on :5173 (
 
 To try it on a phone, run `npm run dev:phone` and scan the QR code it prints. It serves the dev app through a temporary Cloudflare quick tunnel (`https://*.trycloudflare.com`, stops on Ctrl+C), so it works on any network. Anyone with the link can reach it while it runs, so use test data only.
 
-Vite proxies `/api` to the Worker, so the browser only talks to `http://localhost:5173`. In development, sign-in links are printed to the Wrangler console.
+Vite proxies `/api` to the Worker, so the browser only talks to `http://localhost:5173`. In development, sign-in links and codes are printed to the Wrangler console.
 
 To build the demo, run `npm run build:demo --workspace @plyntiq/web` (output in `apps/web/dist-demo/`). It is published to GitHub Pages when web changes reach `main`.
 
@@ -85,8 +85,8 @@ npm test          # all workspaces
 npm run typecheck
 ```
 
-- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links, the age and privacy confirmation, sign-out, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
-- `apps/web/test`: sign-up, logging and its undo, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
+- `apps/api/test`: integration tests that run inside workerd against a real local D1, with migrations applied. They cover sign-in links and codes, the age and privacy confirmation, sign-out, rate limiting, cross-account isolation (profile and every training record type), coach links, camera timing, positions and benchmarks, validation, pagination, CSRF, export and cascading deletion.
+- `apps/web/test`: sign-up, the privacy and support pages, the live site's security settings, logging and its undo, history, camera timing, the athlete card, readiness, the translation explorer, coach answers, CSV import, coach links and themes.
 - `packages/analytics/tests`: the calculations, the readiness score, and a check that insight text never claims a cause.
 - `packages/shared/src/*.test.ts`: schemas, unit conversion and camera-timing rules.
 

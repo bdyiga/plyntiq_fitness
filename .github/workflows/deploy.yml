@@ -5,7 +5,7 @@ name: Deploy
 # Needs these repository settings (Settings → Secrets and variables → Actions),
 # set up as docs/deployment.md describes:
 #   Secrets:   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, RESEND_API_KEY
-#   Variables: MAIL_FROM, and optionally APP_ORIGIN for a custom domain
+#   Variables: MAIL_FROM, SUPPORT_EMAIL, and optionally APP_ORIGIN for another address
 on:
   workflow_dispatch:
 
@@ -23,6 +23,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The same default as health-check.yml: change both, or set the variable.
+      APP_ORIGIN: ${{ vars.APP_ORIGIN || 'https://app.bdyiga.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +36,8 @@ jobs:
       - name: Test before deploying
         run: npm run typecheck && npm test
       - name: Build the web app
+        env:
+          VITE_SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
         run: npm run build --workspace @plyntiq/web
       - name: Prepare the database, address and secrets
         id: prepare
@@ -41,7 +45,7 @@ jobs:
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ vars.MAIL_FROM }}
-          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
         run: node scripts/prepare-deploy.mjs
       - name: Apply database migrations
         working-directory: apps/api
@@ -51,8 +55,8 @@ jobs:
         run: |
           npx wrangler deploy --config wrangler.deploy.json --secrets-file "${{ steps.prepare.outputs.secrets_file }}"
           rm -f "${{ steps.prepare.outputs.secrets_file }}"
+      # A new custom domain needs a few minutes for its certificate on the first deploy.
       - name: Check the app answers
         run: |
-          sleep 5
-          curl --fail --silent --show-error "${{ steps.prepare.outputs.origin }}/api/health"
+          curl --fail --silent --show-error --max-time 15 --retry 40 --retry-delay 15 --retry-all-errors "${{ steps.prepare.outputs.origin }}/api/health"
           echo "Plyntiq is live at ${{ steps.prepare.outputs.origin }}"

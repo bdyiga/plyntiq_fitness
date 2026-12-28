@@ -1,0 +1,52 @@
+name: Health check
+
+# Looks at the live app every 30 minutes. A failed run is the alert: GitHub
+# emails the person who last switched this workflow on (docs/deployment.md,
+# "Alerts"). It does nothing until the app has been deployed once.
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: "Fail on purpose, to see the alert email"
+        type: boolean
+        default: false
+
+permissions:
+  deployments: read
+
+concurrency:
+  group: health-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # The same default as deploy.yml: change both, or set the variable.
+      APP_ORIGIN: ${{ vars.APP_ORIGIN || 'https://app.bdyiga.com' }}
+    steps:
+      - name: Test alert
+        if: inputs.test_alert
+        run: |
+          echo "::error::Test alert: the app itself wasn't checked."
+          exit 1
+      - name: See whether the app is live yet
+        id: live
+        run: |
+          live=false
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=production&per_page=20" --jq '.[].id'); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'any(.[]; .state == "success")')" = "true" ]; then live=true; break; fi
+          done
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          [ "$live" = "true" ] || echo "Not deployed yet, so there is nothing to check."
+      - name: Check the app and its database
+        if: steps.live.outputs.live == 'true'
+        run: |
+          if ! curl --fail --silent --show-error --max-time 15 --retry 4 --retry-delay 20 --retry-all-errors "$APP_ORIGIN/api/health"; then
+            echo "::error::Plyntiq isn't answering at $APP_ORIGIN. Open Workers & Pages > plyntiq > Logs in Cloudflare to see why."
+            exit 1
+          fi

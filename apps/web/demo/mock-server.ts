@@ -316,6 +316,12 @@ export const demoAuth = {
       save();
       return ok({ status: true });
     },
+    // No email, so no real code: any six digits sign in as whoever asked last.
+    emailOtp: async (b: { email: string; otp: string; name?: string }): AuthResult => {
+      if (store.pendingLink?.email !== b.email) return fail("Invalid OTP");
+      openPendingLink();
+      return ok();
+    },
   },
   signOut: async (): AuthResult => {
     store.sessionUserId = null;

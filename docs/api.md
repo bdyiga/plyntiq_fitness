@@ -12,9 +12,10 @@ Codes: `unauthenticated` 401, `forbidden_origin` 403, `consent_required` 403, `n
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/health` | – | `{ "status": "ok" }` |
-| POST | `/auth/sign-in/magic-link` | – | `{ email, name?, callbackURL?, newUserCallbackURL?, errorCallbackURL? }` → emails a one-time link; same answer for new and known emails (replaced email + password, 2026-12-22) |
+| GET | `/health` | – | `{ "status": "ok" }` when the app and its database answer, otherwise 503 `{ "status": "error" }` |
+| POST | `/auth/sign-in/magic-link` | – | `{ email, name?, callbackURL?, newUserCallbackURL?, errorCallbackURL? }` → emails a one-time link and a 6-digit code; same answer for new and known emails (replaced email + password, 2026-12-22) |
 | GET | `/auth/magic-link/verify` | – | `?token=…` plus the callback URLs → sets the cookie and redirects (JSON without callbacks) |
+| POST | `/auth/sign-in/email-otp` | – | `{ email, otp, name? }` → signs in with the code and sets the cookie (creates the account on first use) |
 | POST | `/auth/sign-out` | ✓ | clears the session |
 | GET | `/auth/get-session` | – | the current session (token removed) or `null` |
 | POST | `/auth/delete-user` | ✓ | `{}` → emails a deletion link; nothing is deleted yet |

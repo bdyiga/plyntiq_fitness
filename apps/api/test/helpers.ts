@@ -45,6 +45,13 @@ export function tokenFromMail(client: TestClient, email: string): string {
   return decodeURIComponent(new URL(link).hash.replace(/^#token=/, ""));
 }
 
+/** Pulls the 6-digit code out of the newest sign-in email to `email`. */
+export function codeFromMail(client: TestClient, email: string): string {
+  const code = client.mailer.sent.filter((m) => m.to === email).at(-1)?.text.match(/asked for it: (\d{6})\b/)?.[1];
+  if (!code) throw new Error(`no code emailed to ${email}`);
+  return code;
+}
+
 /** Asks for a sign-in link and opens it, as the web app does. Returns the response that sets the session cookie. */
 export async function signInWithLink(client: TestClient, email: string, name = "Test Athlete") {
   const requested = await client.request("/api/auth/sign-in/magic-link", { method: "POST", body: JSON.stringify({ email, name }) });

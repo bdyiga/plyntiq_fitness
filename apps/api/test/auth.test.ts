@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { CONSENT, cookieFrom, createTestClient, registerUser, send, signInWithLink, tokenFromMail, uniqueEmail, VALID_PROFILE } from "./helpers";
+import { CONSENT, codeFromMail, cookieFrom, createTestClient, registerUser, send, signInWithLink, tokenFromMail, uniqueEmail, VALID_PROFILE } from "./helpers";
 
 const requestLink = (client: ReturnType<typeof createTestClient>, email: string, headers: Record<string, string> = {}) =>
   client.request("/api/auth/sign-in/magic-link", { method: "POST", headers, body: JSON.stringify({ email, name: "Test Athlete" }) });
@@ -95,6 +95,101 @@ describe("sign-in links", () => {
     const out = await client.request("/api/auth/sign-out", { method: "POST", cookie, body: "{}" });
     expect(out.status).toBe(200);
     expect((await client.request("/api/me", { cookie })).status).toBe(401);
+  });
+});
+
+describe("sign-in codes", () => {
+  const enterCode = (client: ReturnType<typeof createTestClient>, email: string, otp: string, extra: Record<string, unknown> = {}) =>
+    client.request("/api/auth/sign-in/email-otp", { method: "POST", body: JSON.stringify({ email, otp, ...extra }) });
+  /** A 6-digit code that isn't `code`. */
+  const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
+
+  it("arrive in the same email as the link, stored only as a hash", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    await requestLink(client, email);
+    expect(client.mailer.sent.filter((m) => m.to === email)).toHaveLength(1);
+    const code = codeFromMail(client, email);
+    const row = await env.DB.prepare("SELECT value FROM verifications WHERE identifier = ?").bind(`sign-in-otp-${email}`).first<{ value: string }>();
+    expect(row!.value).not.toContain(code);
+  });
+
+  it("create the account on first use, with the name, a cookie and no token in the body", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    await requestLink(client, email);
+    // The confirmation can't be slipped in here either.
+    const res = await enterCode(client, email, codeFromMail(client, email), { name: "Code Athlete", ...CONSENT });
+    expect(res.status).toBe(200);
+    const cookie = cookieFrom(res.clone());
+    expect(cookie).toContain("session_token=");
+    expect(((await res.json()) as { token?: string }).token).toBeUndefined();
+    const me = (await (await client.request("/api/me", { cookie })).json()) as { user: { name: string; emailVerified: boolean; consentRequired: boolean } };
+    expect(me.user).toMatchObject({ name: "Code Athlete", emailVerified: true, consentRequired: true });
+  });
+
+  it("sign an existing athlete in to the same account, whatever the case of the email", async () => {
+    const client = createTestClient();
+    const first = await registerUser(client);
+    const typed = first.email.toUpperCase();
+    await requestLink(client, typed);
+    const res = await enterCode(client, first.email, codeFromMail(client, typed));
+    expect(((await res.json()) as { user: { id: string } }).user.id).toBe(first.body.user.id);
+  });
+
+  it("work only once", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    await requestLink(client, email);
+    const code = codeFromMail(client, email);
+    expect((await enterCode(client, email, code)).status).toBe(200);
+    expect((await enterCode(client, email, code)).status).toBe(400);
+  });
+
+  it("stop working after three wrong tries, even for the right code", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    await requestLink(client, email);
+    const code = codeFromMail(client, email);
+    for (let i = 0; i < 3; i++) expect((await enterCode(client, email, wrong(code))).status).toBe(400);
+    const late = await enterCode(client, email, code);
+    expect(late.status).toBe(403);
+    expect(cookieFrom(late)).not.toContain("session_token=");
+  });
+
+  it("are replaced by the newest email's code, so asking again gives no extra tries", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    await requestLink(client, email);
+    await requestLink(client, email);
+    const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM verifications WHERE identifier = ?").bind(`sign-in-otp-${email}`).first<{ n: number }>();
+    expect(rows!.n).toBe(1);
+    expect((await enterCode(client, email, codeFromMail(client, email))).status).toBe(200);
+  });
+
+  it("can't be asked for or tested on their own", async () => {
+    const client = createTestClient();
+    const email = uniqueEmail();
+    for (const path of ["email-otp/send-verification-otp", "email-otp/check-verification-otp", "email-otp/request-password-reset", "email-otp/reset-password", "forget-password/email-otp"]) {
+      const res = await client.request(`/api/auth/${path}`, { method: "POST", body: JSON.stringify({ email, type: "sign-in", otp: "123456" }) });
+      expect(res.status, path).toBe(404);
+    }
+    expect(client.mailer.sent).toHaveLength(0);
+  });
+
+  it("are rate-limited per IP", async () => {
+    const client = createTestClient();
+    const statuses: number[] = [];
+    for (let i = 0; i < 17; i++) {
+      const res = await client.request("/api/auth/sign-in/email-otp", {
+        method: "POST",
+        headers: { "cf-connecting-ip": "203.0.113.8" },
+        body: JSON.stringify({ email: uniqueEmail(), otp: "123456" }),
+      });
+      statuses.push(res.status);
+    }
+    expect(statuses[0]).toBe(400);
+    expect(statuses.at(-1)).toBe(429);
   });
 });
 

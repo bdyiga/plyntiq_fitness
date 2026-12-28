@@ -1,0 +1,73 @@
+name: Restore database
+
+# Puts the live database back to how it was at an earlier moment, using
+# Cloudflare's built-in history (7 days on the Free plan, 30 on Workers Paid).
+# Started by hand only. Without RESTORE typed in, it only checks that a restore
+# point exists and changes nothing. See docs/deployment.md, "Backups".
+on:
+  workflow_dispatch:
+    inputs:
+      restore_point:
+        description: "Time in UTC, like 2027-01-15T14:30:00Z, or the bookmark an earlier restore printed"
+        required: true
+        type: string
+      confirm:
+        description: "Type RESTORE to replace the live data. Leave empty to only check."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Never at the same time as a deploy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      POINT: ${{ inputs.restore_point }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install (npm 12 honours the allowScripts list in package.json)
+        run: npx -y npm@12.2.1 ci
+      # wrangler runs from the repository root, which has no wrangler config, so
+      # "plyntiq" is looked up by name in the Cloudflare account.
+      - name: Check or restore
+        run: |
+          set -euo pipefail
+          if [[ "$POINT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?Z$ ]]; then
+            args=(--timestamp="$POINT")
+          elif [[ "$POINT" =~ ^[0-9a-f]+(-[0-9a-f]+)+$ ]]; then
+            args=(--bookmark="$POINT")
+          else
+            echo "::error::Use a UTC time like 2027-01-15T14:30:00Z, or a bookmark from an earlier restore."
+            exit 1
+          fi
+
+          echo "The database as it is now:"
+          npx wrangler d1 time-travel info plyntiq --json
+          if [[ "${args[0]}" == --timestamp=* ]]; then
+            echo "The restore point:"
+            npx wrangler d1 time-travel info plyntiq "${args[@]}" --json
+          fi
+
+          if [[ -z "$CONFIRM" ]]; then
+            echo "Check only: nothing was changed. Run again with RESTORE typed in to go back to this point."
+            exit 0
+          fi
+          if [[ "$CONFIRM" != "RESTORE" ]]; then
+            echo "::error::Type RESTORE exactly to replace the live data. Nothing was changed."
+            exit 1
+          fi
+          npx wrangler d1 time-travel restore plyntiq "${args[@]}" --json
+          echo "Restored. To undo it, run this again with the previous_bookmark above as the restore point."

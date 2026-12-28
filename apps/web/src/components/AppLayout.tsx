@@ -56,7 +56,7 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
-        <p className="mt-auto border-t border-night-line/25 px-2 pt-4 text-xs font-bold uppercase tracking-[0.16em] text-night-line">Your Training. Decoded.</p>
+        <p className="mt-auto border-t border-night-line/25 text-balance px-2 pt-4 text-sm font-semibold leading-snug text-night-line">Is your training making you better at your sport?</p>
       </aside>
 
       <header className="night-grid sticky top-0 z-30 flex items-center justify-between bg-night py-2 pl-4 pr-2 text-night-ink md:hidden">

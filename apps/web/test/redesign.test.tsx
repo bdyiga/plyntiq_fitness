@@ -107,6 +107,7 @@ describe("dashboard", () => {
     });
     renderRoute("/dashboard");
     const highlights = await screen.findByRole("region", { name: "Performance highlights" });
+    expect(screen.getByRole("complementary")).toHaveTextContent("Is your training making you better at your sport?");
     await waitFor(() => expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("3.10 s"));
     expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("▲ 3.1% faster");
     const calendar = screen.getByRole("region", { name: "12 weeks" });

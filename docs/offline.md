@@ -10,7 +10,7 @@ An athlete who has opened Plyntiq signed in once can open it with no signal, log
 | Piece | Where | What it does |
 |---|---|---|
 | Service worker | `apps/web/offline/sw.js`, written to `/sw.js` by `offline/plugin.ts` at build time | Keeps the app's own files so it opens. Never touches `/api/*`, and leaves `/share/*`, `/auth/*` and `/account/*` to the network |
-| Phone record | `src/lib/device-store.ts` | One `localStorage` record per athlete: the unfinished workout, the waiting list, and the last profile, exercise list and 30 latest workouts |
+| Phone record | `src/lib/device-store.ts` | One `localStorage` record per athlete: the unfinished workout, a quick note being typed, the waiting list, and the last profile, exercise list and 30 latest workouts |
 | Waiting list | `src/lib/waiting-workouts.ts` | The only way a tick-list workout reaches the API, with or without a signal |
 | Notices | `components/WaitingNotice.tsx`, `FinishedCard.tsx` | Say what is waiting and what to do about it |
 

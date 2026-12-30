@@ -56,5 +56,8 @@ Known gaps to fill alongside:
 
 See [readiness.md](readiness.md) for how the score works today.
 
+## Quick notes with AI
+Quick notes are built with fixed rules. Next: test a Workers AI model on the lines the rules can't read, and add it only if it does better. Steps in [quick-notes.md](quick-notes.md#ai-later).
+
 ## Deferred (not MVP)
 Forecasting/ML, RAG with Vectorize, MCP, Strava/Garmin/Apple Health, team plan v2 (coach roster dashboard, join codes; tables already exist), football test set, flexible CSV column mapping (unless time allows in M3), 2FA.

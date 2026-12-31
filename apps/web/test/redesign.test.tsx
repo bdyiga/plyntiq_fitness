@@ -47,7 +47,8 @@ describe("landing page", () => {
     expect(within(insight).getByText(/estimated squat 1RM rose .* 20 m sprint time dropped/)).toBeVisible();
     expect(within(insight).getByText(/doesn't show that one caused the other/)).toBeVisible();
 
-    await userEvent.setup().click(within(explore).getByRole("radio", { name: "Jump" }));
+    // The test is picked from a small menu, beside the training metric, on one line.
+    await userEvent.setup().selectOptions(within(explore).getByRole("combobox", { name: "Performance test" }), "Jump");
     expect(within(explore).getByText(/vertical jump rose/)).toBeInTheDocument();
     expect(within(explore).getByRole("img", { name: "Jump 54.0 then 57.5 cm" })).toBeInTheDocument();
     expect(within(explore).queryByRole("link")).toBeNull();

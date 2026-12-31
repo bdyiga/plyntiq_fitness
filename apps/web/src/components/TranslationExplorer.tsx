@@ -72,10 +72,14 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="grid grid-cols-1 gap-2.5 lg:col-span-2">
-        <Segmented wide label="Training metric" options={TRAINING_OPTIONS} value={trainingId} onChange={change(setTrainingId)} />
-        <Segmented wide label="Performance test" options={TEST_OPTIONS} value={performanceId} onChange={change(setPerformanceId)} />
-        <Segmented<PeriodId> wide label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setMoment(null); }} />
+      {/* One line of choices, so the chart is in view straight away on a phone. */}
+      <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
+        <Picker label="Training metric" options={TRAINING_OPTIONS} value={trainingId} onChange={change(setTrainingId)} />
+        <span aria-hidden="true" className="text-sm font-bold text-ink-2">vs</span>
+        <Picker label="Performance test" options={TEST_OPTIONS} value={performanceId} onChange={change(setPerformanceId)} />
+        <div className="max-sm:basis-full">
+          <Segmented<PeriodId> label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setMoment(null); }} />
+        </div>
       </div>
 
       <section aria-label="Training and test on one timeline" className="night-grid rounded-[22px] bg-night p-[18px] text-night-ink lg:col-span-2">
@@ -125,6 +129,23 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
         <BeforeAfter key={`${performanceId}-${period}`} performance={pPoints} training={tPoints} metric={performance} unit={pMeta.unit} />
       </div>
     </div>
+  );
+}
+
+/** A small pill-shaped menu: one choice among a few, without a full row of buttons. */
+function Picker({ label, options, value, onChange }: { label: string; options: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <label className="relative inline-flex min-w-0">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 appearance-none rounded-full border border-line-strong bg-surface py-2 pl-4 pr-9 text-[15px] font-bold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </select>
+      <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-2">▼</span>
+    </label>
   );
 }
 

@@ -7,9 +7,9 @@ import { Field, FormError, SecondaryButton, SelectField } from "./ui";
 export const categoryLabel = (c: string) => c[0]!.toUpperCase() + c.slice(1);
 
 /** Adds one of the athlete's own exercises. Closed until asked for. */
-export function CustomExerciseForm({ onCreated }: { onCreated: (exercise: ExerciseDto) => void }) {
+export function CustomExerciseForm({ startName = "", onCreated }: { startName?: string; onCreated: (exercise: ExerciseDto) => void }) {
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(startName);
   const [category, setCategory] = useState<string>("other");
   const [isLowerBody, setIsLowerBody] = useState(false);
   const [error, setError] = useState<string | null>(null);

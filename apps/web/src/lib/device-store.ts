@@ -14,6 +14,8 @@ import type { WorkoutDraft } from "./workout-draft";
 export interface DeviceRecord {
   /** The workout being ticked off, saved after every tap. */
   draft: WorkoutDraft | null;
+  /** A quick note being typed, until it becomes a draft. */
+  note: string;
   /** Finished workouts on their way to the account, oldest first. */
   waiting: Waiting[];
   /** The last answers from the API that the Log screen needs, for opening with no signal. */
@@ -36,7 +38,7 @@ export const waitingId = (w: Waiting) => (w.kind === "save" ? w.input.id : w.id)
 
 const PREFIX = "plyntiq-athlete:";
 const LAST = "plyntiq-last-athlete";
-const EMPTY: DeviceRecord = { draft: null, waiting: [], offline: {} };
+const EMPTY: DeviceRecord = { draft: null, note: "", waiting: [], offline: {} };
 
 const listeners = new Set<() => void>();
 /** Parsed records, so unchanged data keeps its identity between renders. */

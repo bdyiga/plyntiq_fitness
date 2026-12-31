@@ -9,11 +9,12 @@ import {
   type WorkoutDto,
 } from "@plyntiq/shared";
 import { issuesByPath, localToday } from "./format";
+import type { LeftLine } from "./note/read";
 
 /**
  * A workout being ticked off. Plain data with no React in it, so anything
- * that can list exercises and sets (an earlier workout, typed notes later)
- * can make one and hand it to the same screen. A set with no weight yet has
+ * that can list exercises and sets (an earlier workout, a quick note) can
+ * make one and hand it to the same screen. A set with no weight yet has
  * `load: null`, and can't be ticked until it gets one.
  */
 export interface WorkoutDraft {
@@ -26,12 +27,16 @@ export interface WorkoutDraft {
   /** A day the athlete chose; null means the day of the last tick. */
   date: string | null;
   tickedOn: string | null;
+  /** The quick note it was read from, and the lines that couldn't be used. */
+  typed?: { text: string; left: LeftLine[] };
 }
 
 export interface DraftExercise {
   exerciseId: string;
   name: string;
   sets: DraftSet[];
+  /** The athlete's own words for it in a quick note. */
+  said?: string;
 }
 
 export interface DraftSet {
@@ -78,8 +83,9 @@ export function newExercise(exercise: ExerciseDto, recent: readonly WorkoutDto[]
 }
 
 /** "Lower body", "Upper body" or "Full body", from the exercises' own lower-body flag; one exercise gives its name. */
-export function sessionName(workout: WorkoutDto, exercises: readonly ExerciseDto[]): string {
-  const all = byExercise(workout);
+export const sessionName = (workout: WorkoutDto, exercises: readonly ExerciseDto[]) => nameOf(byExercise(workout), exercises);
+
+export function nameOf(all: readonly { exerciseId: string; name: string }[], exercises: readonly ExerciseDto[]): string {
   if (all.length === 1) return all[0]!.name;
   const lower = all.filter((e) => exercises.find((x) => x.id === e.exerciseId)?.isLowerBody).length;
   return lower === 0 ? "Upper body" : lower === all.length ? "Lower body" : "Full body";
@@ -137,6 +143,9 @@ export function removeSet(d: WorkoutDraft, at: number, set = d.exercises[at]!.se
 }
 
 export const removeExercise = (d: WorkoutDraft, at: number): WorkoutDraft => ({ ...d, exercises: d.exercises.filter((_, i) => i !== at) });
+
+/** The same sets under another exercise, for a name that was read wrong. */
+export const swapExercise = (d: WorkoutDraft, at: number, to: ExerciseDto) => editExercise(d, at, (e) => ({ ...e, exerciseId: to.id, name: to.name }));
 
 export const addExercise = (d: WorkoutDraft, e: DraftExercise): WorkoutDraft => {
   const room = MAX_SETS_PER_WORKOUT - countSets(d);

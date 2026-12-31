@@ -111,13 +111,11 @@ describe("dashboard", () => {
     expect(screen.getByRole("complementary")).toHaveTextContent("Is your training making you better at your sport?");
     await waitFor(() => expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("3.10 s"));
     expect(within(highlights).getByRole("link", { name: /20 m sprint/ })).toHaveTextContent("▲ 3.1% faster");
-    const calendar = screen.getByRole("region", { name: "12 weeks" });
-    fireEvent.click(within(calendar).getByRole("button", { name: /20 m sprint 3.1 s/ }));
-    expect(within(calendar).getByRole("button", { name: /20 m sprint 3.1 s/ })).toHaveAttribute("aria-pressed", "true");
-    // Recent records, each linking to its own form, are one tap away.
-    expect(within(calendar).getByRole("list", { name: "Recent activity", hidden: true })).toHaveTextContent("20 m sprint 3.2 s");
+    // Home keeps to the numbers: the comparison lives on Progress and the calendar on History.
+    expect(screen.queryByRole("region", { name: "12 weeks" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Both improved" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Home");
     // With no benchmarks to read, the header card still names the athlete and offers the main action.
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(ME.user.name);
     expect(await screen.findByRole("link", { name: "Log a session" })).toHaveAttribute("href", "/log");
   });
 });

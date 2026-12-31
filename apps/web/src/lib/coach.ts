@@ -64,7 +64,7 @@ export function matchIntent(q: string): Intent | null {
 const metric = (id: string) => [...TRAINING_METRICS, ...PERFORMANCE_METRICS].find((m) => m.id === id)!;
 const DAY = 86_400_000;
 
-function trend(d: TrainingData, m: Metric, weeks = 8) {
+function trend(d: TrainingData, m: Metric, weeks = 12) {
   const all = m.series(d);
   const to = periodEnd(d.today);
   const recent = inWindow(all, to - weeks * 7 * DAY, to);
@@ -101,7 +101,7 @@ function metricAnswer(question: string, d: TrainingData, m: Metric, verb: { bett
   const best = m.meta.better === "higher" ? Math.max(...t.all.map((p) => p.value)) : Math.min(...t.all.map((p) => p.value));
   return {
     question,
-    answer: `${answer} ${t.usedAll ? "Across everything you've logged" : "Over the last 8 weeks"}, your ${label} went ${changeSentence(m, unit, c)}.`,
+    answer: `${answer} ${t.usedAll ? "Across everything you've logged" : "Over the last 12 weeks"}, your ${label} went ${changeSentence(m, unit, c)}.`,
     measurements: [
       { label: "Latest", value: `${formatValue(c.current, m.meta.decimals)} ${unit}` },
       { label: "Start of period", value: `${formatValue(c.baseline, m.meta.decimals)} ${unit}` },

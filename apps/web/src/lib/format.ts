@@ -9,11 +9,12 @@ export function localToday(now = new Date()): string {
 /** "Tue 20 Oct 2026" for a YYYY-MM-DD training date, without shifting time zones. */
 export function formatTrainingDate(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
+  // The year only when it isn't this year: "Wed, Dec 30" reads faster than "Wed, Dec 30, 2026".
   return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString(undefined, {
     weekday: "short",
     day: "numeric",
     month: "short",
-    year: "numeric",
+    ...(y === new Date().getFullYear() ? {} : { year: "numeric" as const }),
     timeZone: "UTC",
   });
 }

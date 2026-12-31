@@ -46,7 +46,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
   const training = TRAINING_METRICS.find((m) => m.id === trainingId)!;
   const performance = PERFORMANCE_METRICS.find((m) => m.id === performanceId)!;
 
-  const { tPoints, pPoints, allP, domain, times, tMeta, pMeta, insight } = useMemo(() => {
+  const { tPoints, pPoints, domain, times, tMeta, pMeta, insight } = useMemo(() => {
     const to = periodEnd(data.today);
     const tMeta = metaFor(training, data);
     const pMeta = metaFor(performance, data);
@@ -57,7 +57,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
     const tPoints = inWindow(allT, from, to);
     const pPoints = inWindow(allP, from, to);
     const times = [...new Set([...tPoints, ...pPoints].map((p) => p.t))].sort((a, b) => a - b);
-    return { tPoints, pPoints, allP, domain: [from, to] as [number, number], times, tMeta, pMeta, insight: compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta) };
+    return { tPoints, pPoints, domain: [from, to] as [number, number], times, tMeta, pMeta, insight: compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta) };
   }, [data, training, performance, period]);
 
   const index = moment === null ? times.length - 1 : Math.max(0, times.indexOf(moment));
@@ -67,7 +67,8 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
     set(id);
     setMoment(null);
   };
-  const pair = sameMethodPair(allP);
+  // The same period as the charts above, so the race agrees with the comparison.
+  const pair = sameMethodPair(pPoints);
   const day = (t: number) => shortDate(new Date(t).toISOString().slice(0, 10));
 
   return (

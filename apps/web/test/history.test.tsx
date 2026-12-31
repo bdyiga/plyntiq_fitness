@@ -70,10 +70,12 @@ describe("HistoryPage", () => {
     expect(screen.getByRole("tab", { name: "Workouts" })).toHaveAttribute("aria-selected", "true");
 
     await user.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(screen.getAllByRole("link", { name: "Edit" })).toHaveLength(2));
+    // Each record is one row: tapping it opens the edit page.
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Edit this workout" })).toHaveLength(2));
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Edit" })[1]).toHaveAttribute("href", "/workouts/w2/edit");
-    expect(api.sent("GET", "/api/workouts").map((c) => c.url.searchParams.get("limit"))).toEqual(["20", "20"]);
+    expect(screen.getAllByRole("link", { name: "Edit this workout" })[1]).toHaveAttribute("href", "/workouts/w2/edit");
+    // Two pages of the list (the 12-week calendar above it loads on its own).
+    expect(api.sent("GET", "/api/workouts").filter((c) => c.url.searchParams.get("limit") === "20")).toHaveLength(2);
   });
 
   it("deletes only after confirmation, then refreshes the list", async () => {
@@ -134,7 +136,7 @@ describe("HistoryPage", () => {
     expect(await within(panel).findByText(/20 m sprint/)).toBeInTheDocument();
     expect(within(panel).getByText("3.12 s")).toBeInTheDocument();
     expect(within(panel).getByText(/Timing gates/)).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/assessments/a1/edit");
+    expect(within(panel).getByRole("link", { name: "Edit this result" })).toHaveAttribute("href", "/assessments/a1/edit");
   });
 });
 

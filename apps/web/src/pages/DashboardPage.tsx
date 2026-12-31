@@ -1,15 +1,13 @@
-import { compareTrainingAndPerformance, inWindow } from "@plyntiq/analytics";
+import { inWindow } from "@plyntiq/analytics";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChangeText, changeOf, METRIC_NAMES, MetricChart, WeekBars } from "../components/charts";
 import { LoggedNotice } from "../components/QuickLog";
 import { ReadinessCard } from "../components/Readiness";
 import { NextStep } from "../components/ScoreHistory";
-import { InsightCard } from "../components/TranslationExplorer";
-import { ButtonLink, EmptyState, Segmented, Skeleton } from "../components/ui";
-import { TrainingCalendar } from "../components/visuals";
-import { formatValue, GOAL_DEFAULTS, metaFor, PERFORMANCE_METRICS, periodEnd, periodStart, TRAINING_METRICS, type Metric, type TrainingData } from "../lib/metrics";
-import { buildHistory, buildReadiness, nextMove, readinessTarget, useSportTests } from "../lib/readiness";
+import { ButtonLink, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui";
+import { formatValue, metaFor, PERFORMANCE_METRICS, periodEnd, periodStart, TRAINING_METRICS, type Metric, type TrainingData } from "../lib/metrics";
+import { buildReadiness, nextMove, readinessTarget, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -31,22 +29,19 @@ export function DashboardPage() {
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
     [profile, data, sportTests.data],
   );
-  const history = useMemo(
-    () => (profile && data && sportTests.data ? buildHistory(profile, data.assessments, sportTests.data, data.today) : []),
-    [profile, data, sportTests.data],
-  );
   if (!me || !profile) return null;
   const empty = data && data.workouts.length + data.assessments.length + data.conditioning.length === 0;
 
   return (
     <div className="space-y-4">
-      <h1 className="sr-only">{me.user.name}</h1>
+      <PageHeader title="Home" />
       {isPending || sportTests.isPending ? (
         <Skeleton className="h-80 rounded-[22px]" />
       ) : report && data ? (
         <>
           <NextStep move={nextMove(report, profile, data.today)} />
-          <ReadinessCard report={report} history={history} today={data.today} target={readinessTarget(profile)} />
+          {/* The score over time lives on Ready, so Home keeps to the ring and the tests. */}
+          <ReadinessCard report={report} history={[]} today={data.today} target={readinessTarget(profile)} />
         </>
       ) : (
         // No benchmarks to read (offline, or the catalog didn't load): the training half still works.
@@ -71,7 +66,8 @@ export function DashboardPage() {
             <h2 className="text-xl font-extrabold tracking-tight">Your numbers</h2>
             <Segmented label="Comparison period" options={RANGES} value={range} onChange={setRange} />
           </div>
-          <Overview data={data} weeks={Number(range)} goalId={profile.primaryGoalId} />
+          <Overview data={data} weeks={Number(range)} />
+          <ButtonLink to="/log" wide>Log a workout</ButtonLink>
         </>
       )}
       <LoggedNotice score={isFetching ? undefined : (report?.score ?? null)} />
@@ -79,20 +75,16 @@ export function DashboardPage() {
   );
 }
 
-function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; goalId: keyof typeof GOAL_DEFAULTS }) {
+/**
+ * The four numbers that matter, each with its change over the period. The
+ * comparison of training and tests lives on Progress, and the 12-week
+ * calendar on History, so Home doesn't repeat them.
+ */
+function Overview({ data, weeks }: { data: TrainingData; weeks: number }) {
   const from = periodStart(data.today, String(weeks) as RangeId);
   const to = periodEnd(data.today);
-  const def = GOAL_DEFAULTS[goalId];
-  const training = TRAINING_METRICS.find((m) => m.id === def.training)!;
-  const performance = PERFORMANCE_METRICS.find((m) => m.id === def.performance)!;
 
-  const { insight, perWeek } = useMemo(() => {
-    const insight = compareTrainingAndPerformance(
-      inWindow(training.series(data), from, to),
-      inWindow(performance.series(data), from, to),
-      metaFor(training, data),
-      metaFor(performance, data),
-    );
+  const perWeek = useMemo(() => {
     const today = Date.parse(`${data.today}T00:00:00Z`);
     const perWeek = Array.from({ length: weeks }, () => 0);
     for (const date of [...data.workouts.map((w) => w.workoutDate), ...data.conditioning.map((c) => c.sessionDate)]) {
@@ -100,8 +92,8 @@ function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; 
       if (t < from || t > to) continue;
       perWeek[weeks - 1 - Math.min(weeks - 1, Math.max(0, Math.floor((today - t) / WEEK_MS)))]! += 1;
     }
-    return { insight, perWeek };
-  }, [data, from, to, weeks, training, performance]);
+    return perWeek;
+  }, [data, from, to, weeks]);
   const sessions = perWeek.reduce((a, b) => a + b, 0);
 
   return (
@@ -117,10 +109,6 @@ function Overview({ data, weeks, goalId }: { data: TrainingData; weeks: number; 
           <WeekBars counts={perWeek} />
         </div>
       </section>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <InsightCard insight={insight} training={training} performance={performance} data={data} link />
-        <TrainingCalendar data={data} />
-      </div>
     </>
   );
 }
@@ -134,7 +122,10 @@ function Tile({ metric, data, from, to }: { metric: Metric; data: TrainingData; 
   const change = changeOf(metric, points);
   return (
     <Link to="/performance" className={`${tile} transition-colors duration-150 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}>
-      <p className="text-sm font-bold text-ink-2">{METRIC_NAMES[metric.id]}</p>
+      <p className="text-sm font-bold text-ink-2">
+        {METRIC_NAMES[metric.id]}
+        {latest && <span className="font-semibold"> · latest</span>}
+      </p>
       {latest ? (
         <>
           <p className="mt-0.5 whitespace-nowrap text-[31px] font-extrabold leading-tight tracking-[-0.04em]">

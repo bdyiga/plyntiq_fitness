@@ -8,6 +8,8 @@ describe("sweep pill button", () => {
     render(<Button arrow>Sign in</Button>);
     const button = screen.getByRole("button", { name: "Sign in" });
     expect(button).toHaveClass("sweep");
+    // The main action is filled at rest, so it stands out on phones without hover.
+    expect(button).toHaveClass("sweep-solid");
     const copy = button.querySelector(".sweep-fill");
     expect(copy).toHaveAttribute("aria-hidden", "true");
     expect(copy).toHaveTextContent("Sign in");

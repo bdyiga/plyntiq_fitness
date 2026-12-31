@@ -25,6 +25,8 @@ interface Props {
   initialGoal: AthleticGoalId;
   /** Fictional data: no links to records. */
   demo?: boolean;
+  /** Leave out Race your old self, where the page already shows the race. */
+  race?: boolean;
 }
 
 const card = "rounded-[22px] border border-line bg-surface p-[18px]";
@@ -36,7 +38,7 @@ const TEST_OPTIONS = PERFORMANCE_METRICS.map((m) => ({ id: m.id, label: m.id ===
  * metric on one timeline, with the comparison, a race or jump picture and a
  * before-and-after split. Everything is calculated, nothing is predicted.
  */
-export function TranslationExplorer({ data, initialGoal, demo = false }: Props) {
+export function TranslationExplorer({ data, initialGoal, demo = false, race = true }: Props) {
   const [trainingId, setTrainingId] = useState(GOAL_DEFAULTS[initialGoal].training);
   const [performanceId, setPerformanceId] = useState(GOAL_DEFAULTS[initialGoal].performance);
   const [period, setPeriod] = useState<PeriodId>("12");
@@ -46,7 +48,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
   const training = TRAINING_METRICS.find((m) => m.id === trainingId)!;
   const performance = PERFORMANCE_METRICS.find((m) => m.id === performanceId)!;
 
-  const { tPoints, pPoints, allP, domain, times, tMeta, pMeta, insight } = useMemo(() => {
+  const { tPoints, pPoints, domain, times, tMeta, pMeta, insight } = useMemo(() => {
     const to = periodEnd(data.today);
     const tMeta = metaFor(training, data);
     const pMeta = metaFor(performance, data);
@@ -57,7 +59,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
     const tPoints = inWindow(allT, from, to);
     const pPoints = inWindow(allP, from, to);
     const times = [...new Set([...tPoints, ...pPoints].map((p) => p.t))].sort((a, b) => a - b);
-    return { tPoints, pPoints, allP, domain: [from, to] as [number, number], times, tMeta, pMeta, insight: compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta) };
+    return { tPoints, pPoints, domain: [from, to] as [number, number], times, tMeta, pMeta, insight: compareTrainingAndPerformance(tPoints, pPoints, tMeta, pMeta) };
   }, [data, training, performance, period]);
 
   const index = moment === null ? times.length - 1 : Math.max(0, times.indexOf(moment));
@@ -67,15 +69,20 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
     set(id);
     setMoment(null);
   };
-  const pair = sameMethodPair(allP);
+  // The same period as the charts above, so the race agrees with the comparison.
+  const pair = sameMethodPair(pPoints);
   const day = (t: number) => shortDate(new Date(t).toISOString().slice(0, 10));
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="grid grid-cols-1 gap-2.5 lg:col-span-2">
-        <Segmented wide label="Training metric" options={TRAINING_OPTIONS} value={trainingId} onChange={change(setTrainingId)} />
-        <Segmented wide label="Performance test" options={TEST_OPTIONS} value={performanceId} onChange={change(setPerformanceId)} />
-        <Segmented<PeriodId> wide label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setMoment(null); }} />
+      {/* One line of choices, so the chart is in view straight away on a phone. */}
+      <div className="flex flex-wrap items-center gap-2 lg:col-span-2">
+        <Picker label="Training metric" options={TRAINING_OPTIONS} value={trainingId} onChange={change(setTrainingId)} />
+        <span aria-hidden="true" className="text-sm font-bold text-ink-2">vs</span>
+        <Picker label="Performance test" options={TEST_OPTIONS} value={performanceId} onChange={change(setPerformanceId)} />
+        <div className="max-sm:basis-full">
+          <Segmented<PeriodId> label="Period" options={PERIODS} value={period} onChange={(p) => { setPeriod(p); setMoment(null); }} />
+        </div>
       </div>
 
       <section aria-label="Training and test on one timeline" className="night-grid rounded-[22px] bg-night p-[18px] text-night-ink lg:col-span-2">
@@ -105,6 +112,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
 
       {pair &&
         (performance.id === "sprint_20m" ? (
+          race &&
           <section aria-labelledby="race-old-self" className={card}>
             <h2 id="race-old-self" className="mb-2 text-xl font-extrabold tracking-tight">Race your old self</h2>
             <GhostRace first={pair[0]} last={pair[1]} />
@@ -125,6 +133,23 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
         <BeforeAfter key={`${performanceId}-${period}`} performance={pPoints} training={tPoints} metric={performance} unit={pMeta.unit} />
       </div>
     </div>
+  );
+}
+
+/** A small pill-shaped menu: one choice among a few, without a full row of buttons. */
+function Picker({ label, options, value, onChange }: { label: string; options: readonly { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <label className="relative inline-flex min-w-0">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 appearance-none rounded-full border border-line-strong bg-surface py-2 pl-4 pr-9 text-[15px] font-bold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </select>
+      <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-ink-2">▼</span>
+    </label>
   );
 }
 

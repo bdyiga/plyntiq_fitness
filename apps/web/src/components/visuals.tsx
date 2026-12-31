@@ -201,18 +201,22 @@ export function BeforeAfter({ performance, training, metric, unit }: { performan
   const r = comparePeriods(performance, training, from.t, metric.meta.better);
   if (r.baseline.mean === null || r.current.mean === null) return null;
   const d = metric.meta.decimals;
-  const h = 170;
+  const h = 190;
+  /** Room for the value labels on the left and the dates underneath, so the dots have a scale. */
+  const left = 44;
+  const bottom = 22;
   const values = performance.map((p) => p.value);
   const pad = (Math.max(...values) - Math.min(...values) || 1) * 0.25;
   const lo = Math.min(...values) - pad;
   const hi = Math.max(...values) + pad;
   const t0 = performance[0]!.t;
   const span = performance.at(-1)!.t - t0 || 1;
-  const x = (t: number) => 16 + ((t - t0) / span) * (w - 32);
+  const x = (t: number) => left + 10 + ((t - t0) / span) * (w - left - 26);
   const y = (v: number) => {
     const k = (v - lo) / (hi - lo);
-    return metric.meta.better === "lower" ? 14 + k * (h - 28) : h - 14 - k * (h - 28);
+    return metric.meta.better === "lower" ? 14 + k * (h - bottom - 28) : h - bottom - 14 - k * (h - bottom - 28);
   };
+  const ticks = [Math.min(...values), Math.max(...values)];
   const sx = (x(performance[i - 1]!.t) + x(from.t)) / 2;
   return (
     <section className="rounded-[22px] border border-line bg-surface p-[18px]" aria-labelledby={`${id}-t`}>
@@ -233,8 +237,16 @@ export function BeforeAfter({ performance, training, metric, unit }: { performan
       </div>
       <div ref={ref} className="mt-2">
         <svg width={w} height={h} aria-hidden="true" className="block">
-          <rect x={sx} width={Math.max(0, w - sx)} height={h} rx="12" fill="var(--p-highlight)" opacity="0.6" />
-          <line x1="6" x2={sx - 6} y1={y(r.baseline.mean)} y2={y(r.baseline.mean)} stroke="var(--p-line-strong)" strokeWidth="3" strokeLinecap="round" />
+          <rect x={sx} width={Math.max(0, w - sx)} height={h - bottom} rx="12" fill="var(--p-highlight)" opacity="0.6" />
+          {ticks.map((v) => (
+            <g key={v}>
+              <line x1={left} x2={w} y1={y(v)} y2={y(v)} stroke="var(--p-line)" strokeDasharray="3 4" />
+              <text x={left - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--p-ink-2)">{formatValue(v, d)}</text>
+            </g>
+          ))}
+          <text x={x(t0)} y={h - 5} fontSize="12" fontWeight="700" fill="var(--p-ink-2)" textAnchor="start">{shortDate(performance[0]!.date)}</text>
+          <text x={x(performance.at(-1)!.t)} y={h - 5} fontSize="12" fontWeight="700" fill="var(--p-ink-2)" textAnchor="end">{shortDate(performance.at(-1)!.date)}</text>
+          <line x1={left} x2={sx - 6} y1={y(r.baseline.mean)} y2={y(r.baseline.mean)} stroke="var(--p-line-strong)" strokeWidth="3" strokeLinecap="round" />
           <line x1={sx + 6} x2={w - 6} y1={y(r.current.mean)} y2={y(r.current.mean)} stroke="var(--p-accent)" strokeWidth="3" strokeLinecap="round" />
           {performance.map((p, j) => (
             <Marker key={`${p.ref.id}-${p.t}`} x={x(p.t)} y={y(p.value)} r={7} method={p.method} color={j < i ? "var(--p-line-strong)" : "var(--p-accent)"} bg="var(--p-surface)" />

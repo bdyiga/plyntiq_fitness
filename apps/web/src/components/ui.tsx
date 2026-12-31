@@ -20,7 +20,8 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 const BUTTON_VARIANTS = {
-  primary: "sweep",
+  /** Filled at rest; the sweep plays on press. */
+  primary: "sweep sweep-solid",
   /** The sweep pill on a navy (accent) band. */
   inverse: "sweep sweep-inverse",
   /** The sweep pill on a night panel (navy in both themes), as on the landing page. */

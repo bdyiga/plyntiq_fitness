@@ -1,21 +1,19 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router";
 import { InfoLinks } from "../components/InfoPage";
 import { TranslationExplorer } from "../components/TranslationExplorer";
 import { ButtonLink, Wordmark } from "../components/ui";
 import { GhostRace } from "../components/visuals";
-import { formatValue, PERFORMANCE_METRICS, TRAINING_METRICS } from "../lib/metrics";
+import { PERFORMANCE_METRICS } from "../lib/metrics";
 import { SAMPLE_ATHLETE } from "../lib/sample-athlete";
 
 /*
  * Landing page, "Night blueprint" direction (docs/ui.md, Landing):
- * a navy hero with a faint grid and the ghost race, then graph-paper
- * sections for the linked charts and the explorer.
+ * a navy hero with a faint grid and the ghost race, then one graph-paper
+ * section with the explorer.
  */
 
-const squat = TRAINING_METRICS.find((m) => m.id === "squat_e1rm")!;
 const sprint = PERFORMANCE_METRICS.find((m) => m.id === "sprint_20m")!;
-type Pts = ReturnType<typeof squat.series>;
 
 /** The hero's words. `mark` sits in the sand block. The page title and description in index.html say the same. */
 const HERO = {
@@ -32,7 +30,7 @@ const BEATS = [
 ] as const;
 
 export function LandingPage() {
-  const { squatPts, sprintPts } = useMemo(() => ({ squatPts: squat.series(SAMPLE_ATHLETE), sprintPts: sprint.series(SAMPLE_ATHLETE) }), []);
+  const sprintPts = useMemo(() => sprint.series(SAMPLE_ATHLETE), []);
 
   return (
     <div className="overflow-x-clip">
@@ -42,7 +40,7 @@ export function LandingPage() {
           <Wordmark tone="night" />
           <nav aria-label="Account" className="flex items-center gap-2">
             <Link to="/login" className="min-h-11 content-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-night-ink-2 hover:text-night-ink">Sign in</Link>
-            <ButtonLink to="/register" variant="night" size="sm">Start Tracking</ButtonLink>
+            <ButtonLink to="/register" variant="night" size="sm">Start tracking</ButtonLink>
           </nav>
         </div>
 
@@ -64,7 +62,7 @@ export function LandingPage() {
               ))}
             </ol>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <ButtonLink to="/register" variant="night" size="lg" arrow>Start Tracking</ButtonLink>
+              <ButtonLink to="/register" variant="night" size="lg" arrow>Start tracking</ButtonLink>
               <a href="#explore" className="min-h-11 content-center px-2 font-bold text-night-ink-2 underline-offset-4 hover:text-night-ink hover:underline">Explore Plyntiq</a>
             </div>
           </div>
@@ -76,16 +74,12 @@ export function LandingPage() {
       </header>
 
       <div className="paper-grid bg-bg">
-        <section aria-labelledby="linked-title" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <h2 id="linked-title" className="max-w-3xl text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">Point at a week. Both charts answer.</h2>
-          <LinkedCharts squatPts={squatPts} sprintPts={sprintPts} />
-        </section>
-
-        <section id="explore" aria-labelledby="explore-title" className="mx-auto max-w-6xl scroll-mt-6 border-t border-accent-strong px-4 py-12 sm:px-6 sm:py-16">
+        {/* One demo, once: the race plays in the hero, the explorer here shows the charts. */}
+        <section id="explore" aria-labelledby="explore-title" className="mx-auto max-w-6xl scroll-mt-6 px-4 py-12 sm:px-6 sm:py-16">
           <h2 id="explore-title" className="max-w-3xl text-4xl font-extrabold tracking-[-0.035em] sm:text-5xl">Is it paying off?</h2>
           <p className="mt-2 font-semibold text-ink-2">Try it on a fictional athlete.</p>
           <div className="mt-6">
-            <TranslationExplorer data={SAMPLE_ATHLETE} initialGoal="acceleration" demo />
+            <TranslationExplorer data={SAMPLE_ATHLETE} initialGoal="acceleration" demo race={false} />
           </div>
         </section>
       </div>
@@ -93,10 +87,10 @@ export function LandingPage() {
       <section className="night-grid bg-night text-night-ink">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Train Smarter. Perform Better.</h2>
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Train smarter. Perform better.</h2>
             <p className="mt-2 text-night-ink-2">For college athletes, 18 and over. A phone and a tape measure are enough to start.</p>
           </div>
-          <ButtonLink to="/register" variant="night" size="lg" arrow>Start Tracking</ButtonLink>
+          <ButtonLink to="/register" variant="night" size="lg" arrow>Start tracking</ButtonLink>
         </div>
         <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-night-line/25 px-4 py-8 text-sm text-night-ink-2 sm:px-6">
           <Wordmark tone="night" />
@@ -115,77 +109,5 @@ function Floodlights() {
       <polygon points="0,0 130,0 330,760 -300,760" fill="var(--p-sand)" opacity="0.05" />
       <polygon points="1150,0 1280,0 1580,760 950,760" fill="var(--p-sand)" opacity="0.05" />
     </svg>
-  );
-}
-
-type Pt = Pts[number];
-
-const WEEKS = 12;
-
-/** Two charts on one timeline; picking a week marks the latest value of each up to that week. */
-function LinkedCharts({ squatPts, sprintPts }: { squatPts: Pts; sprintPts: Pts }) {
-  const [week, setWeek] = useState(WEEKS - 1);
-  const t0 = Math.min(squatPts[0]!.t, sprintPts[0]!.t);
-  const t1 = Math.max(squatPts.at(-1)!.t, sprintPts.at(-1)!.t);
-  const span = Math.max(t1 - t0, 1);
-  const x = (t: number) => 20 + ((t - t0) / span) * 960;
-  const scale = (pts: Pts, reversed: boolean) => {
-    const vs = pts.map((p) => p.value);
-    const lo = Math.min(...vs);
-    const hi = Math.max(...vs);
-    const r = hi - lo || 1;
-    return (v: number) => (reversed ? 20 + ((v - lo) / r) * 140 : 160 - ((v - lo) / r) * 140);
-  };
-  const ySquat = scale(squatPts, false);
-  const ySprint = scale(sprintPts, true); // faster is up
-  const weekEnd = t0 + ((week + 1) / WEEKS) * span;
-  const upTo = (pts: Pts) => [...pts].reverse().find((p) => p.t <= weekEnd) ?? pts[0]!;
-  const sq = upTo(squatPts);
-  const sp = upTo(sprintPts);
-  const gx = x(Math.min(weekEnd, t1));
-
-  const chart = (pts: Pts, y: (v: number) => number, at: Pt, dashed: boolean) => (
-    <svg viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true" className="block h-36 w-full sm:h-40">
-      <line x1={gx} y1="0" x2={gx} y2="180" stroke="var(--p-night-line)" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
-      <polyline
-        points={pts.map((p) => `${x(p.t).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ")}
-        fill="none"
-        stroke={dashed ? "var(--p-night-line)" : "var(--p-sand)"}
-        strokeWidth="3"
-        strokeDasharray={dashed ? "10 6" : undefined}
-        vectorEffect="non-scaling-stroke"
-      />
-      <line x1={x(at.t)} y1={y(at.value)} x2={x(at.t)} y2={y(at.value)} stroke="var(--p-sand)" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-
-  return (
-    <div className="night-grid relative mt-8 rounded-3xl bg-night p-5 text-night-ink sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-bold text-night-ink-2">Estimated squat 1RM (kg)</p>
-        <p aria-live="polite" className="tabular rounded-xl bg-sand px-3.5 py-2 text-sm font-extrabold text-on-sand">
-          Week {week + 1}: squat {formatValue(sq.value, 1)} kg · 20 m {formatValue(sp.value, 2)} s
-        </p>
-      </div>
-      {chart(squatPts, ySquat, sq, false)}
-      <p className="mt-2 text-sm font-bold text-night-ink-2">20 m sprint (s, faster is up; last test before that week)</p>
-      {chart(sprintPts, ySprint, sp, true)}
-      <div className="mt-2 grid grid-cols-12 gap-0.5" role="group" aria-label="Pick a week">
-        {Array.from({ length: WEEKS }, (_, i) => (
-          <button
-            key={i}
-            type="button"
-            aria-label={`Week ${i + 1}`}
-            aria-pressed={week === i}
-            onMouseEnter={() => setWeek(i)}
-            onFocus={() => setWeek(i)}
-            onClick={() => setWeek(i)}
-            className={`min-h-11 rounded-lg text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-sand ${week === i ? "bg-sand text-on-sand" : "text-night-ink-2 hover:bg-night-ink/10"}`}
-          >
-            <span aria-hidden="true"><span className="hidden sm:inline">W</span>{i + 1}</span>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

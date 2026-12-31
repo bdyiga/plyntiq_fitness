@@ -8,7 +8,7 @@ Follows the owner's *Final UI/UX, Visual Identity & Interactive Experience Speci
 - **Themes:** Light, Dark, System (Settings → Appearance), stored in `localStorage` as `plyntiq-theme`. `public/theme-init.js` sets `data-theme` before first paint (a file, not inline, because the CSP allows only `'self'` scripts), so there is no wrong-theme flash. Colour fades are switched on only after the first frame. System mode follows OS changes live.
 - **Type:** Manrope (variable, self-hosted via `@fontsource-variable/manrope`, SIL Open Font License). Tabular numerals (`.tabular`) for every metric. Manrope only, by decision (see Decided).
 - **Primitives** (`components/ui.tsx`): `Button` (primary, secondary, danger), `SecondaryButton`, `Field`, `SelectField`, `TextAreaField`, `Card`, `PageHeader`, `Segmented` (pill-shaped radio group with arrow keys; `wide` shares the full width), `ShowMore` (native `<details>`, closed by default), `Flag` (text plus symbol, never colour alone), `EmptyState`, `Skeleton`, `Sheet` (a panel from the bottom on phones, a dialog on desktop), `Wordmark` (original mark: a rising stride line).
-- **Navigation:** sidebar on desktop (≥ 768 px), bottom tab bar on phones (Home, Translate, Ready, Coach, Log); History and Settings are icons in the phone top bar. 44 px+ targets.
+- **Navigation:** sidebar on desktop (≥ 768 px), bottom tab bar on phones (Home, Progress, Ready, Ask, Log); History and Settings are icons in the phone top bar. 44 px+ targets.
 - **Fewer words:** a screen leads with a number or a drawing and a few words. Explanations, sources, dates and exact values go in `ShowMore`. Three things are never hidden there: a data-quality flag, "Same period, not proof of cause." and an error.
 - **Motion:** CSS only (no animation library): 150 ms button feedback, 220 ms theme fades, the sprint race at its real times, the flip of the athlete card. All of it is off under `prefers-reduced-motion`.
 
@@ -25,7 +25,7 @@ One component family in `apps/web/src/components/ui.tsx`, styled in `index.css` 
 
 Props: `size` (`sm`, `md`, `lg`), `wide` (full width; on by default for `<Button>`), `arrow`. Colours come from `--p-sweep` and `--p-on-sweep` (navy and sand in light, light blue and dark navy in dark). The sweep copy and the arrow are `aria-hidden`, so screen readers read the label once. Touch screens get the sweep on press only; reduced motion turns the transitions off. Disabled buttons stay outlined at 55% opacity.
 
-To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`, then `<Button type="submit">Save</Button>` or `<ButtonLink to="/register" arrow>Start Tracking</ButtonLink>`.
+To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`, then `<Button type="submit">Save</Button>` or `<ButtonLink to="/register" arrow>Start tracking</ButtonLink>`.
 
 ## Screens
 | Screen | Route | Notes |

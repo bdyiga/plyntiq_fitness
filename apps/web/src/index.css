@@ -152,6 +152,16 @@ html.theme-ready .theme-fade {
   --sweep-t: var(--p-accent);
   color: var(--p-on-accent);
 }
+.sweep.sweep-solid {
+  /* The one main action on a screen: filled at rest, so it stands out on a phone
+     with no hover; the sweep brings in a sand layer on press, hover or focus. */
+  background: var(--sweep-c);
+  color: var(--sweep-t);
+}
+.sweep.sweep-solid .sweep-fill {
+  background: var(--p-sand);
+  color: var(--p-on-sand);
+}
 .sweep.sweep-night {
   /* On a night panel (navy in both themes): sand outline and fill, navy label on the fill. */
   --sweep-c: var(--p-sand);

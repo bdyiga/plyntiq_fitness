@@ -1,3 +1,4 @@
+import { isTrainingOnly } from "@plyntiq/shared";
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
 import { useMe } from "../lib/use-me";
@@ -11,7 +12,7 @@ const icon = (d: ReactNode) => (
 );
 
 /** The five everyday screens; on phones these are the tab bar. */
-const tabs = [
+const athleteTabs = [
   { to: "/dashboard", label: "Home", icon: icon(<><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z" /></>) },
   { to: "/performance", label: "Translate", icon: icon(<><path d="M3 17l5-5 4 3 8-9" /><path d="M3 21h18" /></>) },
   { to: "/readiness", label: "Ready", icon: icon(<><path d="M20.5 12a8.5 8.5 0 1 1-5-7.7" /><path d="M8.5 12l3 3 7.5-8" /></>) },
@@ -20,10 +21,23 @@ const tabs = [
 ];
 
 /** Used less often: in the side rail on desktop, in the top bar on phones. */
-const extras = [
+const athleteExtras = [
   { to: "/history", label: "History", icon: icon(<><path d="M12 7v5l3 2" /><circle cx="12" cy="12" r="9" /></>) },
   { to: "/settings", label: "Settings", icon: icon(<><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.7a7 7 0 0 0-2.1 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.7a7 7 0 0 0 2.1-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" /></>) },
 ];
+
+/**
+ * "No sport, just training" has no selection readiness, so History takes the
+ * Ready tab's place and leaves the top bar to Settings.
+ */
+function navFor(trainingOnly: boolean) {
+  if (!trainingOnly) return { tabs: athleteTabs, extras: athleteExtras };
+  const history = athleteExtras.find((l) => l.to === "/history")!;
+  return {
+    tabs: athleteTabs.map((l) => (l.to === "/readiness" ? history : l)),
+    extras: athleteExtras.filter((l) => l.to !== "/history"),
+  };
+}
 
 /**
  * Sidebar on desktop, bottom tab bar on phones (spec §14), with History and
@@ -33,6 +47,8 @@ const extras = [
  */
 export function AppLayout() {
   const { data: me } = useMe();
+  const trainingOnly = isTrainingOnly(me?.profile?.primarySportId);
+  const { tabs, extras } = navFor(trainingOnly);
   return (
     <div className="min-h-screen md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="night-grid sticky top-0 hidden h-screen flex-col bg-night px-4 py-6 text-night-ink md:flex">
@@ -56,7 +72,7 @@ export function AppLayout() {
             ))}
           </ul>
         </nav>
-        <p className="mt-auto border-t border-night-line/25 text-balance px-2 pt-4 text-sm font-semibold leading-snug text-night-line">Is your training making you better at your sport?</p>
+        <p className="mt-auto border-t border-night-line/25 text-balance px-2 pt-4 text-sm font-semibold leading-snug text-night-line">{trainingOnly ? "Is your training making you better?" : "Is your training making you better at your sport?"}</p>
       </aside>
 
       <header className="night-grid sticky top-0 z-30 flex items-center justify-between bg-night py-2 pl-4 pr-2 text-night-ink md:hidden">

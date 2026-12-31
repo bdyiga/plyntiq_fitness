@@ -10,9 +10,21 @@ export const SPORTS = [
   { id: "rugby_sevens", name: "Rugby sevens" },
   // For athletes whose sport isn't listed yet; analytics are goal-driven, so it works the same way.
   { id: "other", name: "Other / general athlete" },
+  // For people who only want to train and track it, with no sport to compare against.
+  { id: "training", name: "No sport, just training" },
 ] as const;
 
 export type SportId = (typeof SPORTS)[number]["id"];
+
+/**
+ * The "no sport" choice: Plyntiq as a plain training log. These profiles have
+ * no position, team status, level or benchmarks, and the app hides selection
+ * readiness and other sport-only parts for them.
+ */
+export const TRAINING_ONLY_SPORT_ID = "training" satisfies SportId;
+
+/** True when the athlete chose "No sport, just training". */
+export const isTrainingOnly = (sportId: string | null | undefined): boolean => sportId === TRAINING_ONLY_SPORT_ID;
 
 /**
  * Goals are sport-independent: a rugby player and a basketball player who both
@@ -227,6 +239,8 @@ export const SPORT_ASSESSMENTS = {
   rugby_league: ["sprint_20m", "vertical_jump"],
   rugby_sevens: ["sprint_20m", "vertical_jump"],
   other: ["sprint_20m", "vertical_jump"],
+  // No benchmarks or readiness, but sprint and jump tests can still be logged and tracked.
+  training: ["sprint_20m", "vertical_jump"],
 } as const satisfies Record<SportId, readonly AssessmentDefinitionId[]>;
 
 /** What an athlete can choose to show through a coach share link. */

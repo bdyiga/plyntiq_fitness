@@ -28,6 +28,23 @@ describe("upsertProfileSchema", () => {
     expect(upsertProfileSchema.safeParse({ ...validProfile, positionId: "rugby_sevens.back" }).success).toBe(false);
   });
 
+  it("takes \"No sport, just training\" and clears the team, level and benchmark answers", () => {
+    const parsed = upsertProfileSchema.parse({
+      ...validProfile,
+      primarySportId: "training",
+      athleteStatus: "tryouts",
+      competitionLevel: "club",
+      benchmarkSex: "male",
+    });
+    expect(parsed).toMatchObject({ primarySportId: "training", positionId: null, athleteStatus: null, competitionLevel: null, benchmarkSex: null });
+    expect(upsertProfileSchema.safeParse({ ...validProfile, primarySportId: "training", positionId: "rugby_union.prop" }).success).toBe(false);
+  });
+
+  it("keeps a rugby athlete's answers as they are", () => {
+    const parsed = upsertProfileSchema.parse({ ...validProfile, athleteStatus: "tryouts", competitionLevel: "club", benchmarkSex: "female" });
+    expect(parsed).toMatchObject({ athleteStatus: "tryouts", competitionLevel: "club", benchmarkSex: "female" });
+  });
+
   it("rejects sports and goals outside the catalog", () => {
     expect(upsertProfileSchema.safeParse({ ...validProfile, primarySportId: "curling" }).success).toBe(false);
     expect(upsertProfileSchema.safeParse({ ...validProfile, primaryGoalId: "fly" }).success).toBe(false);

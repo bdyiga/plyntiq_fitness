@@ -1,4 +1,5 @@
 import { compareTrainingAndPerformance, inWindow } from "@plyntiq/analytics";
+import { isTrainingOnly } from "@plyntiq/shared";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChangeText, changeOf, METRIC_NAMES, MetricChart, WeekBars } from "../components/charts";
@@ -9,7 +10,7 @@ import { InsightCard } from "../components/TranslationExplorer";
 import { ButtonLink, EmptyState, Segmented, Skeleton } from "../components/ui";
 import { TrainingCalendar } from "../components/visuals";
 import { formatValue, GOAL_DEFAULTS, metaFor, PERFORMANCE_METRICS, periodEnd, periodStart, TRAINING_METRICS, type Metric, type TrainingData } from "../lib/metrics";
-import { buildHistory, buildReadiness, nextMove, readinessTarget, useSportTests } from "../lib/readiness";
+import { buildHistory, buildReadiness, nextMove, readinessTarget, trainingMove, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -26,6 +27,8 @@ export function DashboardPage() {
   const { data, isPending, isFetching, isError } = useTrainingData();
   const [range, setRange] = useState<RangeId>("12");
   const profile = me?.profile ?? null;
+  // "No sport, just training" has no readiness score, so Home opens on the training log instead.
+  const trainingOnly = isTrainingOnly(profile?.primarySportId);
   const sportTests = useSportTests(profile?.primarySportId);
   const report = useMemo(
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
@@ -41,7 +44,9 @@ export function DashboardPage() {
   return (
     <div className="space-y-4">
       <h1 className="sr-only">{me.user.name}</h1>
-      {isPending || sportTests.isPending ? (
+      {trainingOnly ? (
+        isPending ? <Skeleton className="h-[68px] rounded-[22px]" /> : data ? <NextStep move={trainingMove(data)} /> : null
+      ) : isPending || sportTests.isPending ? (
         <Skeleton className="h-80 rounded-[22px]" />
       ) : report && data ? (
         <>

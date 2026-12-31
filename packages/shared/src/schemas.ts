@@ -15,6 +15,7 @@ import {
   SHARE_SCOPES,
   SPORT_POSITIONS,
   SPORTS,
+  TRAINING_ONLY_SPORT_ID,
   WEIGHT_UNITS,
 } from "./catalog";
 import { cameraResult, cameraTimingSchema } from "./camera";
@@ -57,6 +58,10 @@ export const upsertProfileSchema = z
   .refine(
     (v) => v.positionId === null || SPORT_POSITIONS.some((p) => p.id === v.positionId && p.sportId === v.primarySportId),
     { message: "Choose a position from your sport", path: ["positionId"] },
+  )
+  // "No sport, just training" has no team, level or benchmarks, so a switch to it clears them.
+  .transform((v) =>
+    v.primarySportId === TRAINING_ONLY_SPORT_ID ? { ...v, athleteStatus: null, competitionLevel: null, benchmarkSex: null } : v,
   );
 
 export type UpsertProfileInput = z.infer<typeof upsertProfileSchema>;

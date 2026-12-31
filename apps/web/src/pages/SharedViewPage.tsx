@@ -4,6 +4,7 @@ import {
   ATHLETIC_GOALS,
   BENCHMARK_SEXES,
   COMPETITION_LEVELS,
+  isTrainingOnly,
   SPORT_POSITIONS,
   SPORTS,
   type SharedViewDto,
@@ -97,11 +98,18 @@ function SharedView({ data }: { data: SharedViewDto }) {
         <Section title="Profile">
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <Item label="Sport" value={name(SPORTS, p.primarySportId)} />
-            <Item label="Position" value={name(SPORT_POSITIONS, p.positionId)} />
-            <Item label="Goal" value={name(ATHLETIC_GOALS, p.primaryGoalId)} />
-            <Item label="Status" value={p.athleteStatus ? ATHLETE_STATUSES[p.athleteStatus] : null} />
-            <Item label="Level" value={p.competitionLevel ? COMPETITION_LEVELS[p.competitionLevel] : null} />
-            <Item label="Compared with" value={p.benchmarkSex ? BENCHMARK_SEXES[p.benchmarkSex] : null} />
+            {isTrainingOnly(p.primarySportId) ? (
+              // No sport: position, team and benchmark questions were never asked.
+              <Item label="Goal" value={name(ATHLETIC_GOALS, p.primaryGoalId)} />
+            ) : (
+              <>
+                <Item label="Position" value={name(SPORT_POSITIONS, p.positionId)} />
+                <Item label="Goal" value={name(ATHLETIC_GOALS, p.primaryGoalId)} />
+                <Item label="Status" value={p.athleteStatus ? ATHLETE_STATUSES[p.athleteStatus] : null} />
+                <Item label="Level" value={p.competitionLevel ? COMPETITION_LEVELS[p.competitionLevel] : null} />
+                <Item label="Compared with" value={p.benchmarkSex ? BENCHMARK_SEXES[p.benchmarkSex] : null} />
+              </>
+            )}
           </dl>
         </Section>
       )}

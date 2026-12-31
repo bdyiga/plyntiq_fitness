@@ -4,6 +4,7 @@ import {
   BENCHMARK_SEXES,
   COMPETITION_LEVELS,
   DISTANCE_UNITS,
+  isTrainingOnly,
   SPORT_POSITIONS,
   SPORTS,
   upsertProfileSchema,
@@ -23,7 +24,10 @@ export function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
   const profile = me?.profile;
   const [sportId, setSportId] = useState<string | undefined>(profile?.primarySportId);
-  const positions = SPORT_POSITIONS.filter((p) => p.sportId === (sportId ?? profile?.primarySportId));
+  const chosenSport = sportId ?? profile?.primarySportId;
+  const positions = SPORT_POSITIONS.filter((p) => p.sportId === chosenSport);
+  // Team, level and benchmark questions only make sense with a sport.
+  const trainingOnly = isTrainingOnly(chosenSport);
 
   const save = useMutation({
     mutationFn: api.saveProfile,
@@ -58,6 +62,11 @@ export function OnboardingPage() {
           defaultValue={profile?.primarySportId}
           onChange={setSportId}
         />
+        {trainingOnly && (
+          <p className="-mt-3 text-sm text-ink-2">
+            Log and track your training like any workout app. Pick a sport any time to compare your sprint and jump with players.
+          </p>
+        )}
         {positions.length > 0 && (
           <SelectField
             // Remount when the sport changes so a position from the old sport is cleared.
@@ -74,43 +83,47 @@ export function OnboardingPage() {
             ))}
           </SelectField>
         )}
-        <SelectField label="Where are you right now? (optional)" name="athleteStatus" defaultValue={profile?.athleteStatus ?? ""}>
-          <option value="">Not set</option>
-          {Object.entries(ATHLETE_STATUSES).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField label="Team level (optional)" name="competitionLevel" defaultValue={profile?.competitionLevel ?? ""}>
-          <option value="">Not set</option>
-          {Object.entries(COMPETITION_LEVELS).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </SelectField>
-        <div className="space-y-1">
-          <SelectField
-            label="Compare my tests with (optional)"
-            name="benchmarkSex"
-            defaultValue={profile?.benchmarkSex ?? ""}
-            aria-describedby="benchmark-sex-hint"
-          >
-            <option value="">Not set</option>
-            {Object.entries(BENCHMARK_SEXES).map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
-          <p id="benchmark-sex-hint" className="text-sm text-ink-2">
-            Studies report men and women separately. This only picks which published numbers your readiness score uses.
-          </p>
-        </div>
+        {!trainingOnly && (
+          <>
+            <SelectField label="Where are you right now? (optional)" name="athleteStatus" defaultValue={profile?.athleteStatus ?? ""}>
+              <option value="">Not set</option>
+              {Object.entries(ATHLETE_STATUSES).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField label="Team level (optional)" name="competitionLevel" defaultValue={profile?.competitionLevel ?? ""}>
+              <option value="">Not set</option>
+              {Object.entries(COMPETITION_LEVELS).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+            <div className="space-y-1">
+              <SelectField
+                label="Compare my tests with (optional)"
+                name="benchmarkSex"
+                defaultValue={profile?.benchmarkSex ?? ""}
+                aria-describedby="benchmark-sex-hint"
+              >
+                <option value="">Not set</option>
+                {Object.entries(BENCHMARK_SEXES).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </SelectField>
+              <p id="benchmark-sex-hint" className="text-sm text-ink-2">
+                Studies report men and women separately. This only picks which published numbers your readiness score uses.
+              </p>
+            </div>
+          </>
+        )}
         <Fieldset
           legend="What do you most want to improve?"
-          hint="Your goal shapes what we track. It isn't tied to your sport."
+          hint={trainingOnly ? "Your goal shapes what we track." : "Your goal shapes what we track. It isn't tied to your sport."}
           name="primaryGoalId"
           options={ATHLETIC_GOALS}
           defaultValue={profile?.primaryGoalId}

@@ -3,7 +3,9 @@ import {
   ASSESSMENT_DEFINITIONS,
   ASSESSMENT_METHODS,
   COMPETITION_LEVELS,
+  isTrainingOnly,
   POSITIONS_BY_ID,
+  SPORT_POSITIONS,
   SPORTS,
   type AssessmentMethod,
   type AthleteStatus,
@@ -15,7 +17,7 @@ import {
 } from "@plyntiq/shared";
 import { useQuery } from "@tanstack/react-query";
 import { api, queryKeys } from "./api";
-import { formatValue, shortDate } from "./metrics";
+import { formatValue, shortDate, type TrainingData } from "./metrics";
 
 /** The profile fields readiness reads; the coach view's shared profile has the same shape. */
 export interface ReadinessProfile {
@@ -26,12 +28,15 @@ export interface ReadinessProfile {
   benchmarkSex: BenchmarkSex | null;
 }
 
-/** The sport's test set, positions and reviewed benchmarks. The catalog route is public, so coach links can use it. */
+/**
+ * The sport's test set, positions and reviewed benchmarks. The catalog route is public, so coach links can use it.
+ * Not fetched for "No sport, just training", which has no benchmarks, so readiness stays off for it everywhere.
+ */
 export function useSportTests(sportId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.sportTests(sportId ?? ""),
     queryFn: () => api.sportTests(sportId!),
-    enabled: !!sportId,
+    enabled: !!sportId && !isTrainingOnly(sportId),
     staleTime: 60 * 60_000,
   });
 }
@@ -80,7 +85,8 @@ const by = (method: string) => (method === "plyntiq_camera" ? "camera" : ASSESSM
 export function nextMove(report: ReadinessReport, profile: ReadinessProfile, today: string): NextMove {
   if (report.status === "choose_benchmarks") return { title: "Choose your benchmarks", detail: "Men's or women's, to get a score", to: "/onboarding" };
   if (report.status === "no_benchmarks") {
-    if (!profile.positionId && profile.primarySportId !== "other") return { title: "Add your position", detail: "Your score is measured against it", to: "/onboarding" };
+    const hasPositions = SPORT_POSITIONS.some((p) => p.sportId === profile.primarySportId);
+    if (!profile.positionId && hasPositions) return { title: "Add your position", detail: "Your score is measured against it", to: "/onboarding" };
     return { title: "Keep logging your tests", detail: "No benchmark to score them against yet", to: "/log" };
   }
   if (report.status === "needs_tests") {
@@ -100,6 +106,26 @@ export function nextMove(report: ReadinessReport, profile: ReadinessProfile, tod
   return met
     ? { title: "Hold your level", detail: `Every benchmark met. ${retest}`, to: "/readiness" }
     : { title: `Work on your ${shortName(t)}`, detail: `${formatValue(t.gap!, t.test.unit === "s" ? 2 : 1)} ${t.test.unit} to go. ${retest}`, to: "/readiness" };
+}
+
+/**
+ * Home's next step for "No sport, just training", which has no readiness
+ * score: from the training log alone.
+ */
+export function trainingMove(data: TrainingData): NextMove {
+  const days = [
+    ...data.workouts.map((w) => w.workoutDate),
+    ...data.conditioning.map((c) => c.sessionDate),
+    ...data.assessments.map((a) => a.assessedOn),
+  ].filter((d) => d <= data.today);
+  if (days.length === 0) return { title: "Log your first session", detail: "Your graphs fill in as you log", to: "/log" };
+  const last = days.reduce((a, b) => (a > b ? a : b));
+  const weekAgo = isoDay(dayTime(data.today) - 6 * DAY_MS);
+  const thisWeek = new Set(days.filter((d) => d >= weekAgo)).size;
+  const week = `${thisWeek} training ${thisWeek === 1 ? "day" : "days"} in the last 7`;
+  return last === data.today
+    ? { title: "Trained today", detail: week, to: "/history" }
+    : { title: "Log today's session", detail: `Last one: ${shortDate(last)}. ${week}`, to: "/log" };
 }
 
 /** "20 m sprint" stays as is; "Vertical jump" reads "vertical jump" mid-sentence. */

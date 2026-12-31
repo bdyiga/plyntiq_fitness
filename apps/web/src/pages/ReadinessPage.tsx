@@ -1,4 +1,4 @@
-import { POSITIONS_BY_ID, type SportPositionId } from "@plyntiq/shared";
+import { isTrainingOnly, POSITIONS_BY_ID, type SportPositionId } from "@plyntiq/shared";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PositionLadder, ReadinessBreakdown, ReadinessRing, ScoreSteps, TrustPanel } from "../components/Readiness";
@@ -29,6 +29,7 @@ export function ReadinessPage() {
   );
 
   if (!profile || !saved) return null;
+  if (isTrainingOnly(saved.primarySportId)) return <NoSportReadiness />;
   const target = readinessTarget(profile);
   const weakest = report?.tests.filter((t) => t.status === "scored" && !t.met).sort((a, b) => a.score! - b.score!)[0];
   const pick = (id: SportPositionId) => setTrying(id === saved.positionId ? null : id);
@@ -88,5 +89,24 @@ export function ReadinessPage() {
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * "No sport, just training": there are no players to compare with, so the
+ * page says how to turn readiness on instead of showing an empty score.
+ */
+function NoSportReadiness() {
+  return (
+    <section aria-labelledby="no-sport" className="night-grid grid justify-items-start gap-3 rounded-[22px] bg-night p-6 text-night-ink">
+      <h1 id="no-sport" className="text-2xl font-extrabold tracking-[-0.03em]">Readiness needs a sport</h1>
+      <p className="max-w-prose text-night-ink-2">
+        It compares your sprint and jump with players in your sport. You're set to just training, so your tests are tracked on their own instead.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <ButtonLink to="/performance" variant="night" arrow>See your progress</ButtonLink>
+        <Link to="/onboarding" className="inline-flex min-h-11 items-center text-[15px] font-bold text-sand underline underline-offset-4">Pick a sport</Link>
+      </div>
+    </section>
   );
 }

@@ -1,0 +1,35 @@
+name: AI test for quick notes
+
+# Scores AI models against the quick notes rules on 80 lines from public
+# training logs. Started by hand: Actions → AI test for quick notes → Run workflow.
+# Changes nothing in the app or its data. Uses the free daily allowance of
+# Workers AI, and stops before it's used up. The Cloudflare key needs two more
+# permissions first: see docs/quick-notes.md, "The AI test".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once could use up the day's allowance.
+concurrency:
+  group: ai-test
+  cancel-in-progress: false
+
+jobs:
+  ai-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install (npm 12 honours the allowScripts list in package.json)
+        run: npx -y npm@12.2.1 ci
+      - name: Test the models
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npm run ai-test --workspace @plyntiq/web

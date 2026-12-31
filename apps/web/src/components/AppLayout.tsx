@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { useMe } from "../lib/use-me";
 import { Wordmark } from "./ui";
 import { WaitingNotice } from "./WaitingNotice";
@@ -13,11 +13,15 @@ const icon = (d: ReactNode) => (
 /** The five everyday screens; on phones these are the tab bar. */
 const tabs = [
   { to: "/dashboard", label: "Home", icon: icon(<><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z" /></>) },
-  { to: "/performance", label: "Translate", icon: icon(<><path d="M3 17l5-5 4 3 8-9" /><path d="M3 21h18" /></>) },
-  { to: "/readiness", label: "Ready", icon: icon(<><path d="M20.5 12a8.5 8.5 0 1 1-5-7.7" /><path d="M8.5 12l3 3 7.5-8" /></>) },
-  { to: "/coach", label: "Coach", icon: icon(<><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>) },
-  { to: "/log", label: "Log", icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>) },
+  { to: "/performance", label: "Progress", icon: icon(<><path d="M3 17l5-5 4 3 8-9" /><path d="M3 21h18" /></>) },
+  { to: "/readiness", label: "Ready", also: ["/card"], icon: icon(<><path d="M20.5 12a8.5 8.5 0 1 1-5-7.7" /><path d="M8.5 12l3 3 7.5-8" /></>) },
+  { to: "/coach", label: "Ask", icon: icon(<><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>) },
+  { to: "/log", label: "Log", also: ["/workouts", "/conditioning", "/assessments", "/import"], icon: icon(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>) },
 ];
+
+/** A tab also lights up on the pages it opens, such as Camera sprint under Log. */
+const lit = (l: { to: string; also?: readonly string[] }, path: string, isActive: boolean) =>
+  isActive || (l.also ?? []).some((p) => path === p || path.startsWith(`${p}/`));
 
 /** Used less often: in the side rail on desktop, in the top bar on phones. */
 const extras = [
@@ -33,6 +37,7 @@ const extras = [
  */
 export function AppLayout() {
   const { data: me } = useMe();
+  const { pathname } = useLocation();
   return (
     <div className="min-h-screen md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="night-grid sticky top-0 hidden h-screen flex-col bg-night px-4 py-6 text-night-ink md:flex">
@@ -45,7 +50,7 @@ export function AppLayout() {
                   to={l.to}
                   className={({ isActive }) =>
                     `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-sand ${
-                      isActive ? "bg-sand text-on-sand" : "text-night-ink-2 hover:bg-night-ink/10 hover:text-night-ink"
+                      lit(l, pathname, isActive) ? "bg-sand text-on-sand" : "text-night-ink-2 hover:bg-night-ink/10 hover:text-night-ink"
                     }`
                   }
                 >
@@ -90,7 +95,7 @@ export function AppLayout() {
                 to={l.to}
                 className={({ isActive }) =>
                   `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sand ${
-                    isActive ? "border-sand text-sand" : "border-transparent text-night-ink-2"
+                    lit(l, pathname, isActive) ? "border-sand text-sand" : "border-transparent text-night-ink-2"
                   }`
                 }
               >

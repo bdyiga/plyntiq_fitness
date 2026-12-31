@@ -8,7 +8,7 @@ Built first for college rugby athletes, 18 and over. Plyntiq shows how changes i
 
 <p>
   <img src="docs/screenshots/dashboard-phone-light.png" width="190" alt="Home: the next step on top, then a 93% readiness ring, a graph of the score over 12 weeks and a bar for each test">
-  <img src="docs/screenshots/translate-phone-light.png" width="190" alt="Translate: squat and sprint charts on one timeline with a slider under them">
+  <img src="docs/screenshots/translate-phone-light.png" width="190" alt="Progress: squat and sprint charts on one timeline with a slider under them">
   <img src="docs/screenshots/readiness-phone-light.png" width="190" alt="Ready: each test on a line against its published benchmark">
   <img src="docs/screenshots/tick-list-phone-dark.png" width="190" alt="Logging a workout: tick off each set, with weights filled in from last time, in dark mode">
 </p>
@@ -18,9 +18,9 @@ Built first for college rugby athletes, 18 and over. Plyntiq shows how changes i
 Screens lead with a number or a picture. The explanation, sources and exact values sit behind **Show more**.
 
 - **Home:** one line on what to do next, your readiness score and how it moved over 12 weeks, a tile and small graph for squat, sprint, jump and sessions, and a 12-week training calendar.
-- **Translate:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
+- **Progress:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
 - **Ready:** your recent tests scored against published rugby benchmarks for your position, the score over time, and each study with its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
-- **Coach:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
+- **Ask:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
 - **Log:** start from a past workout and tick off the sets, or add a lift, sprint, jump or conditioning session from one sheet with undo, or import a CSV that shows every row before saving. Workouts can be logged with no signal. How it works: [docs/offline.md](docs/offline.md).
 - **Camera timing:** film a 20 m sprint and mark the first and last frames. The video stays on the phone. How it works: [docs/camera-timing.md](docs/camera-timing.md).
 - **Athlete card:** your best camera-timed sprint with the two frames that prove it, to share as a link or a picture.

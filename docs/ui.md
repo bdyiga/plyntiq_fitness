@@ -25,7 +25,7 @@ One component family in `apps/web/src/components/ui.tsx`, styled in `index.css` 
 
 Props: `size` (`sm`, `md`, `lg`), `wide` (full width; on by default for `<Button>`), `arrow`. Colours come from `--p-sweep` and `--p-on-sweep` (navy and sand in light, light blue and dark navy in dark). The sweep copy and the arrow are `aria-hidden`, so screen readers read the label once. Touch screens get the sweep on press only; reduced motion turns the transitions off. Disabled buttons stay outlined at 55% opacity.
 
-To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`, then `<Button type="submit">Save</Button>` or `<ButtonLink to="/register" arrow>Start Tracking</ButtonLink>`.
+To use it on a new page: `import { Button, ButtonLink } from "../components/ui"`, then `<Button type="submit">Save</Button>` or `<ButtonLink to="/register" arrow>Start tracking</ButtonLink>`.
 
 ## Screens
 | Screen | Route | Notes |

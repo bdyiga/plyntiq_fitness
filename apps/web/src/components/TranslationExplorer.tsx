@@ -25,6 +25,8 @@ interface Props {
   initialGoal: AthleticGoalId;
   /** Fictional data: no links to records. */
   demo?: boolean;
+  /** Leave out Race your old self, where the page already shows the race. */
+  race?: boolean;
 }
 
 const card = "rounded-[22px] border border-line bg-surface p-[18px]";
@@ -36,7 +38,7 @@ const TEST_OPTIONS = PERFORMANCE_METRICS.map((m) => ({ id: m.id, label: m.id ===
  * metric on one timeline, with the comparison, a race or jump picture and a
  * before-and-after split. Everything is calculated, nothing is predicted.
  */
-export function TranslationExplorer({ data, initialGoal, demo = false }: Props) {
+export function TranslationExplorer({ data, initialGoal, demo = false, race = true }: Props) {
   const [trainingId, setTrainingId] = useState(GOAL_DEFAULTS[initialGoal].training);
   const [performanceId, setPerformanceId] = useState(GOAL_DEFAULTS[initialGoal].performance);
   const [period, setPeriod] = useState<PeriodId>("12");
@@ -110,6 +112,7 @@ export function TranslationExplorer({ data, initialGoal, demo = false }: Props) 
 
       {pair &&
         (performance.id === "sprint_20m" ? (
+          race &&
           <section aria-labelledby="race-old-self" className={card}>
             <h2 id="race-old-self" className="mb-2 text-xl font-extrabold tracking-tight">Race your old self</h2>
             <GhostRace first={pair[0]} last={pair[1]} />

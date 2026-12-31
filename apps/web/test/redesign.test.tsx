@@ -14,24 +14,16 @@ describe("landing page", () => {
     renderRoute("/");
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Is your training making you better at your sport?");
     expect(screen.getByText("Find out from your own lifts, sprints, jumps and conditioning.")).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "Start Tracking" })[0]).toHaveAttribute("href", "/register");
+    expect(screen.getAllByRole("link", { name: "Start tracking" })[0]).toHaveAttribute("href", "/register");
     expect(screen.getByRole("link", { name: "Explore Plyntiq" })).toHaveAttribute("href", "#explore");
   });
 
-  it("races the first sprint against the latest and links the two charts by week", async () => {
+  it("races the first sprint against the latest once, in the hero", async () => {
     renderRoute("/");
-    // Once in the hero, once in the explorer.
-    expect(await screen.findAllByRole("img", { name: "Latest 20 m sprint 3.14 s against the first, 3.27 s" })).toHaveLength(2);
+    // The explorer lower down leaves the race out, so the page shows it once.
+    expect(await screen.findAllByRole("img", { name: "Latest 20 m sprint 3.14 s against the first, 3.27 s" })).toHaveLength(1);
     expect(screen.getAllByText("s faster")[0]!.parentElement).toHaveTextContent("0.13");
-
-    const linked = screen.getByRole("region", { name: "Point at a week. Both charts answer." });
-    const readout = within(linked).getByText(/^Week \d+:/);
-    expect(readout).toHaveTextContent("Week 12:");
-    expect(readout).toHaveTextContent("20 m 3.14 s");
-    fireEvent.click(within(linked).getByRole("button", { name: "Week 1" }));
-    expect(within(linked).getByRole("button", { name: "Week 1" })).toHaveAttribute("aria-pressed", "true");
-    expect(readout).toHaveTextContent("Week 1:");
-    expect(readout).toHaveTextContent("20 m 3.27 s");
+    expect(screen.queryByRole("region", { name: "Point at a week. Both charts answer." })).toBeNull();
   });
 
   it("runs the explorer on fictional data with a non-causal insight and no record links", async () => {

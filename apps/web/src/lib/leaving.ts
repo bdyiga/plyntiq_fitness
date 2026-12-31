@@ -10,9 +10,9 @@ import { sendWaiting } from "./waiting-workouts";
  */
 export async function signOut(userId: string, queryClient: QueryClient): Promise<string | null | undefined> {
   if (readDevice(userId).waiting.length) await sendWaiting(userId, queryClient);
-  const { waiting, draft } = readDevice(userId);
+  const { waiting, draft, note } = readDevice(userId);
   const unsaved = waiting.filter((w) => w.kind === "save").length;
-  const lost = [unsaved && (unsaved === 1 ? "1 workout that isn't in your account yet" : `${unsaved} workouts that aren't in your account yet`), draft && "your unfinished workout"].filter(Boolean).join(" and ");
+  const lost = [unsaved && (unsaved === 1 ? "1 workout that isn't in your account yet" : `${unsaved} workouts that aren't in your account yet`), draft && "your unfinished workout", note.trim() && "your quick note"].filter(Boolean).join(" and ");
   if (lost && !window.confirm(`Signing out deletes ${lost} from this phone. Sign out anyway?`)) return undefined;
   try {
     const { error } = await authClient.signOut();

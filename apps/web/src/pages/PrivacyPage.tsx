@@ -56,8 +56,8 @@ export function PrivacyPage() {
       <InfoSection title="Cookies and what stays on your phone">
         <p>One cookie keeps you signed in. Your light or dark choice is saved in your browser. Nothing follows you to other sites.</p>
         <p>
-          So you can log with no signal, your phone or browser also keeps your name, email and profile, your latest workouts, a workout you haven't
-          finished and any workout waiting to be saved. It stays on that device until you sign out or delete your account there.
+          So you can log with no signal, your phone or browser also keeps your name, email and profile, your latest workouts, a workout or quick note
+          you haven't finished and any workout waiting to be saved. It stays on that device until you sign out or delete your account there.
         </p>
       </InfoSection>
 

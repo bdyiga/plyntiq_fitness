@@ -79,10 +79,10 @@ export function LogPage() {
   );
 }
 
-/** The workout just finished, one left unfinished, and earlier ones to start from. */
+/** The workout just finished, one left unfinished, a quick note, and earlier ones to start from. */
 function Workout({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const { draft } = useDevice(userId);
+  const { draft, note } = useDevice(userId);
   const finished = useFinished();
   const recent = useRecentWorkouts(userId);
   const exercises = useExercises(userId).data ?? [];
@@ -110,6 +110,13 @@ function Workout({ userId }: { userId: string }) {
           </div>
         </section>
       )}
+      <button type="button" onClick={() => navigate("/workouts/note")} className="flex min-h-[68px] w-full items-center gap-3.5 rounded-[22px] border border-line bg-surface px-4 py-3 text-left transition-transform duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {drawing("M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3M12 20h8")}
+        <span className="min-w-0">
+          <span className="block text-lg font-extrabold tracking-tight">Quick note</span>
+          <span className="block truncate text-sm font-semibold text-ink-2">{note.trim() ? `Carry on: “${note.trim()}”` : "Type your workout, then check it"}</span>
+        </span>
+      </button>
       {recent.isPending ? (
         <Skeleton className="h-52 rounded-[22px]" />
       ) : (

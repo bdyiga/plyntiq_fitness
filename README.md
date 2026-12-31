@@ -21,7 +21,7 @@ Screens lead with a number or a picture. The explanation, sources and exact valu
 - **Progress:** squat strength, leg volume or conditioning charted against sprint or jump on one timeline, a race between your first and latest sprint, and a before-and-after split at any date.
 - **Ready:** your recent tests scored against published rugby benchmarks for your position, the score over time, and each study with its sample size and how far to trust it. How it works: [docs/readiness.md](docs/readiness.md).
 - **Ask:** six questions, or type your own, answered with calculations from your logs. This is not AI. Questions it can't calculate get told so.
-- **Log:** start from a past workout and tick off the sets, or add a lift, sprint, jump or conditioning session from one sheet with undo, or import a CSV that shows every row before saving. Workouts can be logged with no signal. How it works: [docs/offline.md](docs/offline.md).
+- **Log:** start from a past workout and tick off the sets, type a quick note ("squat 4x5 100") that turns into sets for you to check, or add a lift, sprint, jump or conditioning session from one sheet with undo, or import a CSV that shows every row before saving. Workouts can be logged with no signal. How it works: [docs/offline.md](docs/offline.md), [docs/quick-notes.md](docs/quick-notes.md). Notes are read by fixed rules, not AI.
 - **Camera timing:** film a 20 m sprint and mark the first and last frames. The video stays on the phone. How it works: [docs/camera-timing.md](docs/camera-timing.md).
 - **Athlete card:** your best camera-timed sprint with the two frames that prove it, to share as a link or a picture.
 - **Coach links:** read-only and always expiring. You choose what each one shows, and your notes are never included.
@@ -120,6 +120,7 @@ Merging doesn't update the live app. To do that, run **Actions → Deploy → Ru
 - [Selection readiness and benchmarks](docs/readiness.md) ([the approved study table](docs/benchmarks/approved-2026-12-22.csv))
 - [Camera timing and the athlete card](docs/camera-timing.md)
 - [Logging with no signal](docs/offline.md)
+- [Quick notes](docs/quick-notes.md)
 - [UI and design system](docs/ui.md)
 - [Threat model and security checklist](docs/security.md)
 - [Privacy and data handling](docs/privacy.md)

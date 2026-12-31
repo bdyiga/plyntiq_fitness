@@ -11,6 +11,7 @@ import { LogPage } from "./pages/LogPage";
 import { MagicLinkPage } from "./pages/MagicLinkPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
+import { QuickNotePage } from "./pages/QuickNotePage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SharedViewPage } from "./pages/SharedViewPage";
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
     children: [
       // The whole screen, without the tab bar, so nothing competes with the next set.
       { path: "/workouts/new", element: <TickListPage /> },
+      { path: "/workouts/note", element: <QuickNotePage /> },
       {
         element: <AppLayout />,
         children: [

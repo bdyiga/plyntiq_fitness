@@ -308,7 +308,7 @@ function goOn(e: NoteExercise, takes: "sets" | "reps" | "more", line: string, re
 }
 
 /** A last guard on the rules above: a number that isn't in the note becomes a question. */
-function onlyWrittenNumbers(text: string, exercises: NoteExercise[]) {
+export function onlyWrittenNumbers(text: string, exercises: NoteExercise[]) {
   const written = new Set([...text.matchAll(/\d+(?:[.,]\d+)?/g)].flatMap(([n]) => [n.replace(",", "."), ...n.split(/[.,]/)]).map(Number));
   // "100x5,5": 5,5 is two numbers as well as one with a comma.
   for (const [word, n] of Object.entries(NUMBER_WORDS)) if (new RegExp(`\\b${word}\\b`, "i").test(text)) written.add(n);

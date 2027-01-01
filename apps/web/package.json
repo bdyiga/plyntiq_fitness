@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "build:demo": "vite build --config demo.vite.config.ts && mv dist-demo/demo.html dist-demo/index.html && rm -f dist-demo/_headers",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ai-test": "node ai-test/start.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.3.2",

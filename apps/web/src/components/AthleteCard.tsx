@@ -24,12 +24,12 @@ export function AthleteCard({ card }: { card: AthleteCardData }) {
       <p className="mt-1 text-night-ink-2">{card.subtitle}</p>
 
       <div className="mt-6 border-t border-sand/30 pt-5">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">20 m sprint</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-night-line">Best camera-timed 20 m sprint</p>
         {card.sprint ? (
           <>
             <p className="tabular mt-2 text-[clamp(5.25rem,26vw,7.25rem)] font-extrabold leading-[0.9] tracking-[-0.065em] text-sand">{card.sprint.value.toFixed(2)} <span className="text-[2rem] tracking-tight">s</span></p>
             <p className="tabular mt-3 text-sm text-night-ink-2">
-              Camera-timed · {realFpsLabel(card.sprint)} · {precisionLabel(card.sprint.precisionS)}
+              {realFpsLabel(card.sprint)} · {precisionLabel(card.sprint.precisionS)}
             </p>
             <p className="text-sm text-night-ink-2">{formatTrainingDate(card.sprint.assessedOn)}</p>
           </>

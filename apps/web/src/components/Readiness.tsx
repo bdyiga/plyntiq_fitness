@@ -139,7 +139,7 @@ export function ReadinessBreakdown({ report, results, coachView = false }: { rep
       <ul className="grid grid-cols-1 gap-5">
         {report.tests.map((t) => (
           <li key={t.test.id}>
-            <TestTrack t={t} results={results} coachView={coachView} />
+            <TestTrack t={t} results={results} />
           </li>
         ))}
       </ul>
@@ -167,7 +167,7 @@ export function ReadinessBreakdown({ report, results, coachView = false }: { rep
   );
 }
 
-function TestTrack({ t, results, coachView }: { t: TestReadiness; results: readonly TestResult[]; coachView: boolean }) {
+function TestTrack({ t, results }: { t: TestReadiness; results: readonly TestResult[] }) {
   const d = decimalsFor(t.test.unit);
   const flags = shortFlags([t]);
   return (
@@ -183,7 +183,7 @@ function TestTrack({ t, results, coachView }: { t: TestReadiness; results: reado
         )}
       </div>
       {t.current !== null && t.target !== null && (
-        <Track you={t.current} benchmark={t.target} dots={lastThree(t, results).map((r) => r.valueCanonical)} lower={t.test.better === "lower"} unit={t.test.unit} met={t.met} name={coachView ? "Now" : "You"} />
+        <Track you={t.current} benchmark={t.target} dots={lastThree(t, results).map((r) => r.valueCanonical)} lower={t.test.better === "lower"} unit={t.test.unit} met={t.met} name="Typical of last 3:" />
       )}
       {(t.status !== "no_benchmark" || flags.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -356,7 +356,7 @@ export function PositionLadder({
           <div className="grid h-6 grid-cols-[92px_minmax(0,1fr)] gap-2 px-1.5" aria-hidden="true">
             <span />
             <span className="relative">
-              <span className="tabular absolute -translate-x-1/2 whitespace-nowrap text-sm font-extrabold" style={{ left: `${Math.min(90, Math.max(12, x(t.current)))}%` }}>You {formatValue(t.current, d)}</span>
+              <span className="tabular absolute -translate-x-1/2 whitespace-nowrap text-sm font-extrabold" style={{ left: `${Math.min(90, Math.max(12, x(t.current)))}%` }}>Typical {formatValue(t.current, d)}</span>
             </span>
           </div>
         )}

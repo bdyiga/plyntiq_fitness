@@ -44,7 +44,8 @@ describe("athlete card page", () => {
     const card = await screen.findByRole("article", { name: "Athlete card for Alex" });
     expect(card).toHaveTextContent("3.05 s");
     expect(card).toHaveTextContent("Wing or fullback · Club · Rugby union");
-    expect(card).toHaveTextContent("Camera-timed · 240 fps · ±0.004 s");
+    expect(card).toHaveTextContent("Best camera-timed 20 m sprint");
+    expect(card).toHaveTextContent("240 fps · ±0.004 s");
 
     await userEvent.setup().click(screen.getByRole("button", { name: /Make a card link/ }));
     await waitFor(() => expect(api.sent("POST", "/api/me/shares")).toHaveLength(1));

@@ -133,8 +133,13 @@ describe("selection readiness page", () => {
     expect(gaps).toHaveTextContent("8.0 cm to go");
     const sprint = within(gaps).getByRole("heading", { name: "20 m sprint" }).closest("li")!;
     expect(sprint).toHaveTextContent("91% of the benchmark");
-    expect(within(sprint).getByRole("img", { name: "You 3.30 s, benchmark 3.00 s" })).toBeInTheDocument();
+    expect(within(sprint).getByRole("img", { name: "Typical of last 3: 3.30 s, benchmark 3.00 s" })).toBeInTheDocument();
     expect(within(gaps).getAllByText("Sample study (test data)")[0]!.closest("a")).toHaveAttribute("href", "https://example.org/sample-study");
+    // Log a test sits right under the biggest gap.
+    expect(within(gaps).getByRole("link", { name: /Log a test/ })).toHaveAttribute("href", "/assessments/new");
+    expect(screen.getByRole("heading", { level: 1, name: "Ready" })).toBeInTheDocument();
+    // The sum and the trust notes wait behind one tap.
+    await userEvent.setup().click(screen.getByText("How the score works and how far to trust it"));
     // The sum is shown with the athlete's own numbers.
     const how = screen.getByRole("region", { name: "How the score works" });
     expect(how).toHaveTextContent("Middle of your last 3");
@@ -148,6 +153,7 @@ describe("selection readiness page", () => {
     mockApi(routes([bench({ competitionLevel: "other" })]));
     renderRoute("/readiness");
     expect((await screen.findAllByText("Sprint: other-level players"))[0]).toBeVisible();
+    await userEvent.setup().click(screen.getByText("How the score works and how far to trust it"));
     expect(screen.getByText("Not your level")).toBeVisible();
     expect(screen.getByText(/compares you with players at another level/)).toBeInTheDocument();
   });

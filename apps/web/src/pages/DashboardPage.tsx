@@ -1,4 +1,5 @@
 import { inWindow } from "@plyntiq/analytics";
+import { isTrainingOnly } from "@plyntiq/shared";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChangeText, changeOf, METRIC_NAMES, MetricChart, WeekBars } from "../components/charts";
@@ -7,7 +8,7 @@ import { ReadinessCard } from "../components/Readiness";
 import { NextStep } from "../components/ScoreHistory";
 import { ButtonLink, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui";
 import { formatValue, metaFor, PERFORMANCE_METRICS, periodEnd, periodStart, TRAINING_METRICS, type Metric, type TrainingData } from "../lib/metrics";
-import { buildReadiness, nextMove, readinessTarget, useSportTests } from "../lib/readiness";
+import { buildReadiness, nextMove, readinessTarget, trainingMove, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
 
@@ -24,6 +25,8 @@ export function DashboardPage() {
   const { data, isPending, isFetching, isError } = useTrainingData();
   const [range, setRange] = useState<RangeId>("12");
   const profile = me?.profile ?? null;
+  // "No sport, just training" has no readiness score, so Home opens on the training log instead.
+  const trainingOnly = isTrainingOnly(profile?.primarySportId);
   const sportTests = useSportTests(profile?.primarySportId);
   const report = useMemo(
     () => (profile && data && sportTests.data ? buildReadiness(profile, data.assessments, sportTests.data, data.today) : null),
@@ -35,7 +38,9 @@ export function DashboardPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Home" />
-      {isPending || sportTests.isPending ? (
+      {trainingOnly ? (
+        isPending ? <Skeleton className="h-[68px] rounded-[22px]" /> : data ? <NextStep move={trainingMove(data)} /> : null
+      ) : isPending || sportTests.isPending ? (
         <Skeleton className="h-80 rounded-[22px]" />
       ) : report && data ? (
         <>

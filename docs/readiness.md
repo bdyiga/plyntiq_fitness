@@ -6,6 +6,12 @@ from logged tests and reviewed benchmarks, not by AI. Code:
 `packages/analytics/src/readiness.ts` (engine), `apps/web/src/lib/readiness.ts`
 and `apps/web/src/components/Readiness.tsx` (screens).
 
+Readiness is off for "No sport, just training" (sport id `training`): it has
+no positions or benchmarks, so the benchmarks aren't fetched, Home opens with a
+next step from the training log, History takes the Ready tab's place, and
+`/readiness` explains that a sport turns it on. Sprint and jump tests can still
+be logged and tracked on Translate.
+
 ## How the score is worked out
 
 1. **Pick a benchmark for each test** in the sport's test set

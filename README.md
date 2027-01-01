@@ -2,7 +2,7 @@
 
 **Is your training making you better at your sport?** Find out from your own lifts, sprints, jumps and conditioning.
 
-Built first for college rugby athletes, 18 and over. Plyntiq shows how changes in their training line up with changes in their tests. Every number is calculated from their own records with plain, tested formulas. It never claims that one change caused another.
+Built first for college rugby athletes, 18 and over, and open to anyone who just wants to train: pick "No sport, just training" at sign-up to use it as a plain workout log, with no positions, benchmarks or readiness score. Plyntiq shows how changes in their training line up with changes in their tests. Every number is calculated from their own records with plain, tested formulas. It never claims that one change caused another.
 
 **[Try the demo](https://bdyiga.github.io/plyntiq_fitness/)**: the web app on sample data. It runs in your browser and sends nothing to a server.
 

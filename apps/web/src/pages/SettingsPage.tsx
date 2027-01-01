@@ -1,3 +1,4 @@
+import { isTrainingOnly } from "@plyntiq/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -74,7 +75,7 @@ export function SettingsPage() {
       </Card>
       <Card>
         <h2 className="font-semibold">Profile</h2>
-        <p className="mt-1 text-ink-2">Your sport, position, goal, units and benchmarks.</p>
+        <p className="mt-1 text-ink-2">{isTrainingOnly(me?.profile?.primarySportId) ? "Your sport, goal and units." : "Your sport, position, goal, units and benchmarks."}</p>
         <ButtonLink to="/onboarding" variant="secondary" className="mt-4">Edit profile</ButtonLink>
       </Card>
       <Card>

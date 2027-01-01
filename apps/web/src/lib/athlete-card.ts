@@ -1,4 +1,4 @@
-import { COMPETITION_LEVELS, POSITIONS_BY_ID, roundTo, SPORTS } from "@plyntiq/shared";
+import { COMPETITION_LEVELS, isTrainingOnly, POSITIONS_BY_ID, roundTo, SPORTS } from "@plyntiq/shared";
 
 /** The facts an athlete card shows. Everything comes from the athlete's own logs. */
 export interface AthleteCardData {
@@ -17,8 +17,9 @@ export interface CameraSprint {
   precisionS: number;
 }
 
-/** "Wing or fullback · Club · Rugby union" from the profile. */
+/** "Wing or fullback · Club · Rugby union" from the profile; just "Training" for someone with no sport. */
 export function cardSubtitle(profile: { primarySportId: string; positionId: string | null; competitionLevel: string | null }) {
+  if (isTrainingOnly(profile.primarySportId)) return "Training";
   const position = profile.positionId ? POSITIONS_BY_ID[profile.positionId]?.name : null;
   const level = profile.competitionLevel ? COMPETITION_LEVELS[profile.competitionLevel as keyof typeof COMPETITION_LEVELS] : null;
   const sport = SPORTS.find((s) => s.id === profile.primarySportId)?.name;

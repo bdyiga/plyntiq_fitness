@@ -150,8 +150,9 @@ export function QuickLog({ kind, data, unit, before, onClose }: { kind: QuickKin
             )}
             <Stepper label="Weight" unit={unit} value={v.load} onChange={(n) => set("load", n)} step={unit === "kg" ? 2.5 : 5} min={0} max={unit === "kg" ? 300 : 660} decimals={1} />
             <div className="grid grid-cols-2 gap-3">
-              <Stepper compact label="Reps" value={v.reps} onChange={(n) => set("reps", n)} step={1} min={1} max={30} />
-              <Stepper compact label="Sets" value={v.sets} onChange={(n) => set("sets", n)} step={1} min={1} max={10} />
+              {/* Each in its own box, so Reps "+" and Sets "−" never sit side by side. */}
+              <div className="rounded-2xl bg-bg p-2.5"><Stepper compact label="Reps" value={v.reps} onChange={(n) => set("reps", n)} step={1} min={1} max={30} /></div>
+              <div className="rounded-2xl bg-bg p-2.5"><Stepper compact label="Sets" value={v.sets} onChange={(n) => set("sets", n)} step={1} min={1} max={10} /></div>
             </div>
             {max !== null && <Live label="Estimated max" value={`${formatValue(max, 1)} ${unit}`} />}
           </>

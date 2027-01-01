@@ -7,10 +7,12 @@ import {
 } from "@plyntiq/shared";
 import { useInfiniteQuery, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
-import { ButtonLink, Card, FormError, PageHeader, SecondaryButton } from "../components/ui";
+import { Link, useSearchParams } from "react-router";
+import { ButtonLink, FormError, PageHeader, SecondaryButton } from "../components/ui";
+import { TrainingCalendar } from "../components/visuals";
 import { api, queryKeys } from "../lib/api";
 import { formatDuration, formatNumber, formatTrainingDate, methodLabel } from "../lib/format";
+import { useTrainingData } from "../lib/use-training-data";
 import { CONDITIONING_TYPE_LABELS } from "./ConditioningFormPage";
 
 const TABS = [
@@ -25,6 +27,7 @@ const PAGE_SIZE = 20;
 export function HistoryPage() {
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((t) => t.id === params.get("tab")) ?? TABS[0];
+  const training = useTrainingData();
 
   return (
     <div className="space-y-6">
@@ -33,6 +36,8 @@ export function HistoryPage() {
           {tab.logLabel}
         </ButtonLink>
       </PageHeader>
+      {/* Twelve weeks at a glance, moved here from Home. */}
+      {training.data && <TrainingCalendar data={training.data} />}
       <div role="tablist" aria-label="Record type" className="flex gap-1 rounded-lg bg-surface-2 p-1">
         {TABS.map((t) => (
           <button
@@ -65,6 +70,7 @@ function TabContent({ tab }: { tab: TabId }) {
           fetchPage={(cursor) => api.workouts({ limit: PAGE_SIZE, cursor })}
           remove={api.deleteWorkout}
           noun="workout"
+          dateOf={(r) => r.workoutDate}
           empty="No workouts yet."
           editPath={(w) => `/workouts/${w.id}/edit`}
           render={(w) => <WorkoutSummary workout={w} />}
@@ -77,6 +83,7 @@ function TabContent({ tab }: { tab: TabId }) {
           fetchPage={(cursor) => api.conditioningList({ limit: PAGE_SIZE, cursor })}
           remove={api.deleteConditioning}
           noun="session"
+          dateOf={(r) => r.sessionDate}
           empty="No conditioning sessions yet."
           editPath={(s) => `/conditioning/${s.id}/edit`}
           render={(s) => <ConditioningSummary session={s} />}
@@ -89,6 +96,7 @@ function TabContent({ tab }: { tab: TabId }) {
           fetchPage={(cursor) => api.assessments({ limit: PAGE_SIZE, cursor })}
           remove={api.deleteAssessment}
           noun="result"
+          dateOf={(r) => r.assessedOn}
           empty="No assessment results yet."
           editPath={(r) => `/assessments/${r.id}/edit`}
           render={(r) => <AssessmentSummary result={r} />}
@@ -104,10 +112,24 @@ interface RecordListProps<T extends { id: string }> {
   noun: string;
   empty: string;
   editPath: (item: T) => string;
+  /** The record's day, YYYY-MM-DD, to group the list by week. */
+  dateOf: (item: T) => string;
   render: (item: T) => ReactNode;
 }
 
-function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, noun, empty, editPath, render }: RecordListProps<T>) {
+const DAY = 86_400_000;
+/** "This week", "Last week" or "Week of Dec 14", with weeks starting on Monday. */
+function weekLabel(date: string, today: Date): string {
+  const monday = (t: number) => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
+  const now = monday(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const start = monday(Date.parse(`${date}T00:00:00Z`));
+  const weeks = Math.round((now - start) / (7 * DAY));
+  if (weeks === 0) return "This week";
+  if (weeks === 1) return "Last week";
+  return `Week of ${formatTrainingDate(new Date(start).toISOString().slice(0, 10)).replace(/^\w+, /, "")}`;
+}
+
+function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, noun, empty, editPath, dateOf, render }: RecordListProps<T>) {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const list = useInfiniteQuery({
@@ -134,31 +156,44 @@ function RecordList<T extends { id: string }>({ queryKey, fetchPage, remove, nou
 
   const items = list.data.pages.flatMap((p) => p.items);
   if (items.length === 0) return <p className="text-ink-2">{empty}</p>;
+  const today = new Date();
+  const weeks: { label: string; items: T[] }[] = [];
+  for (const item of items) {
+    const label = weekLabel(dateOf(item), today);
+    if (weeks.at(-1)?.label === label) weeks.at(-1)!.items.push(item);
+    else weeks.push({ label, items: [item] });
+  }
 
   return (
     <div className="space-y-3">
       <FormError message={error} />
-      <ul className="space-y-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Card>
-              {render(item)}
-              <div className="mt-3 flex gap-2">
-                <ButtonLink to={editPath(item)} variant="secondary" size="sm">
-                  Edit
-                </ButtonLink>
-                <SecondaryButton
+      {weeks.map((w) => (
+        <section key={w.label} aria-label={w.label} className="space-y-2">
+          <h2 className="px-1 pt-1 text-sm font-extrabold text-ink-2">{w.label}</h2>
+          {/* One row per record: tap it to open and edit; Delete sits quietly at the side. */}
+          <ul className="divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-surface">
+            {w.items.map((item) => (
+              <li key={item.id} className="flex items-start gap-2">
+                <Link
+                  to={editPath(item)}
+                  aria-label={`Edit this ${noun}`}
+                  className="min-w-0 flex-1 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                >
+                  {render(item)}
+                </Link>
+                <button
+                  type="button"
                   onClick={() => confirmDelete(item)}
                   disabled={del.isPending}
-                  className="py-1.5 text-danger"
+                  className="mr-2 mt-2 min-h-11 rounded-full px-3 text-sm font-semibold text-danger hover:bg-danger-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
                 >
                   Delete
-                </SecondaryButton>
-              </div>
-            </Card>
-          </li>
-        ))}
-      </ul>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       {list.hasNextPage && (
         <SecondaryButton onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="w-full">
           {list.isFetchingNextPage ? "Loading…" : "Load more"}
@@ -178,7 +213,7 @@ function WorkoutSummary({ workout }: { workout: WorkoutDto }) {
   }
   return (
     <div>
-      <h2 className="font-semibold">{formatTrainingDate(workout.workoutDate)}</h2>
+      <h3 className="font-semibold">{formatTrainingDate(workout.workoutDate)}</h3>
       <ul className="mt-1 space-y-0.5 text-sm text-ink-2">
         {groups.map((g, i) => {
           const best = g.sets.reduce((a, b) => (b.loadKg > a.loadKg ? b : a));
@@ -198,9 +233,9 @@ function WorkoutSummary({ workout }: { workout: WorkoutDto }) {
 function ConditioningSummary({ session }: { session: ConditioningSessionDto }) {
   return (
     <div>
-      <h2 className="font-semibold">
+      <h3 className="font-semibold">
         {formatTrainingDate(session.sessionDate)} · {CONDITIONING_TYPE_LABELS[session.type]}
-      </h2>
+      </h3>
       <p className="mt-1 text-sm text-ink-2">
         {formatDuration(session.durationS)}
         {session.distanceValue !== null && ` · ${formatNumber(session.distanceValue)} ${session.distanceUnit}`}
@@ -228,9 +263,9 @@ function AssessmentSummary({ result }: { result: AssessmentResultDto }) {
   const definition = ASSESSMENT_DEFINITIONS.find((d) => d.id === result.definitionId);
   return (
     <div>
-      <h2 className="font-semibold">
+      <h3 className="font-semibold">
         {formatTrainingDate(result.assessedOn)} · {definition?.name ?? result.definitionId}
-      </h2>
+      </h3>
       <p className="mt-1 text-sm text-ink-2">
         <span className="text-base font-semibold">
           {formatNumber(result.value)} {result.unit}

@@ -68,7 +68,7 @@ export function SettingsPage() {
         <p className="mt-1 text-ink-2">{me?.user.email}</p>
         <div className="mt-4 max-w-xs space-y-3">
           <FormError message={signOutError} />
-          <Button type="button" onClick={leave} disabled={signingOut} variant="secondary">
+          <Button type="button" onClick={leave} disabled={signingOut} variant="secondary" wide={false}>
             Sign out
           </Button>
         </div>
@@ -121,7 +121,7 @@ export function SettingsPage() {
         ) : (
           <div className="mt-4 max-w-sm space-y-3">
             <FormError message={deleteError} />
-            <Button type="button" variant="danger" onClick={requestDeletion}>
+            <Button type="button" variant="danger" wide={false} onClick={requestDeletion}>
               Email me a link to delete my account
             </Button>
           </div>

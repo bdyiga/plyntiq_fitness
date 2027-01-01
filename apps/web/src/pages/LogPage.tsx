@@ -25,7 +25,7 @@ const ICONS: Record<QuickKind, ReactNode> = {
 };
 
 const MORE = [
-  { to: "/assessments/camera", title: "Camera sprint" },
+  { to: "/assessments/camera", title: "Time a sprint with the camera" },
   { to: "/import", title: "Import past records" },
 ];
 
@@ -45,9 +45,10 @@ export function LogPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Log it" />
+      <PageHeader title="Log" />
       {me && <Workout userId={me.user.id} />}
-      <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <h2 className="px-1 pt-2 text-sm font-extrabold text-ink-2">Log one thing</h2>
+      <ul aria-label="Log one thing" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {(Object.keys(QUICK_LOGS) as QuickKind[]).map((k) => (
           <li key={k}>
             <button
@@ -61,6 +62,7 @@ export function LogPage() {
           </li>
         ))}
       </ul>
+      <h2 className="px-1 pt-2 text-sm font-extrabold text-ink-2">More ways to add records</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-[22px] border border-line bg-surface">
         {MORE.map((m) => (
           <li key={m.to}>
@@ -77,10 +79,10 @@ export function LogPage() {
   );
 }
 
-/** The workout just finished, one left unfinished, and earlier ones to start from. */
+/** The workout just finished, one left unfinished, a quick note, and earlier ones to start from. */
 function Workout({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const { draft } = useDevice(userId);
+  const { draft, note } = useDevice(userId);
   const finished = useFinished();
   const recent = useRecentWorkouts(userId);
   const exercises = useExercises(userId).data ?? [];
@@ -108,12 +110,19 @@ function Workout({ userId }: { userId: string }) {
           </div>
         </section>
       )}
+      <button type="button" onClick={() => navigate("/workouts/note")} className="flex min-h-[68px] w-full items-center gap-3.5 rounded-[22px] border border-line bg-surface px-4 py-3 text-left transition-transform duration-150 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {drawing("M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3M12 20h8")}
+        <span className="min-w-0">
+          <span className="block text-lg font-extrabold tracking-tight">Quick note</span>
+          <span className="block truncate text-sm font-semibold text-ink-2">{note.trim() ? `Carry on: “${note.trim()}”` : "Type your workout, then check it"}</span>
+        </span>
+      </button>
       {recent.isPending ? (
         <Skeleton className="h-52 rounded-[22px]" />
       ) : (
         sessions.length > 0 && (
           <section aria-label="Start from an earlier workout" className="space-y-2.5">
-            <h2 className="font-extrabold">Start from</h2>
+            <h2 className="px-1 text-sm font-extrabold text-ink-2">Repeat a past workout</h2>
             <ul className="space-y-2.5">
               {sessions.slice(0, all ? undefined : SHOWN).map((w) => (
                 <li key={w.id}><SessionButton workout={w} name={sessionName(w, exercises)} onClick={() => begin(w)} /></li>
@@ -130,11 +139,12 @@ function Workout({ userId }: { userId: string }) {
   );
 }
 
-/** One navy button per earlier session; the dots are its sets, a row for each exercise. */
+/** One navy button per earlier session, saying in words how big it was. */
 function SessionButton({ workout, name, onClick }: { workout: WorkoutDto; name: string; onClick: () => void }) {
   const exercises = byExercise(workout);
   const others = exercises.length - 1;
   const first = exercises[0]!.name;
+  const sets = exercises.reduce((n, e) => n + e.sets.length, 0);
   return (
     <button
       type="button"
@@ -148,12 +158,9 @@ function SessionButton({ workout, name, onClick }: { workout: WorkoutDto; name: 
           {others > 0 ? `: ${first.toLowerCase()} and ${others} more` : ""}
         </span>
       </span>
-      <span aria-hidden="true" className="grid shrink-0 justify-items-end gap-[5px]">
-        {exercises.slice(0, 5).map((e) => (
-          <span key={e.exerciseId} className="flex gap-1">
-            {e.sets.slice(0, 6).map((s) => <span key={s.id} className="h-2 w-2 rounded-full bg-sand" />)}
-          </span>
-        ))}
+      <span className="shrink-0 text-right text-sm font-bold text-night-ink-2">
+        {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}
+        <span className="block">{sets} {sets === 1 ? "set" : "sets"}</span>
       </span>
     </button>
   );

@@ -151,7 +151,7 @@ function Trend({ a }: { a: CoachAnswer }) {
       <p className="mb-1 mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-bold">
         <span className="tabular">{METRIC_NAMES[metric.id]}: {formatValue(points[0]!.value, d)} → {formatValue(points.at(-1)!.value, d)} {unit}</span>
         <ChangeText change={changeOf(metric, points)} metric={metric} className="text-sand" />
-        <span className="text-sm text-night-ink-2">{/last 8 weeks/i.test(a.answer) ? "8 weeks" : "All time"}</span>
+        <span className="text-sm text-night-ink-2">{/last 12 weeks/i.test(a.answer) ? "12 weeks" : "All time"}</span>
       </p>
       <MetricChart tone="night" metric={metric} points={points} height={190} />
       <MethodKey points={points} tone="night" />

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { PositionLadder, ReadinessBreakdown, ReadinessRing, ScoreSteps, TrustPanel } from "../components/Readiness";
 import { ScoreHistory, ScoreList } from "../components/ScoreHistory";
-import { ButtonLink, EmptyState, ShowMore, Skeleton } from "../components/ui";
+import { ButtonLink, EmptyState, PageHeader, ShowMore, Skeleton } from "../components/ui";
 import { buildHistory, buildReadiness, readinessTarget, useSportTests } from "../lib/readiness";
 import { useMe } from "../lib/use-me";
 import { useTrainingData } from "../lib/use-training-data";
@@ -36,33 +36,36 @@ export function ReadinessPage() {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <h1 className="sr-only">Selection readiness</h1>
+      <div className="lg:col-span-12"><PageHeader title="Ready" /></div>
       {isPending || sportTests.isPending ? (
         <Skeleton className="h-80 rounded-[22px] lg:col-span-12" />
       ) : sportTests.isError || !report || !data || !sportTests.data ? (
         <div className="lg:col-span-12"><EmptyState title="Couldn't load the benchmarks">Please try again in a moment.</EmptyState></div>
       ) : (
         <>
-          <section aria-label="Your score" className="night-grid grid content-center justify-items-center gap-2.5 rounded-[22px] bg-night px-[18px] py-6 text-center text-night-ink lg:col-span-5">
-            <ReadinessRing score={report.score} size={196} />
-            <p className="text-xl font-bold">
-              {report.status === "ready" ? `Ready ${target.line}` : report.status === "choose_benchmarks" ? "Choose your benchmarks to get a score" : report.status === "no_benchmarks" ? "No benchmark for your position yet" : "Almost there: a few more tests"}
-            </p>
-            {target.position && <p className="text-night-ink-2">{trying ? `Trying ${target.position}` : target.position}</p>}
-            {trying ? (
-              <button type="button" onClick={() => setTrying(null)} className="min-h-11 text-[15px] font-bold text-sand underline underline-offset-4">
-                {saved.positionId ? `Back to ${POSITIONS_BY_ID[saved.positionId]?.name}` : "Stop trying"}
-              </button>
-            ) : (
-              <Link to="/card" className="inline-flex min-h-11 items-center text-[15px] font-bold text-sand">See your athlete card</Link>
-            )}
+          <section aria-label="Your score" className="night-grid flex items-center gap-[18px] rounded-[22px] bg-night p-[18px] text-night-ink lg:col-span-5 lg:flex-col lg:justify-center lg:py-6 lg:text-center">
+            <ReadinessRing score={report.score} size={120} className="lg:h-[168px] lg:w-[168px]" />
+            <div className="grid min-w-0 justify-items-start gap-1 lg:justify-items-center">
+              <p className="text-xl font-bold leading-tight">
+                {report.status === "ready" ? `Ready ${target.line}` : report.status === "choose_benchmarks" ? "Choose your benchmarks to get a score" : report.status === "no_benchmarks" ? "No benchmark for your position yet" : "Almost there: a few more tests"}
+              </p>
+              {target.position && <p className="text-night-ink-2">{trying ? `Trying ${target.position}` : target.position}</p>}
+              {trying ? (
+                <button type="button" onClick={() => setTrying(null)} className="min-h-11 text-[15px] font-bold text-sand underline underline-offset-4">
+                  {saved.positionId ? `Back to ${POSITIONS_BY_ID[saved.positionId]?.name}` : "Stop trying"}
+                </button>
+              ) : (
+                <Link to="/card" className="inline-flex min-h-11 items-center text-[15px] font-bold text-sand">See your athlete card</Link>
+              )}
+            </div>
           </section>
 
           <section aria-labelledby="by-test" className="rounded-[22px] border border-line bg-surface p-[18px] lg:col-span-7">
-            <h2 id="by-test" className="mb-4 text-xl font-extrabold tracking-tight">
+            <h2 id="by-test" className="text-xl font-extrabold tracking-tight">
               {weakest ? `Biggest gap: ${weakest.test.name}` : report.status === "ready" ? "Benchmark met on every test" : "Test by test"}
             </h2>
-            {report.status !== "ready" && <p className="mb-4 font-semibold">{report.nextStep}</p>}
+            {report.status !== "ready" && <p className="mt-1.5 font-semibold">{report.nextStep}</p>}
+            <div className="mb-5 mt-3"><ButtonLink to="/assessments/new" arrow className="w-full sm:w-auto">Log a test</ButtonLink></div>
             <ReadinessBreakdown report={report} results={data.assessments} />
           </section>
 
@@ -82,10 +85,19 @@ export function ReadinessPage() {
             </section>
           )}
 
-          <div className="lg:col-span-12"><ScoreSteps report={report} results={data.assessments} /></div>
           <div className="empty:hidden lg:col-span-12"><PositionLadder profile={profile} sportTests={sportTests.data} report={report} positionId={profile.positionId} onPick={pick} /></div>
-          <div className="empty:hidden lg:col-span-12"><TrustPanel report={report} /></div>
-          <div className="lg:col-span-12"><ButtonLink to="/assessments/new" arrow className="w-full sm:w-auto">Log a test</ButtonLink></div>
+          <details className="group lg:col-span-12">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[22px] border border-line bg-surface px-[18px] py-3 text-lg font-extrabold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+              How the score works and how far to trust it
+              <svg viewBox="0 0 12 12" aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M2 4l4 4 4-4" />
+              </svg>
+            </summary>
+            <div className="mt-4 grid gap-4">
+              <ScoreSteps report={report} results={data.assessments} />
+              <TrustPanel report={report} />
+            </div>
+          </details>
         </>
       )}
     </div>
